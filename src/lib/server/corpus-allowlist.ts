@@ -188,7 +188,8 @@ export const STRUCTURE_SOURCE = {
 	sha256: 'be31ef23eb38492de9e6e17983b7d46a1a4abe010bd1ff2ad3e338795d21233d',
 	translation: 'en_bsb',
 	url: 'https://github.com/BSB-publishing/bsb2usfm/releases/download/v5.24/BSB_usfm.zip',
-	licenseNote: 'Public domain. BSB Publishing dedicates the Berean Standard Bible text, in every format, to the public domain.'
+	licenseNote:
+		'Public domain. BSB Publishing dedicates the Berean Standard Bible text, in every format, to the public domain.'
 } as const;
 
 const ALLOWED_FILES = new Set(ALLOWED_TRANSLATIONS.map((t) => t.file));
@@ -252,7 +253,15 @@ export interface BookDescriptor {
 	chapters: number;
 }
 
-type Row = [abbrev: string, osis: string, name: string, chapters: number, division: CanonDivision, era: number, source?: string];
+type Row = [
+	abbrev: string,
+	osis: string,
+	name: string,
+	chapters: number,
+	division: CanonDivision,
+	era: number,
+	source?: string
+];
 
 // Source abbreviations come from thiagobodruk/bible. Two are changed for use as keys:
 // 'jó' (Job) becomes 'job' so keys stay ASCII, and the long Apocrypha keys are shortened to fit
@@ -395,7 +404,12 @@ export const HEBREW_CHAPTER_COUNTS: Readonly<Record<string, number>> = { jl: 4, 
  * Known gaps in the pinned source files. The seeder reports these instead of failing, so the gap
  * stays visible until a corrected source is chosen.
  */
-export const KNOWN_SOURCE_GAPS: readonly { translation: string; book: string; chapter: number; note: string }[] = [
+export const KNOWN_SOURCE_GAPS: readonly {
+	translation: string;
+	book: string;
+	chapter: number;
+	note: string;
+}[] = [
 	{
 		translation: 'he_wlc',
 		book: 'jl',

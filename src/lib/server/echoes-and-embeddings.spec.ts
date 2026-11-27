@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CURATED_EDGES, classify, confidence, curatedRef, orient, parseRange, parseRef, sharedRun } from './crossrefs';
+import {
+	CURATED_EDGES,
+	classify,
+	confidence,
+	curatedRef,
+	orient,
+	parseRange,
+	parseRef,
+	sharedRun
+} from './crossrefs';
 import { bookByAbbrev } from './corpus-allowlist';
 import { EMBEDDING_DIMENSIONS, chunkChapter, chunkText, hashEmbedding, toVectorLiteral } from './embeddings';
 
@@ -36,8 +45,10 @@ describe('cross-reference parsing', () => {
 });
 
 describe('relationship classification', () => {
-	const isa = 'A voice of one calling: “Prepare the way for the LORD in the wilderness; make a straight highway for our God in the desert.”';
-	const mt = 'This is he who was spoken of through the prophet Isaiah: “A voice of one calling in the wilderness, ‘Prepare the way for the Lord, make straight paths for Him.’”';
+	const isa =
+		'A voice of one calling: “Prepare the way for the LORD in the wilderness; make a straight highway for our God in the desert.”';
+	const mt =
+		'This is he who was spoken of through the prophet Isaiah: “A voice of one calling in the wilderness, ‘Prepare the way for the Lord, make straight paths for Him.’”';
 
 	it('finds shared wording but ignores runs of common words', () => {
 		expect(sharedRun(isa, mt)).toBeGreaterThanOrEqual(5);
@@ -46,21 +57,40 @@ describe('relationship classification', () => {
 	});
 
 	it('uses the curated classification first', () => {
-		expect(classify({ origin: ref('is', 40, 3), echo: ref('ml', 3, 1), votes: 108 })).toBe('thematic_parallel');
+		expect(classify({ origin: ref('is', 40, 3), echo: ref('ml', 3, 1), votes: 108 })).toBe(
+			'thematic_parallel'
+		);
 		expect(classify({ origin: ref('is', 53, 5), echo: ref('1pe', 2, 24), votes: 0 })).toBe('direct_quote');
 	});
 
 	it('classifies Old-to-New Testament links by wording, fulfilment language and votes', () => {
 		const base = { origin: ref('is', 41, 10), echo: ref('mt', 14, 27) };
 		expect(classify({ ...base, votes: 50, originText: isa, echoText: mt })).toBe('direct_quote');
-		expect(classify({ ...base, votes: 5, echoText: 'This took place to fulfill what was spoken.' })).toBe('fulfillment');
-		expect(classify({ ...base, votes: 5, echoText: 'x', echoPreviousText: 'so that the Scripture would be fulfilled' })).toBe('fulfillment');
+		expect(classify({ ...base, votes: 5, echoText: 'This took place to fulfill what was spoken.' })).toBe(
+			'fulfillment'
+		);
+		expect(
+			classify({
+				...base,
+				votes: 5,
+				echoText: 'x',
+				echoPreviousText: 'so that the Scripture would be fulfilled'
+			})
+		).toBe('fulfillment');
 		expect(classify({ ...base, votes: 25 })).toBe('allusion');
 		expect(classify({ ...base, votes: 6 })).toBe('thematic_parallel');
 	});
 
 	it('treats links within one testament as thematic parallels', () => {
-		expect(classify({ origin: ref('gn', 1, 1), echo: ref('jr', 10, 12), votes: 500, originText: isa, echoText: isa })).toBe('thematic_parallel');
+		expect(
+			classify({
+				origin: ref('gn', 1, 1),
+				echo: ref('jr', 10, 12),
+				votes: 500,
+				originText: isa,
+				echoText: isa
+			})
+		).toBe('thematic_parallel');
 	});
 
 	it('curates only real books, earliest passage first, Old to New Testament', () => {

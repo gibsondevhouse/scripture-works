@@ -28,11 +28,72 @@ export interface UsfmVerse {
 
 /** USFM book codes of the 66 books, in the canonical order of BOOKS in corpus-allowlist.ts. */
 export const USFM_BOOKS = [
-	'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST',
-	'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM',
-	'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
-	'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT',
-	'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'
+	'GEN',
+	'EXO',
+	'LEV',
+	'NUM',
+	'DEU',
+	'JOS',
+	'JDG',
+	'RUT',
+	'1SA',
+	'2SA',
+	'1KI',
+	'2KI',
+	'1CH',
+	'2CH',
+	'EZR',
+	'NEH',
+	'EST',
+	'JOB',
+	'PSA',
+	'PRO',
+	'ECC',
+	'SNG',
+	'ISA',
+	'JER',
+	'LAM',
+	'EZK',
+	'DAN',
+	'HOS',
+	'JOL',
+	'AMO',
+	'OBA',
+	'JON',
+	'MIC',
+	'NAM',
+	'HAB',
+	'ZEP',
+	'HAG',
+	'ZEC',
+	'MAL',
+	'MAT',
+	'MRK',
+	'LUK',
+	'JHN',
+	'ACT',
+	'ROM',
+	'1CO',
+	'2CO',
+	'GAL',
+	'EPH',
+	'PHP',
+	'COL',
+	'1TH',
+	'2TH',
+	'1TI',
+	'2TI',
+	'TIT',
+	'PHM',
+	'HEB',
+	'JAS',
+	'1PE',
+	'2PE',
+	'1JN',
+	'2JN',
+	'3JN',
+	'JUD',
+	'REV'
 ] as const;
 
 const BLOCKS: Record<string, Omit<BlockStart, 'stanza' | 'headings'>> = {
@@ -58,7 +119,25 @@ const BLOCKS: Record<string, Omit<BlockStart, 'stanza' | 'headings'>> = {
 	d: { block: 'd' }
 };
 
-const IGNORED = new Set(['id', 'ide', 'h', 'toc1', 'toc2', 'toc3', 'mt', 'mt1', 'mt2', 'mt3', 'rem', 'usfm', 'r', 'mr', 'sr', 'cl', 'cp']);
+const IGNORED = new Set([
+	'id',
+	'ide',
+	'h',
+	'toc1',
+	'toc2',
+	'toc3',
+	'mt',
+	'mt1',
+	'mt2',
+	'mt3',
+	'rem',
+	'usfm',
+	'r',
+	'mr',
+	'sr',
+	'cl',
+	'cp'
+]);
 const HEADINGS = new Set(['s', 's1', 's2', 's3']);
 
 /** Removes notes, cross references and character markers, keeping the words. */
@@ -76,7 +155,9 @@ export function plainText(usfm: string): string {
 
 /** "BOOK I" becomes "Book I", "ALEPH" becomes "Aleph": headings are never set in capitals. */
 function sentenceCase(text: string): string {
-	return text.replace(/\p{Lu}{2,}/gu, (word) => (/^[IVXLC]+$/.test(word) ? word : word[0] + word.slice(1).toLowerCase()));
+	return text.replace(/\p{Lu}{2,}/gu, (word) =>
+		/^[IVXLC]+$/.test(word) ? word : word[0] + word.slice(1).toLowerCase()
+	);
 }
 
 /** Parses one book's USFM into its verses, each split into the pieces that start new blocks. */
@@ -104,7 +185,7 @@ export function parseUsfm(source: string): UsfmVerse[] {
 		}
 	};
 
-	for (const raw of source.replace(/^﻿/, '').split(/\r?\n/)) {
+	for (const raw of source.replace(/^\uFEFF/, '').split(/\r?\n/)) {
 		const line = raw.trim();
 		if (!line) continue;
 		const m = /^\\([a-z]+[0-9]*)(?:\s+(.*))?$/s.exec(line);
@@ -180,7 +261,10 @@ interface Word {
 function words(text: string): Word[] {
 	const out: Word[] = [];
 	for (const m of text.matchAll(/\S+/g)) {
-		const norm = m[0].normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+		const norm = m[0]
+			.normalize('NFKD')
+			.toLowerCase()
+			.replace(/[^\p{L}\p{N}]/gu, '');
 		if (norm) out.push({ norm, at: m.index });
 	}
 	return out;
@@ -212,13 +296,15 @@ export function placeBreaks(corpus: string, pieces: string[]): (number | null)[]
 			let forward = 0;
 			while (forward < head.length && target[j + forward]?.norm === head[forward]) forward++;
 			let backward = 0;
-			while (backward < tail.length && target[j - 1 - backward]?.norm === tail[tail.length - 1 - backward]) backward++;
+			while (backward < tail.length && target[j - 1 - backward]?.norm === tail[tail.length - 1 - backward])
+				backward++;
 			const score = forward + backward;
 			// Two matching words, or one when a piece is a single word on each side of the break.
 			const needed = Math.min(2, head.length + tail.length);
 			if (score < needed || (forward === 0 && head.length > 0 && backward < 3)) continue;
 			const distance = Math.abs(j - expected);
-			if (!best || score > best.score || (score === best.score && distance < best.distance)) best = { j, score, distance };
+			if (!best || score > best.score || (score === best.score && distance < best.distance))
+				best = { j, score, distance };
 		}
 		if (!best || best.distance > Math.max(4, target.length * 0.25)) {
 			result.push(null);

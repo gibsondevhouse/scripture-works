@@ -1,8 +1,20 @@
 <script lang="ts">
-	import { echoBooks, echoes, origin, relationships, type Echo, type Relationship } from '#lib/data/echoes.js';
+	import {
+		echoBooks,
+		echoes,
+		origin,
+		relationships,
+		type Echo,
+		type Relationship
+	} from '#lib/data/echoes.js';
 	import { echoVerses } from '#lib/data/passages.js';
 
-	let shown = $state<Record<Relationship, boolean>>({ quote: true, allusion: true, parallel: true, fulfillment: true });
+	let shown = $state<Record<Relationship, boolean>>({
+		quote: true,
+		allusion: true,
+		parallel: true,
+		fulfillment: true
+	});
 	let selected = $state<Echo>(echoes.find((e) => e.ref === 'Matthew 3:3') ?? echoes[0]);
 
 	const lanes = $derived(relationships.filter((r) => shown[r.id]));
@@ -58,7 +70,13 @@
 					{@const echo = at(book, lane.id)}
 					<span class="cell" class:divide={i === 2} role="cell">
 						{#if echo}
-							<button type="button" class="node {lane.id}" aria-pressed={selected === echo} aria-label="{echo.ref}, {lane.label}" onclick={() => (selected = echo)}>
+							<button
+								type="button"
+								class="node {lane.id}"
+								aria-pressed={selected === echo}
+								aria-label="{echo.ref}, {lane.label}"
+								onclick={() => (selected = echo)}
+							>
 								{echo.ref.replace(`${echo.book} `, '')}
 							</button>
 						{/if}
@@ -70,11 +88,15 @@
 	</div>
 
 	<ol class="list">
-		<li class="origin"><i class="node origin" aria-hidden="true"></i><span>{origin.ref}</span><small>Origin</small></li>
+		<li class="origin">
+			<i class="node origin" aria-hidden="true"></i><span>{origin.ref}</span><small>Origin</small>
+		</li>
 		{#each visible as echo (echo.ref)}
 			<li>
 				<button type="button" aria-pressed={selected === echo} onclick={() => (selected = echo)}>
-					<i class="node {echo.relationship}" aria-hidden="true"></i><span>{echo.ref}</span><small>{label(echo.relationship)}</small>
+					<i class="node {echo.relationship}" aria-hidden="true"></i><span>{echo.ref}</span><small>
+						{label(echo.relationship)}
+					</small>
 				</button>
 			</li>
 		{/each}
@@ -86,11 +108,17 @@
 			<p>{echoVerses[origin.ref]}</p>
 		</article>
 		<article>
-			<header><b>{selected.ref}</b><span><i class="dot {selected.relationship}" aria-hidden="true"></i>{label(selected.relationship)}</span></header>
+			<header>
+				<b>{selected.ref}</b><span>
+					<i class="dot {selected.relationship}" aria-hidden="true"></i>{label(selected.relationship)}
+				</span>
+			</header>
 			<p>{echoVerses[selected.ref]}</p>
 		</article>
 	</div>
-	<p class="note">One worked example, in the Berean Standard Bible. In the reader, every verse lists its cross-references.</p>
+	<p class="note">
+		One worked example, in the Berean Standard Bible. In the reader, every verse lists its cross-references.
+	</p>
 </section>
 
 <style>

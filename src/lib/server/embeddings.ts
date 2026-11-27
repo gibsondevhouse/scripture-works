@@ -37,7 +37,8 @@ export function chunkChapter(verses: readonly ChunkVerse[]): Chunk[] {
 }
 
 export function chunkText(bookName: string, chapter: number, chunk: Chunk, short = 'BSB'): string {
-	const range = chunk.startVerse === chunk.endVerse ? `${chunk.startVerse}` : `${chunk.startVerse}-${chunk.endVerse}`;
+	const range =
+		chunk.startVerse === chunk.endVerse ? `${chunk.startVerse}` : `${chunk.startVerse}-${chunk.endVerse}`;
 	return `[${bookName} ${chapter}:${range} (${short})] ${chunk.verses.map((v) => v.text).join(' ')}`;
 }
 

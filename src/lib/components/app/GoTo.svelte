@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { bible, bookByAbbrev, matchBooks, parseReference, placeLabel, type BibleBook, type Place } from '#lib/bible.js';
+	import {
+		bible,
+		bookByAbbrev,
+		matchBooks,
+		parseReference,
+		placeLabel,
+		type BibleBook,
+		type Place
+	} from '#lib/bible.js';
 	import type { SearchHit } from '#lib/server/bible.js';
 
 	let {
@@ -33,27 +41,48 @@
 	// With a book chosen, the field takes a chapter (or chapter and verse) within it.
 	const within = $derived(picked && /^\d{1,3}(\s*[:. ]\s*\d{0,3})?$/.test(text.trim()) ? picked : undefined);
 	const reference = $derived(
-		!text.trim() ? undefined : within ? parseReference(`${within.name} ${text.trim().replace(/[:. ]+$/, '')}`) : parseReference(text)
+		!text.trim()
+			? undefined
+			: within
+				? parseReference(`${within.name} ${text.trim().replace(/[:. ]+$/, '')}`)
+				: parseReference(text)
 	);
-	const bookMatches = $derived(text.trim() && !within ? matchBooks(text.replace(/\s+\d[\d:.\s–-]*$/, ''), 5) : []);
+	const bookMatches = $derived(
+		text.trim() && !within ? matchBooks(text.replace(/\s+\d[\d:.\s–-]*$/, ''), 5) : []
+	);
 	const wantsSearch = $derived(text.trim().length >= 3 && !/\d/.test(text));
 	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 	const options = $derived.by<Option[]>(() => {
 		const out: Option[] = [];
 		if (reference) {
-			out.push({ id: 'ref', label: `Go to ${placeLabel(reference)}`, key: 'Enter', run: () => go(reference) });
+			out.push({
+				id: 'ref',
+				label: `Go to ${placeLabel(reference)}`,
+				key: 'Enter',
+				run: () => go(reference)
+			});
 		}
 		for (const book of bookMatches) {
 			if (reference && reference.book === book && !/\d/.test(text)) continue;
-			out.push({ id: `book-${book.slug}`, label: book.name, hint: `${book.chapters} ${book.chapters === 1 ? 'chapter' : 'chapters'}`, run: () => pick(book) });
+			out.push({
+				id: `book-${book.slug}`,
+				label: book.name,
+				hint: `${book.chapters} ${book.chapters === 1 ? 'chapter' : 'chapters'}`,
+				run: () => pick(book)
+			});
 		}
 		if (wantsSearch && search.q === text.trim()) {
 			for (const hit of search.hits) {
 				const book = bookByAbbrev(hit.book);
 				if (!book) continue;
 				const place = { book, chapter: hit.chapter, verse: hit.verse };
-				out.push({ id: `hit-${hit.book}.${hit.chapter}.${hit.verse}`, label: placeLabel(place), parts: hit.parts, run: () => go(place) });
+				out.push({
+					id: `hit-${hit.book}.${hit.chapter}.${hit.verse}`,
+					label: placeLabel(place),
+					parts: hit.parts,
+					run: () => go(place)
+				});
 			}
 		}
 		return out;
@@ -147,14 +176,28 @@
 	];
 </script>
 
-<dialog bind:this={dialog} aria-label="Go to a passage" tabindex="-1" onclick={(e) => e.target === dialog && close()}>
+<dialog
+	bind:this={dialog}
+	aria-label="Go to a passage"
+	tabindex="-1"
+	onclick={(e) => e.target === dialog && close()}
+>
 	<div class="sheet">
 		<div class="field">
-			<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path d="m10.25 10.25 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+			<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+				<circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path
+					d="m10.25 10.25 3 3"
+					stroke="currentColor"
+					stroke-width="1.25"
+					stroke-linecap="round"
+				/>
+			</svg>
 			{#if picked}
 				<button type="button" class="scope" onclick={clearBook} aria-label="{picked.name}. Show all books">
 					{picked.name}
-					<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 5 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+					<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+						<path d="m5 5 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+					</svg>
 				</button>
 			{/if}
 			<input
@@ -176,7 +219,9 @@
 			<button type="button" class="close" onclick={close}>
 				<span class="sr-only">Close</span>
 				<kbd aria-hidden="true">Esc</kbd>
-				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+				</svg>
 			</button>
 		</div>
 
@@ -195,7 +240,9 @@
 						>
 							<span class="label">{option.label}</span>
 							{#if option.parts}
-								<span class="snippet">{#each option.parts as part, p (p)}{#if p % 2}<mark>{part}</mark>{:else}{part}{/if}{/each}</span>
+								<span class="snippet">
+									{#each option.parts as part, p (p)}{#if p % 2}<mark>{part}</mark>{:else}{part}{/if}{/each}
+								</span>
 							{:else if option.key}
 								<kbd aria-hidden="true">{option.key}</kbd>
 							{:else if option.hint}
@@ -206,7 +253,8 @@
 				</ul>
 				{#if within && !reference}
 					<p class="status" role="status">
-						{within.name} has {within.chapters} {within.chapters === 1 ? 'chapter' : 'chapters'}.
+						{within.name} has {within.chapters}
+						{within.chapters === 1 ? 'chapter' : 'chapters'}.
 					</p>
 				{:else if wantsSearch}
 					<p class="status" role="status">
@@ -217,7 +265,10 @@
 						{:else if search.status === 'ready' && !search.hits.length}
 							No verse in the BSB contains those words.
 						{:else if search.status === 'ready'}
-							{search.hits.length === 30 ? 'The 30 closest verses' : `${search.hits.length} ${search.hits.length === 1 ? 'verse' : 'verses'}`} in the Berean Standard Bible.
+							{search.hits.length === 30
+								? 'The 30 closest verses'
+								: `${search.hits.length} ${search.hits.length === 1 ? 'verse' : 'verses'}`} in the Berean Standard
+							Bible.
 						{/if}
 					</p>
 				{:else if !options.length}
@@ -236,8 +287,10 @@
 							class="key"
 							aria-current={book === current && n === currentChapter ? 'page' : undefined}
 							onclick={() => go({ book, chapter: n })}
-							aria-label="{book.name} {n}">{n}</button
+							aria-label="{book.name} {n}"
 						>
+							{n}
+						</button>
 					{/each}
 				</div>
 			{:else}
@@ -245,7 +298,9 @@
 					<h2 class="testament">{t.label}</h2>
 					<div class="books">
 						{#each t.books as book (book.slug)}
-							<button type="button" class="book" class:here={book === current} onclick={() => pick(book)}>{book.name}</button>
+							<button type="button" class="book" class:here={book === current} onclick={() => pick(book)}>
+								{book.name}
+							</button>
 						{/each}
 					</div>
 				{/each}

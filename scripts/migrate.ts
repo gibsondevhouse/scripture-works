@@ -27,9 +27,11 @@ try {
 		)`);
 
 	const applied = new Map<string, string>(
-		(await client.query<{ filename: string; checksum: string }>('SELECT filename, checksum FROM schema_migrations')).rows.map(
-			(r) => [r.filename, r.checksum]
-		)
+		(
+			await client.query<{ filename: string; checksum: string }>(
+				'SELECT filename, checksum FROM schema_migrations'
+			)
+		).rows.map((r) => [r.filename, r.checksum])
 	);
 
 	const files = readdirSync(DIR)
@@ -48,18 +50,23 @@ try {
 			continue;
 		}
 		if (previous) {
-			throw new Error(`${file} was applied with different contents. Add a new migration instead of editing an applied one.`);
+			throw new Error(
+				`${file} was applied with different contents. Add a new migration instead of editing an applied one.`
+			);
 		}
 
 		await client.query('BEGIN');
 		try {
 			await client.query(sql);
-			await client.query('INSERT INTO schema_migrations (filename, checksum) VALUES ($1, $2)', [file, checksum]);
+			await client.query('INSERT INTO schema_migrations (filename, checksum) VALUES ($1, $2)', [
+				file,
+				checksum
+			]);
 			await client.query('COMMIT');
 			console.log(`  applied  ${file}`);
 		} catch (err) {
 			await client.query('ROLLBACK');
-			throw new Error(`${file} failed and was rolled back: ${(err as Error).message}`);
+			throw new Error(`${file} failed and was rolled back: ${(err as Error).message}`, { cause: err });
 		}
 	}
 	console.log('Migrations complete.');

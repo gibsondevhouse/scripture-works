@@ -25,7 +25,10 @@
 	/>
 	<link rel="canonical" href="https://scripture.works/" />
 	<meta property="og:title" content="scripture.works — The whole Bible, measured" />
-	<meta property="og:description" content="Sixty-six books drawn to scale from their own text, and every link between them." />
+	<meta
+		property="og:description"
+		content="Sixty-six books drawn to scale from their own text, and every link between them."
+	/>
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="https://scripture.works" />
 	<meta property="og:image" content="https://scripture.works/brand/og-image.png" />
@@ -34,7 +37,10 @@
 	<meta property="og:image:alt" content="scripture.works — A quiet workspace for deep Bible study." />
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content="scripture.works — The whole Bible, measured" />
-	<meta name="twitter:description" content="Sixty-six books drawn to scale from their own text, and every link between them." />
+	<meta
+		name="twitter:description"
+		content="Sixty-six books drawn to scale from their own text, and every link between them."
+	/>
 	<meta name="twitter:image" content="https://scripture.works/brand/og-image.png" />
 </svelte:head>
 
@@ -62,13 +68,16 @@
 			<div class="intro">
 				<h1 id="hero-title">The whole Bible, <em>measured</em>.</h1>
 				<p class="lede">
-					Sixty-six books, drawn to scale from their own text. Each spine is as tall as its book is long. Each arc beneath joins two books whose verses are linked, quoted or echoed.
+					Sixty-six books, drawn to scale from their own text. Each spine is as tall as its book is long. Each
+					arc beneath joins two books whose verses are linked, quoted or echoed.
 				</p>
 			</div>
 			{#if atlas}
 				<Atlas {atlas} />
 			{:else}
-				<p class="away" role="status">The library can’t be reached just now, so the figures can’t be counted. Try again in a minute.</p>
+				<p class="away" role="status">
+					The library can’t be reached just now, so the figures can’t be counted. Try again in a minute.
+				</p>
 			{/if}
 		</div>
 	</section>
@@ -79,7 +88,8 @@
 				<div class="head">
 					<h2 id="time-title">How long it<br />takes to read.</h2>
 					<p>
-						About {Math.round(minutesFor(atlas.totals.words) / 60)} hours for all of it, at an unhurried pace. {sitting} of the 66 books can be read in less than a quarter of an hour.
+						About {Math.round(minutesFor(atlas.totals.words) / 60)} hours for all of it, at an unhurried pace. {sitting}
+						of the 66 books can be read in less than a quarter of an hour.
 					</p>
 				</div>
 				<ReadingTime {atlas} />
@@ -90,7 +100,10 @@
 			<div class="wide">
 				<div class="head">
 					<h2 id="wording-title">One verse,<br />many wordings.</h2>
-					<p>The same verse in six English translations, each measured against the Berean Standard Bible. Words that differ are marked, and the Hebrew or Greek sits beneath.</p>
+					<p>
+						The same verse in six English translations, each measured against the Berean Standard Bible. Words
+						that differ are marked, and the Hebrew or Greek sits beneath.
+					</p>
 				</div>
 				<Wordings {atlas} bookVerse={data.bookVerse} />
 			</div>
@@ -100,7 +113,10 @@
 			<div class="wide">
 				<div class="head">
 					<h2 id="facts-title">Counted,<br />not repeated.</h2>
-					<p>A few things the counting turns up, each from the text on this site. Choose a book, here or above, and the counting turns to it.</p>
+					<p>
+						A few things the counting turns up, each from the text on this site. Choose a book, here or above,
+						and the counting turns to it.
+					</p>
 				</div>
 				<Facts {atlas} bookVerse={data.bookVerse} />
 			</div>
@@ -110,7 +126,10 @@
 	<section class="closing" aria-labelledby="closing-title">
 		<div class="wrap">
 			<h2 id="closing-title">Start anywhere.</h2>
-			<p>The reader opens any chapter in eight texts, with the Hebrew or Greek beside it and the links for every verse. It asks for nothing to read.</p>
+			<p>
+				The reader opens any chapter in eight texts, with the Hebrew or Greek beside it and the links for
+				every verse. It asks for nothing to read.
+			</p>
 			<a class="button" href="/app" data-sveltekit-reload>Open the reader</a>
 		</div>
 	</section>
@@ -124,7 +143,11 @@
 		</p>
 		<p>
 			<span>Figures are counted from the Berean Standard Bible.</span>
-			<span>Cross-references from <a href="https://www.openbible.info/labs/cross-references/" rel="noreferrer">OpenBible.info</a>, CC BY.</span>
+			<span>
+				Cross-references from <a href="https://www.openbible.info/labs/cross-references/" rel="noreferrer">
+					OpenBible.info
+				</a>, CC BY.
+			</span>
 		</p>
 	</div>
 </footer>

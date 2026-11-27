@@ -64,7 +64,9 @@
 	});
 
 	const available = $derived<TextId[]>([...english, originalFor(passage.testament)]);
-	const verseNumbers = $derived(Array.from({ length: passage.to - passage.from + 1 }, (_, i) => passage.from + i));
+	const verseNumbers = $derived(
+		Array.from({ length: passage.to - passage.from + 1 }, (_, i) => passage.from + i)
+	);
 	const hasHebrew = $derived(panes.includes('wlc'));
 
 	function setCount(count: number) {
@@ -107,7 +109,14 @@
 
 	/** Read mode's chapter, as headings, titles, paragraphs and poems. */
 	const units = $derived(
-		flow ? setChapter(verseNumbers.map((_, i) => verseText(panes[0], i)), passage.from, passage.layout, modeFor(panes[0])) : []
+		flow
+			? setChapter(
+					verseNumbers.map((_, i) => verseText(panes[0], i)),
+					passage.from,
+					passage.layout,
+					modeFor(panes[0])
+				)
+			: []
 	);
 
 	/** Choosing the chosen verse again lets it go, so a reader can always return to plain text. */
@@ -144,10 +153,17 @@
 		const limit = window.innerHeight - covered - 16;
 		// A verse set over several lines is kept clear as a whole.
 		const boxes = [...rows].map((r) => r.getBoundingClientRect());
-		const box = { top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)) };
+		const box = {
+			top: Math.min(...boxes.map((b) => b.top)),
+			bottom: Math.max(...boxes.map((b) => b.bottom))
+		};
 		const top = grid.getBoundingClientRect().top + 56;
 		const by = box.bottom > limit ? Math.min(box.bottom - limit, box.top - top) : 0;
-		if (by > 0) grid.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+		if (by > 0)
+			grid.scrollBy({
+				top: by,
+				behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+			});
 	}
 
 	/** Returns the reading position to the top, used when a new chapter opens. */
@@ -164,8 +180,10 @@
 		onclick={(e) => {
 			e.stopPropagation();
 			choose(verse);
-		}}>{verse}</button
-	>{/snippet}
+		}}
+	>
+		{verse}
+	</button>{/snippet}
 
 {#snippet run(id: TextId, piece: Piece)}
 	{@const [first, rest] = piece.numbered ? lead(piece.text) : ['', piece.text]}
@@ -178,16 +196,22 @@
 		onclick={() => tap(piece.verse)}
 		onpointerenter={(e) => e.pointerType === 'mouse' && (hovered = piece.verse)}
 		onpointerleave={() => hovered === piece.verse && (hovered = null)}
-		>{#if !piece.numbered}{piece.text}{:else if piece.text}<span class="lead">{@render number(piece.verse)}{first}</span
-			>{rest}{:else}<span class="lead">{@render number(piece.verse)}</span><span class="missing"
-				>Not in the {texts[id].code}</span
-			>{/if}</span
 	>
+		{#if !piece.numbered}{piece.text}{:else if piece.text}<span class="lead">
+				{@render number(piece.verse)}{first}
+			</span>{rest}{:else}<span class="lead">{@render number(piece.verse)}</span><span class="missing">
+				Not in the {texts[id].code}
+			</span>{/if}
+	</span>
 {/snippet}
 
 {#snippet marks()}
-	<button type="button" class="chip" aria-pressed={points} onclick={() => (points = !points)}>Vowel points</button>
-	<button type="button" class="chip" aria-pressed={accents} onclick={() => (accents = !accents)}>Cantillation</button>
+	<button type="button" class="chip" aria-pressed={points} onclick={() => (points = !points)}>
+		Vowel points
+	</button>
+	<button type="button" class="chip" aria-pressed={accents} onclick={() => (accents = !accents)}>
+		Cantillation
+	</button>
 {/snippet}
 
 <section class="reader" aria-label="Reader">
@@ -230,7 +254,15 @@
 					<span class="shown" aria-hidden="true">
 						<b>{texts[id].code}</b>
 						<span>{texts[id].name}</span>
-						<svg viewBox="0 0 16 16" fill="none"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg>
+						<svg viewBox="0 0 16 16" fill="none">
+							<path
+								d="m4.5 6.5 3.5 3.5 3.5-3.5"
+								stroke="currentColor"
+								stroke-width="1.25"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/>
+						</svg>
 					</span>
 					<select value={id} onchange={(e) => setText(index, e.currentTarget.value as TextId)}>
 						{#each available as option (option)}
@@ -254,60 +286,64 @@
 					{#if unit.type === 'heading'}
 						<h2 class="section">{unit.text}</h2>
 					{:else if unit.type === 'title'}
-						<p class="title">{#each unit.pieces as piece, k (k)}{#if k > 0}{' '}{/if}{@render run(id, piece)}{/each}</p>
+						<p class="title">
+							{#each unit.pieces as piece, k (k)}{#if k > 0}{' '}{/if}{@render run(id, piece)}{/each}
+						</p>
 					{:else if unit.type === 'para'}
-						<p class="para {unit.kind}" class:indent={unit.indent} class:space={unit.space}
-							>{#each unit.pieces as piece, k (k)}{#if k > 0}{' '}{/if}{@render run(id, piece)}{/each}</p
-						>
+						<p class="para {unit.kind}" class:indent={unit.indent} class:space={unit.space}>
+							{#each unit.pieces as piece, k (k)}{#if k > 0}{' '}{/if}{@render run(id, piece)}{/each}
+						</p>
 					{:else}
-						<p class="poem" class:space={unit.space}
-							>{#each unit.lines as line, l (l)}<span class="line {line.kind} level-{line.level}"
-									>{#each line.pieces as piece, k (k)}{#if k > 0}{' '}{/if}{@render run(id, piece)}{/each}</span
-								>{/each}</p
-						>
+						<p class="poem" class:space={unit.space}>
+							{#each unit.lines as line, l (l)}<span class="line {line.kind} level-{line.level}">
+									{#each line.pieces as piece, k (k)}{#if k > 0}{' '}{/if}{@render run(id, piece)}{/each}
+								</span>{/each}
+						</p>
 					{/if}
 				{/each}
 			</div>
 		{:else}
-		{#each verseNumbers as verse, i (verse)}
-			{#each panes as id, index (index)}
-				{@const words = verseText(id, i)}
-				<!-- A row is text, so its words can be selected and copied; a tap that selects nothing chooses
+			{#each verseNumbers as verse, i (verse)}
+				{#each panes as id, index (index)}
+					{@const words = verseText(id, i)}
+					<!-- A row is text, so its words can be selected and copied; a tap that selects nothing chooses
 				     the verse. Its number in the first column is the keyboard control (j and k step too). -->
-				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-				<div
-					class="verse {texts[id].lang}"
-					class:first={index === 0}
-					class:last={index === panes.length - 1}
-					class:on={selected === verse}
-					data-verse={index === 0 ? verse : undefined}
-					onclick={() => tap(verse)}
-				>
-					{#if index === 0}
-						<button
-							type="button"
-							class="num"
-							aria-pressed={selected === verse}
-							aria-label="{passage.book} {passage.chapter}:{verse}"
-							onclick={(e) => {
-								e.stopPropagation();
-								choose(verse);
-							}}>{verse}</button
-						>
-					{:else}
-						<span class="num" aria-hidden="true">{verse}</span>
-					{/if}
-					{#if words}
-						<span class="text" lang={texts[id].lang} dir={texts[id].dir}>{words}</span>
-					{:else}
-						<span class="text missing">Not in the {texts[id].code}</span>
-					{/if}
-				</div>
+					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+					<div
+						class="verse {texts[id].lang}"
+						class:first={index === 0}
+						class:last={index === panes.length - 1}
+						class:on={selected === verse}
+						data-verse={index === 0 ? verse : undefined}
+						onclick={() => tap(verse)}
+					>
+						{#if index === 0}
+							<button
+								type="button"
+								class="num"
+								aria-pressed={selected === verse}
+								aria-label="{passage.book} {passage.chapter}:{verse}"
+								onclick={(e) => {
+									e.stopPropagation();
+									choose(verse);
+								}}
+							>
+								{verse}
+							</button>
+						{:else}
+							<span class="num" aria-hidden="true">{verse}</span>
+						{/if}
+						{#if words}
+							<span class="text" lang={texts[id].lang} dir={texts[id].dir}>{words}</span>
+						{:else}
+							<span class="text missing">Not in the {texts[id].code}</span>
+						{/if}
+					</div>
+				{/each}
+				{#if detail && selected === verse}
+					<div class="detail">{@render detail()}</div>
+				{/if}
 			{/each}
-			{#if detail && selected === verse}
-				<div class="detail">{@render detail()}</div>
-			{/if}
-		{/each}
 		{/if}
 
 		{#if after}

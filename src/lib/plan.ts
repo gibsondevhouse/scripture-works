@@ -29,9 +29,12 @@ export function dayNumber(year: number, month: number, day: number): number {
 }
 
 export function formatDay(day: number): string {
-	return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(
-		new Date(day * DAY)
-	);
+	return new Intl.DateTimeFormat('en-US', {
+		month: 'short',
+		day: 'numeric',
+		year: 'numeric',
+		timeZone: 'UTC'
+	}).format(new Date(day * DAY));
 }
 
 function readOn(plan: Plan, track: 'ot' | 'nt'): number {
@@ -92,7 +95,12 @@ function group(indices: number[], isOverdue: boolean): QueueItem[] {
 			const first = chapterAt(last.chapters[0]).chapter;
 			last.label = `${book.name} ${first}–${chapter}`;
 		} else {
-			items.push({ id: `${isOverdue ? 'late' : 'today'}-${index}`, label: `${book.name} ${chapter}`, chapters: [index], overdue: isOverdue });
+			items.push({
+				id: `${isOverdue ? 'late' : 'today'}-${index}`,
+				label: `${book.name} ${chapter}`,
+				chapters: [index],
+				overdue: isOverdue
+			});
 		}
 	}
 	return items;

@@ -1,35 +1,22 @@
 <script lang="ts">
-	import { onMount, untrack } from "svelte";
-	import { goto, onNavigate, replaceState } from "$app/navigation";
-	import { navigating } from "$app/state";
-	import Mark from "#lib/components/Mark.svelte";
-	import Reader from "#lib/components/reader/Reader.svelte";
-	import CompareStack from "#lib/components/reader/CompareStack.svelte";
-	import PlanDashboard from "#lib/components/plans/PlanDashboard.svelte";
-	import EchoesTimeline from "#lib/components/echoes/EchoesTimeline.svelte";
-	import BookRail from "./BookRail.svelte";
-	import GoTo from "./GoTo.svelte";
-	import EchoList from "./EchoList.svelte";
-	import {
-		neighbour,
-		placeHref,
-		placeLabel,
-		readerEnglish,
-		type BibleBook,
-		type Place,
-	} from "#lib/bible.js";
-	import { originalFor } from "#lib/data/texts.js";
-	import type { Passage, TextId } from "#lib/data/passages.js";
-	import type { VerseLayout } from "#lib/layout.js";
-	import {
-		defaultPrefs,
-		loadPrefs,
-		savePrefs,
-		type ReaderMode,
-		type ReaderPrefs,
-	} from "#lib/prefs.js";
+	import { onMount, untrack } from 'svelte';
+	import { goto, onNavigate, replaceState } from '$app/navigation';
+	import { navigating } from '$app/state';
+	import Mark from '#lib/components/Mark.svelte';
+	import Reader from '#lib/components/reader/Reader.svelte';
+	import CompareStack from '#lib/components/reader/CompareStack.svelte';
+	import PlanDashboard from '#lib/components/plans/PlanDashboard.svelte';
+	import EchoesTimeline from '#lib/components/echoes/EchoesTimeline.svelte';
+	import BookRail from './BookRail.svelte';
+	import GoTo from './GoTo.svelte';
+	import EchoList from './EchoList.svelte';
+	import { neighbour, placeHref, placeLabel, readerEnglish, type BibleBook, type Place } from '#lib/bible.js';
+	import { originalFor } from '#lib/data/texts.js';
+	import type { Passage, TextId } from '#lib/data/passages.js';
+	import type { VerseLayout } from '#lib/layout.js';
+	import { defaultPrefs, loadPrefs, savePrefs, type ReaderMode, type ReaderPrefs } from '#lib/prefs.js';
 
-	type View = "reader" | "plan" | "echoes";
+	type View = 'reader' | 'plan' | 'echoes';
 
 	let {
 		book,
@@ -37,7 +24,7 @@
 		verse,
 		verses,
 		text,
-		layout = [],
+		layout = []
 	}: {
 		book: BibleBook;
 		chapter: number;
@@ -58,13 +45,13 @@
 		to: verses,
 		testament: book.testament,
 		text,
-		layout,
+		layout
 	});
 	const original = $derived(originalFor(book.testament));
 	const prev = $derived(neighbour(book, chapter, -1));
 	const next = $derived(neighbour(book, chapter, 1));
 
-	let view = $state<View>("reader");
+	let view = $state<View>('reader');
 	let prefs = $state<ReaderPrefs>({ ...defaultPrefs });
 	let ready = $state(false);
 	// svelte-ignore state_referenced_locally (the first chosen verse comes from the address; later ones from the reader)
@@ -75,7 +62,7 @@
 	$effect(() => {
 		if (selected !== null) shown = selected;
 	});
-	const study = $derived(prefs.mode === "study");
+	const study = $derived(prefs.mode === 'study');
 	// Phones get Compare as a sheet from below instead of a side panel (see the 44rem rule below).
 	let narrow = $state(false);
 
@@ -84,7 +71,7 @@
 	let lastTop = 0;
 	function onscroll(event: Event) {
 		const el = event.target as HTMLElement;
-		if (!el.classList?.contains("grid")) return;
+		if (!el.classList?.contains('grid')) return;
 		const top = el.scrollTop;
 		if (top > lastTop + 6 && top > 96) barAway = true;
 		else if (top < lastTop - 6 || top < 24) barAway = false;
@@ -93,8 +80,9 @@
 
 	// A new chapter fades in over the old one instead of cutting (the text column only).
 	onNavigate((navigation) => {
-		if (!document.startViewTransition || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
-		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		if (!document.startViewTransition || navigation.from?.url.pathname === navigation.to?.url.pathname)
+			return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
@@ -108,13 +96,11 @@
 
 	// The columns: the chosen English texts, then the original language when it is shown.
 	// The server renders Read mode, which is also what a first visit sees, so nothing jumps.
-	let panes = $state<TextId[]>(["bsb"]);
-	const base = $derived(
-		panes.find((id) => readerEnglish.includes(id)) ?? "bsb",
-	);
+	let panes = $state<TextId[]>(['bsb']);
+	const base = $derived(panes.find((id) => readerEnglish.includes(id)) ?? 'bsb');
 
 	function panesFrom(p: ReaderPrefs, orig: TextId): TextId[] {
-		if (p.mode === "read") return p.columns.slice(0, 1);
+		if (p.mode === 'read') return p.columns.slice(0, 1);
 		const english = p.columns.slice(0, p.original ? 2 : 3);
 		return p.original ? [...english, orig] : english;
 	}
@@ -129,12 +115,12 @@
 		prefs = loadPrefs();
 		panes = panesFrom(prefs, original);
 		ready = true;
-		if (verse !== null && verse > 1) reader?.reveal(verse, "center");
-		const phone = window.matchMedia("(max-width: 44rem)");
+		if (verse !== null && verse > 1) reader?.reveal(verse, 'center');
+		const phone = window.matchMedia('(max-width: 44rem)');
 		const update = () => (narrow = phone.matches);
 		update();
-		phone.addEventListener("change", update);
-		return () => phone.removeEventListener("change", update);
+		phone.addEventListener('change', update);
+		return () => phone.removeEventListener('change', update);
 	});
 
 	// A new chapter (or a new verse from a link) arrives from the server.
@@ -144,17 +130,14 @@
 		const v = verse;
 		const orig = original;
 		untrack(() => {
-			panes = panes.map((id) =>
-				id === "wlc" || id === "tr" ? orig : id,
-			);
+			panes = panes.map((id) => (id === 'wlc' || id === 'tr' ? orig : id));
 			selected = v;
 			if (key !== shownKey) {
 				shownKey = key;
 				shown = v;
 				barAway = false;
-				view = "reader";
-				if (v !== null && v > 1)
-					requestAnimationFrame(() => reader?.reveal(v, "center"));
+				view = 'reader';
+				if (v !== null && v > 1) requestAnimationFrame(() => reader?.reveal(v, 'center'));
 				else reader?.toTop();
 			}
 		});
@@ -165,12 +148,12 @@
 	$effect(() => {
 		if (!ready) return;
 		const onScreen = panes;
-		const studying = prefs.mode === "study";
+		const studying = prefs.mode === 'study';
 		untrack(() => {
 			const english = onScreen.filter((id) => readerEnglish.includes(id));
 			if (studying) {
-				prefs.columns = english.length ? english : ["bsb"];
-				prefs.original = onScreen.some((id) => id === "wlc" || id === "tr");
+				prefs.columns = english.length ? english : ['bsb'];
+				prefs.original = onScreen.some((id) => id === 'wlc' || id === 'tr');
 			} else if (english[0] && english[0] !== prefs.columns[0]) {
 				prefs.columns = [english[0], ...prefs.columns.filter((id) => id !== english[0])].slice(0, 3);
 			}
@@ -182,15 +165,15 @@
 		if (!ready) return;
 		savePrefs({
 			...$state.snapshot(prefs),
-			last: { slug: book.slug, chapter, ...(selected !== null && selected > 1 ? { verse: selected } : {}) },
+			last: { slug: book.slug, chapter, ...(selected !== null && selected > 1 ? { verse: selected } : {}) }
 		});
 	});
 
 	/** Keeps the address in step with the chosen verse, so a link opens to the same place. */
 	function select(v: number | null) {
 		const url = new URL(location.href);
-		if (v === null) url.searchParams.delete("v");
-		else url.searchParams.set("v", String(v));
+		if (v === null) url.searchParams.delete('v');
+		else url.searchParams.set('v', String(v));
 		replaceState(url, {});
 		// On a phone the sheet rises over the lower part of the page; keep the chosen verse above it.
 		if (v !== null && narrow) requestAnimationFrame(() => reader?.keepClear(v, window.innerHeight * 0.6));
@@ -200,7 +183,7 @@
 	let drag = $state(0);
 	let dragFrom: number | null = null;
 	function grab(event: PointerEvent) {
-		if ((event.target as HTMLElement).closest("button")) return;
+		if ((event.target as HTMLElement).closest('button')) return;
 		dragFrom = event.clientY;
 		try {
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -225,7 +208,7 @@
 	}
 
 	function navigate(place: Place) {
-		view = "reader";
+		view = 'reader';
 		goto(placeHref(place), { reset: false });
 	}
 
@@ -238,65 +221,50 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (
-			(event.metaKey || event.ctrlKey) &&
-			event.key.toLowerCase() === "k"
-		) {
+		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
 			event.preventDefault();
 			palette?.open();
 			return;
 		}
-		if (
-			event.metaKey ||
-			event.ctrlKey ||
-			event.altKey ||
-			event.defaultPrevented
-		)
-			return;
+		if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
 		const target = event.target as HTMLElement;
-		if (
-			target.closest("input, textarea, select, [contenteditable], dialog")
-		)
-			return;
-		if (event.key === "Escape" && selected !== null) {
+		if (target.closest('input, textarea, select, [contenteditable], dialog')) return;
+		if (event.key === 'Escape' && selected !== null) {
 			event.preventDefault();
 			release();
-		} else if (event.key === "/") {
+		} else if (event.key === '/') {
 			event.preventDefault();
 			palette?.open();
-		} else if (event.key === "[") {
+		} else if (event.key === '[') {
 			event.preventDefault();
 			prefs.rail = !prefs.rail;
-		} else if (view === "reader" && event.key === "ArrowLeft" && prev) {
+		} else if (view === 'reader' && event.key === 'ArrowLeft' && prev) {
 			event.preventDefault();
 			navigate(prev);
-		} else if (view === "reader" && event.key === "ArrowRight" && next) {
+		} else if (view === 'reader' && event.key === 'ArrowRight' && next) {
 			event.preventDefault();
 			navigate(next);
-		} else if (
-			view === "reader" &&
-			(event.key === "j" || event.key === "k")
-		) {
+		} else if (view === 'reader' && (event.key === 'j' || event.key === 'k')) {
 			event.preventDefault();
-			move(event.key === "j" ? 1 : -1);
+			move(event.key === 'j' ? 1 : -1);
 		}
 	}
 
 	const views: { id: View; label: string }[] = [
-		{ id: "reader", label: "Reader" },
-		{ id: "plan", label: "Plan" },
-		{ id: "echoes", label: "Echoes" },
+		{ id: 'reader', label: 'Reader' },
+		{ id: 'plan', label: 'Plan' },
+		{ id: 'echoes', label: 'Echoes' }
 	];
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="frame" class:sheet-open={narrow && view === "reader" && selected !== null}>
+<div class="frame" class:sheet-open={narrow && view === 'reader' && selected !== null}>
 	<div
 		class="ws"
 		class:ready
 		class:bar-away={barAway}
-		class:with-drawer={view === "reader" && !narrow && (study || selected !== null)}
+		class:with-drawer={view === 'reader' && !narrow && (study || selected !== null)}
 		class:rail-collapsed={!prefs.rail}
 	>
 		{#if prefs.rail}
@@ -314,41 +282,29 @@
 
 		<!-- Shown in place of the rail when there is no room for it. -->
 		<div class="compact">
-			<a class="home" href="/" data-sveltekit-reload
-				><Mark size={22} /><span class="sr-only"
-					>scripture.works home</span
-				></a
-			>
+			<a class="home" href="/" data-sveltekit-reload>
+				<Mark size={22} /><span class="sr-only">scripture.works home</span>
+			</a>
 			<div class="switch" role="group" aria-label="View">
 				{#each views as v (v.id)}
-					<button
-						type="button"
-						aria-pressed={view === v.id}
-						onclick={() => (view = v.id)}>{v.label}</button
-					>
+					<button type="button" aria-pressed={view === v.id} onclick={() => (view = v.id)}>{v.label}</button>
 				{/each}
 			</div>
 			<button type="button" class="icon" onclick={() => palette?.open()}>
-				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"
-					><circle
-						cx="7"
-						cy="7"
-						r="4.25"
-						stroke="currentColor"
-						stroke-width="1.25"
-					/><path
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path
 						d="m10.25 10.25 3 3"
 						stroke="currentColor"
 						stroke-width="1.25"
 						stroke-linecap="round"
-					/></svg
-				>
+					/>
+				</svg>
 				<span class="sr-only">Go to a passage or search</span>
 			</button>
 		</div>
 
 		<main class="canvas" id="main" class:busy={navigating.to !== null} class:ready onscrollcapture={onscroll}>
-			{#if view === "reader"}
+			{#if view === 'reader'}
 				<Reader
 					bind:this={reader}
 					{passage}
@@ -367,13 +323,21 @@
 							type="button"
 							class="study"
 							aria-pressed={study}
-							onclick={() => setMode(study ? "read" : "study")}
+							onclick={() => setMode(study ? 'read' : 'study')}
 							title={study
-								? "Back to reading: one column of running text"
-								: "Study: translations side by side, the original language, Compare and Echoes"}
+								? 'Back to reading: one column of running text'
+								: 'Study: translations side by side, the original language, Compare and Echoes'}
 						>
 							<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-								<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.75" stroke="currentColor" stroke-width="1.25" />
+								<rect
+									x="1.75"
+									y="2.75"
+									width="12.5"
+									height="10.5"
+									rx="1.75"
+									stroke="currentColor"
+									stroke-width="1.25"
+								/>
 								<path d="M6 2.75v10.5M10 2.75v10.5" stroke="currentColor" stroke-width="1.25" />
 							</svg>
 							<span>Study</span>
@@ -390,7 +354,15 @@
 									title="Show sidebar ([)"
 								>
 									<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-										<rect x="2" y="2.5" width="12" height="11" rx="1.75" stroke="currentColor" stroke-width="1.25" />
+										<rect
+											x="2"
+											y="2.5"
+											width="12"
+											height="11"
+											rx="1.75"
+											stroke="currentColor"
+											stroke-width="1.25"
+										/>
 										<path d="M6 2.5v11" stroke="currentColor" stroke-width="1.25" />
 									</svg>
 								</button>
@@ -403,23 +375,16 @@
 									if (!prev) e.preventDefault();
 								}}
 							>
-								<svg
-									viewBox="0 0 16 16"
-									fill="none"
-									aria-hidden="true"
-									><path
+								<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+									<path
 										d="M10 3.5 5.5 8l4.5 4.5"
 										stroke="currentColor"
 										stroke-width="1.4"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								>
-								<span class="sr-only"
-									>{prev
-										? `Previous: ${placeLabel(prev)}`
-										: "No earlier chapter"}</span
-								>
+									/>
+								</svg>
+								<span class="sr-only">{prev ? `Previous: ${placeLabel(prev)}` : 'No earlier chapter'}</span>
 							</a>
 							<a
 								class="step"
@@ -429,23 +394,16 @@
 									if (!next) e.preventDefault();
 								}}
 							>
-								<svg
-									viewBox="0 0 16 16"
-									fill="none"
-									aria-hidden="true"
-									><path
+								<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+									<path
 										d="m6 3.5 4.5 4.5L6 12.5"
 										stroke="currentColor"
 										stroke-width="1.4"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								>
-								<span class="sr-only"
-									>{next
-										? `Next: ${placeLabel(next)}`
-										: "No later chapter"}</span
-								>
+									/>
+								</svg>
+								<span class="sr-only">{next ? `Next: ${placeLabel(next)}` : 'No later chapter'}</span>
 							</a>
 							<button
 								type="button"
@@ -454,22 +412,19 @@
 								onclick={() => palette?.open(book)}
 								aria-label="{placeLabel({
 									book,
-									chapter,
+									chapter
 								})}. Choose another chapter"
 							>
 								<span>{placeLabel({ book, chapter })}</span>
-								<svg
-									viewBox="0 0 16 16"
-									fill="none"
-									aria-hidden="true"
-									><path
+								<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+									<path
 										d="m4.5 6.5 3.5 3.5 3.5-3.5"
 										stroke="currentColor"
 										stroke-width="1.25"
 										stroke-linecap="round"
 										stroke-linejoin="round"
-									/></svg
-								>
+									/>
+								</svg>
 							</button>
 						</div>
 					{/snippet}
@@ -482,24 +437,18 @@
 								onclick={() => palette?.open(book)}
 								aria-label="{placeLabel({
 									book,
-									chapter,
+									chapter
 								})}. Choose another chapter"
 							>
-								{book.name}{#if book.chapters > 1}{" "}<i
-										>{chapter}</i
-									>{/if}
+								{book.name}{#if book.chapters > 1}{' '}<i>{chapter}</i>{/if}
 							</button>
 						</h1>
 						<p class="facts">
-							{book.testament === "OT"
-								? "Old Testament"
-								: "New Testament"}
+							{book.testament === 'OT' ? 'Old Testament' : 'New Testament'}
 							<span aria-hidden="true"></span>
-							{#if book.chapters > 1}Chapter {chapter} of {book.chapters}<span
-									aria-hidden="true"
-								></span>{/if}
+							{#if book.chapters > 1}Chapter {chapter} of {book.chapters}<span aria-hidden="true"></span>{/if}
 							{verses}
-							{verses === 1 ? "verse" : "verses"}
+							{verses === 1 ? 'verse' : 'verses'}
 						</p>
 					{/snippet}
 
@@ -507,18 +456,15 @@
 						<nav class="turn" aria-label="Chapters">
 							{#if prev}
 								<a class="page prev" href={placeHref(prev)}>
-									<svg
-										viewBox="0 0 16 16"
-										fill="none"
-										aria-hidden="true"
-										><path
+									<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+										<path
 											d="M10 3.5 5.5 8l4.5 4.5"
 											stroke="currentColor"
 											stroke-width="1.25"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-										/></svg
-									>
+										/>
+									</svg>
 									<small>Previous</small>
 									<span>{placeLabel(prev)}</span>
 								</a>
@@ -527,36 +473,30 @@
 								<a class="page next" href={placeHref(next)}>
 									<small>Continue reading</small>
 									<span>{placeLabel(next)}</span>
-									<svg
-										viewBox="0 0 16 16"
-										fill="none"
-										aria-hidden="true"
-										><path
+									<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+										<path
 											d="m6 3.5 4.5 4.5L6 12.5"
 											stroke="currentColor"
 											stroke-width="1.25"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-										/></svg
-									>
+										/>
+									</svg>
 								</a>
 							{:else}
-								<p class="end">
-									The end of the Bible. Thank you for reading.
-								</p>
+								<p class="end">The end of the Bible. Thank you for reading.</p>
 							{/if}
 						</nav>
 					{/snippet}
-
 				</Reader>
-			{:else if view === "plan"}
+			{:else if view === 'plan'}
 				<PlanDashboard />
 			{:else}
 				<EchoesTimeline />
 			{/if}
 		</main>
 
-		{#if view === "reader" && !narrow}
+		{#if view === 'reader' && !narrow}
 			<!-- Compare stays out of the way while reading: it slides in when a verse is chosen,
 			     and in Study it stays open. -->
 			<aside class="drawer" aria-labelledby="compare-title" inert={!study && selected === null}>
@@ -566,7 +506,14 @@
 						{#if selected !== null}
 							<p>{placeLabel({ book, chapter, verse: selected })}</p>
 							<button type="button" class="close" onclick={release} title="Let the verse go (Esc)">
-								<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+								<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+									<path
+										d="m4.5 4.5 7 7m0-7-7 7"
+										stroke="currentColor"
+										stroke-width="1.25"
+										stroke-linecap="round"
+									/>
+								</svg>
 								<span class="sr-only">Close Compare</span>
 							</button>
 						{/if}
@@ -591,7 +538,7 @@
 		{/if}
 	</div>
 
-	{#if view === "reader" && narrow}
+	{#if view === 'reader' && narrow}
 		<!-- On a phone, Compare rises from below over the lower part of the page; the chosen verse
 		     is kept above it. Drag the handle down, tap the verse again or press Esc to let it go. -->
 		<section
@@ -615,7 +562,9 @@
 					Compare{#if shown !== null}<span>{placeLabel({ book, chapter, verse: shown })}</span>{/if}
 				</h2>
 				<button type="button" class="close" onclick={release}>
-					<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+					<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+						<path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+					</svg>
 					<span class="sr-only">Close Compare</span>
 				</button>
 			</header>
@@ -658,7 +607,7 @@
 	}
 	/* Someone who left in Study sees the page appear once their layout is applied, not the Read page
 	   first (app.html marks such a visit before the first paint). */
-	:global(html[data-reader="study"]) .canvas:not(.ready) {
+	:global(html[data-reader='study']) .canvas:not(.ready) {
 		opacity: 0;
 	}
 	/* A new chapter: the old page lifts away and the new one settles in. */
@@ -796,7 +745,7 @@
 	.study:active {
 		transform: translateY(1px);
 	}
-	.study[aria-pressed="true"] {
+	.study[aria-pressed='true'] {
 		border-color: var(--border-strong);
 		background: var(--bg-raised);
 		color: var(--text-primary);
@@ -896,11 +845,7 @@
 		overscroll-behavior: contain;
 		padding: 1rem 1.125rem 3rem;
 		scrollbar-width: thin;
-		mask-image: linear-gradient(
-			to bottom,
-			#000 calc(100% - 2.5rem),
-			transparent
-		);
+		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
 	}
 
 	/* ---------- top bar: two steps, then the chapter's name ----------
@@ -997,7 +942,7 @@
 		transform: translateY(1px);
 		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
 	}
-	.step[aria-disabled="true"] {
+	.step[aria-disabled='true'] {
 		opacity: 0.35;
 		pointer-events: none;
 	}
@@ -1168,7 +1113,7 @@
 	.switch button:hover {
 		color: var(--text-primary);
 	}
-	.switch button[aria-pressed="true"] {
+	.switch button[aria-pressed='true'] {
 		background: var(--bg-hover);
 		color: var(--text-primary);
 		box-shadow:

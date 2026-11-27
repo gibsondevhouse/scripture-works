@@ -7,10 +7,72 @@ import type { TextId } from '#lib/data/passages.js';
 
 /** Database keys for the 66 books, in canonical order (see src/lib/server/corpus-allowlist.ts). */
 const ABBREVS = [
-	'gn', 'ex', 'lv', 'nm', 'dt', 'js', 'jz', 'rt', '1sm', '2sm', '1rs', '2rs', '1cr', '2cr', 'ed', 'ne', 'et', 'job', 'sl',
-	'pv', 'ec', 'ct', 'is', 'jr', 'lm', 'ez', 'dn', 'os', 'jl', 'am', 'ob', 'jn', 'mq', 'na', 'hc', 'sf', 'ag', 'zc', 'ml',
-	'mt', 'mc', 'lc', 'jo', 'atos', 'rm', '1co', '2co', 'gl', 'ef', 'fp', 'cl', '1ts', '2ts', '1tm', '2tm', 'tt', 'fm', 'hb',
-	'tg', '1pe', '2pe', '1jo', '2jo', '3jo', 'jd', 'ap'
+	'gn',
+	'ex',
+	'lv',
+	'nm',
+	'dt',
+	'js',
+	'jz',
+	'rt',
+	'1sm',
+	'2sm',
+	'1rs',
+	'2rs',
+	'1cr',
+	'2cr',
+	'ed',
+	'ne',
+	'et',
+	'job',
+	'sl',
+	'pv',
+	'ec',
+	'ct',
+	'is',
+	'jr',
+	'lm',
+	'ez',
+	'dn',
+	'os',
+	'jl',
+	'am',
+	'ob',
+	'jn',
+	'mq',
+	'na',
+	'hc',
+	'sf',
+	'ag',
+	'zc',
+	'ml',
+	'mt',
+	'mc',
+	'lc',
+	'jo',
+	'atos',
+	'rm',
+	'1co',
+	'2co',
+	'gl',
+	'ef',
+	'fp',
+	'cl',
+	'1ts',
+	'2ts',
+	'1tm',
+	'2tm',
+	'tt',
+	'fm',
+	'hb',
+	'tg',
+	'1pe',
+	'2pe',
+	'1jo',
+	'2jo',
+	'3jo',
+	'jd',
+	'ap'
 ] as const;
 
 export interface BibleBook extends Book {
@@ -165,7 +227,10 @@ export function matchBooks(input: string, limit = 6): BibleBook[] {
 export function parseReference(input: string): Place | undefined {
 	const text = input.trim().replace(/\s+/g, ' ');
 	// Book (which may start with 1-3 or i-iii), then optional chapter, then optional verse.
-	const match = /^((?:[1-3]|i{1,3})?\s?[a-z][a-z .]*?)\s*(\d{1,3})?(?:\s*[:. ]\s*(\d{1,3}))?(?:\s*[-–]\s*\d{1,3})?$/i.exec(text);
+	const match =
+		/^((?:[1-3]|i{1,3})?\s?[a-z][a-z .]*?)\s*(\d{1,3})?(?:\s*[:. ]\s*(\d{1,3}))?(?:\s*[-–]\s*\d{1,3})?$/i.exec(
+			text
+		);
 	if (!match) return undefined;
 	const [, name, chapterText, verseText] = match;
 	const book = matchBooks(name, 1)[0];

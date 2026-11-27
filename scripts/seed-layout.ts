@@ -40,16 +40,20 @@ const zipPath = join(STRUCTURE_DIR, source.file);
 if (!existsSync(zipPath)) fail(`${zipPath} is missing. Run: npm run data:fetch`);
 const zip = readFileSync(zipPath);
 const digest = sha256(zip);
-if (digest !== source.sha256) fail(`${source.file} does not match its pinned checksum (got ${digest.slice(0, 12)}…). Refusing to load it.`);
+if (digest !== source.sha256)
+	fail(
+		`${source.file} does not match its pinned checksum (got ${digest.slice(0, 12)}…). Refusing to load it.`
+	);
 
 const files = new Map<string, string>();
 for (const [name, body] of unzipAll(zip, (n) => /^[0-9A-Z]{3}\.usfm$/.test(n))) {
-	const text = body.toString('utf8').replace(/^﻿/, '');
+	const text = body.toString('utf8').replace(/^\uFEFF/, '');
 	const code = /^\\id\s+([0-9A-Z]{3})/.exec(text)?.[1];
 	if (!code || `${code}.usfm` !== name) fail(`${name} does not start with \\id ${name.slice(0, 3)}`);
 	files.set(code, text);
 }
-if (files.size !== USFM_BOOKS.length) fail(`${source.file} holds ${files.size} books; expected ${USFM_BOOKS.length}`);
+if (files.size !== USFM_BOOKS.length)
+	fail(`${source.file} holds ${files.size} books; expected ${USFM_BOOKS.length}`);
 
 // 2. The corpus text the breaks are placed on.
 const bsb = ALLOWED_TRANSLATIONS.find((t) => t.code === source.translation)!;
@@ -77,7 +81,8 @@ USFM_BOOKS.forEach((code, i) => {
 		fail(`${code}: ${(err as Error).message}`);
 	}
 	const chapters = Math.max(...verses.map((v) => v.chapter));
-	if (chapters !== book.chapters) fail(`${code} has ${chapters} chapters; ${book.displayName} has ${book.chapters}`);
+	if (chapters !== book.chapters)
+		fail(`${code} has ${chapters} chapters; ${book.displayName} has ${book.chapters}`);
 
 	// Where the BSB leaves a verse out (Matthew 17:21 and others), the corpus file numbers the
 	// verses after it one lower. The layout follows the corpus numbering, so it lines up with the
@@ -86,8 +91,14 @@ USFM_BOOKS.forEach((code, i) => {
 		const inChapter = verses.filter((v) => v.chapter === c);
 		const contiguous = inChapter.every((v, k) => v.verse === k + 1);
 		const n = inChapter.length;
-		if (!contiguous && corpus.has(`${book.abbrev} ${c}:${n}`) && !corpus.has(`${book.abbrev} ${c}:${n + 1}`)) {
-			const gaps = inChapter.filter((v, k) => v.verse !== k + 1 && (k === 0 || inChapter[k - 1].verse === k)).map((v) => v.verse - 1);
+		if (
+			!contiguous &&
+			corpus.has(`${book.abbrev} ${c}:${n}`) &&
+			!corpus.has(`${book.abbrev} ${c}:${n + 1}`)
+		) {
+			const gaps = inChapter
+				.filter((v, k) => v.verse !== k + 1 && (k === 0 || inChapter[k - 1].verse === k))
+				.map((v) => v.verse - 1);
 			renumbered.push(`${book.displayName} ${c} (no ${gaps.map((g) => `${c}:${g}`).join(', ')})`);
 			inChapter.forEach((v, k) => (v.verse = k + 1));
 		}
@@ -113,7 +124,9 @@ USFM_BOOKS.forEach((code, i) => {
 		rest.forEach((piece, k) => {
 			const at = offsets[k];
 			if (at === null) {
-				unplaced.push(`${book.displayName} ${v.chapter}:${v.verse} (line ${k + 2}: "${piece.text.slice(0, 30)}…")`);
+				unplaced.push(
+					`${book.displayName} ${v.chapter}:${v.verse} (line ${k + 2}: "${piece.text.slice(0, 30)}…")`
+				);
 				// A title that cannot be cut from its verse is left out, and the verse opens as the psalm does.
 				if (k === 0 && title !== null) {
 					open = { ...piece.start!, headings: open?.headings, stanza: open?.stanza || piece.start?.stanza };
@@ -144,7 +157,9 @@ USFM_BOOKS.forEach((code, i) => {
 const pool = createPool();
 const db = await pool.connect();
 console.log(`Seeding layout into ${describeTarget()}`);
-console.log(`Structure: ${source.repository} ${source.release} (${source.file}, sha256 ${source.sha256.slice(0, 12)}…)`);
+console.log(
+	`Structure: ${source.repository} ${source.release} (${source.file}, sha256 ${source.sha256.slice(0, 12)}…)`
+);
 
 try {
 	await db.query('BEGIN');
@@ -170,8 +185,14 @@ try {
 await pool.end();
 
 if (!process.exitCode) {
-	const count = (block: string) => rows.filter((r) => r.block === block).length + rows.reduce((n, r) => n + (r.breaks ?? []).filter((b) => b.block === block).length, 0);
-	const headings = rows.reduce((n, r) => n + (r.headings?.length ?? 0) + (r.breaks ?? []).reduce((m, b) => m + (b.headings?.length ?? 0), 0), 0);
+	const count = (block: string) =>
+		rows.filter((r) => r.block === block).length +
+		rows.reduce((n, r) => n + (r.breaks ?? []).filter((b) => b.block === block).length, 0);
+	const headings = rows.reduce(
+		(n, r) =>
+			n + (r.headings?.length ?? 0) + (r.breaks ?? []).reduce((m, b) => m + (b.headings?.length ?? 0), 0),
+		0
+	);
 	console.log(
 		`${rows.length.toLocaleString('en-US')} verses open a block: ${count('p') + count('m') + count('pc')} paragraphs, ` +
 			`${(count('q') + count('qr')).toLocaleString('en-US')} poetry lines, ${count('li')} list lines, ` +
@@ -179,14 +200,21 @@ if (!process.exitCode) {
 	);
 	console.log(`${placed.toLocaleString('en-US')} line breaks placed inside verses.`);
 	if (unplaced.length) {
-		console.warn(`  ${unplaced.length} line breaks could not be placed on the corpus wording and were left out (the verse runs on):`);
+		console.warn(
+			`  ${unplaced.length} line breaks could not be placed on the corpus wording and were left out (the verse runs on):`
+		);
 		for (const u of unplaced.slice(0, 15)) console.warn(`    ${u}`);
 		if (unplaced.length > 15) console.warn(`    … and ${unplaced.length - 15} more`);
 	}
 	if (renumbered.length) {
-		console.warn(`  source gap: the corpus numbers the verses after an omitted verse one lower in ${renumbered.length} chapters; layout follows the corpus:`);
+		console.warn(
+			`  source gap: the corpus numbers the verses after an omitted verse one lower in ${renumbered.length} chapters; layout follows the corpus:`
+		);
 		console.warn(`    ${renumbered.join('; ')}`);
 	}
-	if (notInCorpus.length) console.warn(`  verses in the USFM but not in the corpus (${notInCorpus.length}): ${notInCorpus.join(', ')}`);
+	if (notInCorpus.length)
+		console.warn(
+			`  verses in the USFM but not in the corpus (${notInCorpus.length}): ${notInCorpus.join(', ')}`
+		);
 	console.log(`Done in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
 }

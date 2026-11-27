@@ -36,9 +36,9 @@ describe('BSB structure source', () => {
 
 describe('USFM parsing', () => {
 	it('keeps the words and drops notes, references and character markers', () => {
-		expect(plainText(String.raw`In \add the\add* beginning\f + \fr 1:1 \ft Or \fqa first\f* was \wj the Word\wj*.`)).toBe(
-			'In the beginning was the Word.'
-		);
+		expect(
+			plainText(String.raw`In \add the\add* beginning\f + \fr 1:1 \ft Or \fqa first\f* was \wj the Word\wj*.`)
+		).toBe('In the beginning was the Word.');
 	});
 
 	it('reads a psalm title, its heading and its poetry lines', () => {
@@ -97,7 +97,8 @@ describe('placing line breaks on the corpus text', () => {
 	});
 
 	it('copes with different quotation marks and a slightly different wording', () => {
-		const corpus = 'John replied in the words of Isaiah the prophet: "I am a voice of one calling in the wilderness, ‘Make straight the way for the Lord.’"';
+		const corpus =
+			'John replied in the words of Isaiah the prophet: "I am a voice of one calling in the wilderness, ‘Make straight the way for the Lord.’"';
 		const at = placeBreaks(corpus, [
 			'John replied in the words of Isaiah the prophet:',
 			'“I am a voice of one calling in the wilderness,',
@@ -108,6 +109,8 @@ describe('placing line breaks on the corpus text', () => {
 	});
 
 	it('gives up rather than guess when the words are not there', () => {
-		expect(placeBreaks('Something else entirely.', ['First line here,', 'second line there.'])).toEqual([null]);
+		expect(placeBreaks('Something else entirely.', ['First line here,', 'second line there.'])).toEqual([
+			null
+		]);
 	});
 });

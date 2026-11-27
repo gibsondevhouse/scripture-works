@@ -35,7 +35,8 @@
 	const fmt = (n: number) => n.toLocaleString('en-US');
 
 	// ---- a few totals ----
-	const minutesOf = (from: number, to: number) => minutesFor(atlas.books.slice(from, to).reduce((n, b) => n + b.words, 0));
+	const minutesOf = (from: number, to: number) =>
+		minutesFor(atlas.books.slice(from, to).reduce((n, b) => n + b.words, 0));
 	const firstNew = bible.findIndex((b) => b.testament === 'NT');
 	const psalms = bible.findIndex((b) => b.slug === 'psalms');
 	// The fourth total is the chosen book when there is one, in the gold it has everywhere else.
@@ -44,8 +45,18 @@
 		{ key: 'new', what: 'The New Testament', minutes: minutesOf(firstNew, N), chosen: false },
 		{ key: 'psalms', what: 'The Psalms', minutes: minutesOf(psalms, psalms + 1), chosen: false },
 		chosen === null
-			? { key: 'gospels', what: 'The four Gospels', minutes: minutesOf(firstNew, firstNew + 4), chosen: false }
-			: { key: `book:${chosen}`, what: bible[chosen].name, minutes: minutesOf(chosen, chosen + 1), chosen: true }
+			? {
+					key: 'gospels',
+					what: 'The four Gospels',
+					minutes: minutesOf(firstNew, firstNew + 4),
+					chosen: false
+				}
+			: {
+					key: `book:${chosen}`,
+					what: bible[chosen].name,
+					minutes: minutesOf(chosen, chosen + 1),
+					chosen: true
+				}
 	]);
 
 	// A new pace counts each total to its new length; a new subject in the fourth place is shown at once.
@@ -93,7 +104,11 @@
 		return b.chapters === 1 ? b.name : `${b.slug === 'psalms' ? 'Psalm' : b.name} ${s.chapter}`;
 	};
 	const across = (from: ChapterSpan, to: ChapterSpan) =>
-		from === to ? one(from) : from.book === to.book ? `${bible[from.book].name} ${from.chapter}–${to.chapter}` : `${one(from)} – ${one(to)}`;
+		from === to
+			? one(from)
+			: from.book === to.book
+				? `${bible[from.book].name} ${from.chapter}–${to.chapter}`
+				: `${one(from)} – ${one(to)}`;
 	const dayHref = (d: number) => {
 		const { from } = dayAt(d);
 		return placeHref({ book: bible[from.book], chapter: from.chapter });
@@ -103,11 +118,16 @@
 		return `Day ${d + 1}: ${across(from, to)}`;
 	};
 	/** The first and last day that touch a book. */
-	const daysOf = (b: number) => [Math.floor(bookStart[b] / perDay), Math.floor((bookStart[b + 1] - 1) / perDay)];
+	const daysOf = (b: number) => [
+		Math.floor(bookStart[b] / perDay),
+		Math.floor((bookStart[b + 1] - 1) / perDay)
+	];
 
 	// Drawn one unit to a pixel once the plot is measured; rows are shorter on a phone.
 	let pw = $state(0);
-	const small = $derived(pw > 0 && typeof matchMedia !== 'undefined' && matchMedia('(max-width: 36rem)').matches);
+	const small = $derived(
+		pw > 0 && typeof matchMedia !== 'undefined' && matchMedia('(max-width: 36rem)').matches
+	);
 	const rowH = $derived(small ? 16 : 22);
 	const cellH = $derived(small ? 12 : 16);
 	const cw = $derived(pw / ROW);
@@ -123,7 +143,13 @@
 				const s = Math.max(bookStart[b], from);
 				const e = Math.min(bookStart[b + 1], to);
 				if (e <= s) continue;
-				out.push({ key: `${r}:${b}`, book: b, x: ((s - from) / perDay) * cw, y: r * rowH, w: ((e - s) / perDay) * cw });
+				out.push({
+					key: `${r}:${b}`,
+					book: b,
+					x: ((s - from) / perDay) * cw,
+					y: r * rowH,
+					w: ((e - s) / perDay) * cw
+				});
 			}
 		}
 		return out;
@@ -154,13 +180,21 @@
 	const readout = $derived.by(() => {
 		if (hoverDay !== null) {
 			const { from, to } = dayAt(hoverDay);
-			return { text: `Day ${fmt(hoverDay + 1)} of ${fmt(days)} · ${across(from, to)}`, book: null, hint: false };
+			return {
+				text: `Day ${fmt(hoverDay + 1)} of ${fmt(days)} · ${across(from, to)}`,
+				book: null,
+				hint: false
+			};
 		}
 		const b = hoverBook ?? chosen;
 		if (b !== null) {
 			const [first, last] = daysOf(b);
 			const span = first === last ? `day ${fmt(first + 1)}` : `days ${fmt(first + 1)}–${fmt(last + 1)}`;
-			return { text: `${bible[b].name} · ${span} of ${fmt(days)}`, book: hoverBook === null ? b : null, hint: false };
+			return {
+				text: `${bible[b].name} · ${span} of ${fmt(days)}`,
+				book: hoverBook === null ? b : null,
+				hint: false
+			};
 		}
 		return { text: 'Each block is one day’s reading.', book: null, hint: true };
 	});
@@ -205,14 +239,22 @@
 			<p id="pace-label">If I read</p>
 			<div class="seg at-{PACES.indexOf(pace)}" role="group" aria-labelledby="pace-label">
 				{#each PACES as m (m)}
-					<button type="button" aria-pressed={pace === m} onclick={() => setView({ pace: m })}>{paceLabel(m)}</button>
+					<button type="button" aria-pressed={pace === m} onclick={() => setView({ pace: m })}>
+						{paceLabel(m)}
+					</button>
 				{/each}
 			</div>
 			<p>a day</p>
 			<p class="readout" class:pointing={hoverDay !== null || hoverBook !== null}>
-				<span>{readout.text}{#if readout.hint}<span class="hint">{' Point to one to see where it falls.'}</span>{/if}</span>
+				<span>
+					{readout.text}{#if readout.hint}<span class="hint">
+							{' Point to one to see where it falls.'}
+						</span>{/if}
+				</span>
 				{#if readout.book !== null}
-					<a href={placeHref({ book: bible[readout.book], chapter: 1 })} data-sveltekit-reload>Read {bible[readout.book].name} <span aria-hidden="true">→</span></a>
+					<a href={placeHref({ book: bible[readout.book], chapter: 1 })} data-sveltekit-reload>
+						Read {bible[readout.book].name} <span aria-hidden="true">→</span>
+					</a>
 				{/if}
 			</p>
 		</div>
@@ -239,7 +281,12 @@
 						<g clip-path="url(#reading-days)">
 							{#each bands as s (s.key)}
 								<rect
-									class={['band', s.book % 2 ? 'odd' : 'even', s.book === litBook && 'lit', s.book === chosen && 'chosen']}
+									class={[
+										'band',
+										s.book % 2 ? 'odd' : 'even',
+										s.book === litBook && 'lit',
+										s.book === chosen && 'chosen'
+									]}
 									x={s.x}
 									y={s.y}
 									width={s.w}
@@ -253,7 +300,14 @@
 						{/if}
 					</svg>
 				{/if}
-				<div class="days" role="group" onpointerleave={() => (hoverDay = null)} aria-label="The whole Bible read straight through at {paceLabel(pace)} a day: {fmt(days)} days. Use the arrow keys to move between them.">
+				<div
+					class="days"
+					role="group"
+					onpointerleave={() => (hoverDay = null)}
+					aria-label="The whole Bible read straight through at {paceLabel(pace)} a day: {fmt(
+						days
+					)} days. Use the arrow keys to move between them."
+				>
 					{#each { length: days } as _, d (d)}
 						<a
 							bind:this={dayLinks[d]}
@@ -283,7 +337,9 @@
 				</div>
 			{/each}
 		</dl>
-		<p class="basis">Times assume an unhurried {WORDS_PER_MINUTE} words a minute, counted from the Berean Standard Bible.</p>
+		<p class="basis">
+			Times assume an unhurried {WORDS_PER_MINUTE} words a minute, counted from the Berean Standard Bible.
+		</p>
 	</div>
 
 	<div class="groups">
@@ -295,7 +351,11 @@
 				</div>
 				<ul>
 					{#each g.books as r (r.book)}
-						<li animate:flip={{ duration: still ? 0 : 340, easing: cubicOut }} in:receive={{ key: r.book }} out:send={{ key: r.book }}>
+						<li
+							animate:flip={{ duration: still ? 0 : 340, easing: cubicOut }}
+							in:receive={{ key: r.book }}
+							out:send={{ key: r.book }}
+						>
 							<button
 								type="button"
 								class="row"
@@ -309,12 +369,20 @@
 								onblur={() => (hoverBook = null)}
 							>
 								<span class="name">{bible[r.book].name}</span>
-								<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="4" /><rect class="fill" width={100 * r.share} height="4" /></svg>
+								<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+									<rect class="track" width="100" height="4" /><rect
+										class="fill"
+										width={100 * r.share}
+										height="4"
+									/>
+								</svg>
 								<span class="n">{r.value}</span>
 							</button>
 						</li>
 					{:else}
-						<li class="none">Nothing takes longer than {['', 'a day', 'a week', 'a month'][gi]} at {paceLabel(pace)} a day.</li>
+						<li class="none">
+							Nothing takes longer than {['', 'a day', 'a week', 'a month'][gi]} at {paceLabel(pace)} a day.
+						</li>
 					{/each}
 				</ul>
 			</section>

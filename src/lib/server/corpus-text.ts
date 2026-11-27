@@ -45,7 +45,7 @@ function cleanBsb(text: string): string {
 }
 
 export function cleanVerse(translationCode: string, raw: string): string {
-	let text = raw.replace(/^﻿/, '');
+	let text = raw.replace(/^\uFEFF/, '');
 
 	if (translationCode === 'he_wlc') return collapseWhitespace(text);
 

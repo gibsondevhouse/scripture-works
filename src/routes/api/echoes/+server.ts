@@ -13,7 +13,8 @@ export const GET: RequestHandler = async ({ url, setHeaders }) => {
 	const book = bookByAbbrev(url.searchParams.get('b') ?? '');
 	const chapter = Number(url.searchParams.get('c'));
 	const verse = Number(url.searchParams.get('v'));
-	if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) error(400, 'Unknown passage.');
+	if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters)
+		error(400, 'Unknown passage.');
 	if (!Number.isInteger(verse) || verse < 1 || verse > 200) error(400, 'Unknown verse.');
 
 	try {

@@ -77,8 +77,16 @@ function segments(text: string, layout: VerseLayout | undefined, mode: LayoutMod
 	if (mode === 'verses' || !text) {
 		// A title opens the verse in the BSB only; elsewhere the verse opens with the block after it.
 		const opener: BlockStart | undefined =
-			layout.block === 'd' ? layout.breaks?.[0] : layout.block ? { block: layout.block, indent: layout.indent, stanza: layout.stanza } : undefined;
-		const start = opener && { block: opener.block, indent: opener.indent, stanza: (layout.stanza || opener.stanza) ?? undefined };
+			layout.block === 'd'
+				? layout.breaks?.[0]
+				: layout.block
+					? { block: layout.block, indent: layout.indent, stanza: layout.stanza }
+					: undefined;
+		const start = opener && {
+			block: opener.block,
+			indent: opener.indent,
+			stanza: (layout.stanza || opener.stanza) ?? undefined
+		};
 		return [{ start: mode === 'full' && start ? { ...start, headings: layout.headings } : start, text }];
 	}
 
@@ -107,7 +115,12 @@ const POETRY = new Set<BlockKind>(['q', 'qr', 'li']);
  * Sets verses `from`..`from + texts.length - 1` as a list of headings, titles, paragraphs and poems.
  * `texts[i]` is verse `from + i`; an empty string is a verse this text lacks.
  */
-export function setChapter(texts: string[], from: number, layout: VerseLayout[] | undefined, mode: LayoutMode): Unit[] {
+export function setChapter(
+	texts: string[],
+	from: number,
+	layout: VerseLayout[] | undefined,
+	mode: LayoutMode
+): Unit[] {
 	const byVerse = new Map((layout ?? []).map((l) => [l.verse, l]));
 	const units: Unit[] = [];
 	let current: Unit | undefined;
@@ -128,14 +141,19 @@ export function setChapter(texts: string[], from: number, layout: VerseLayout[] 
 			current = { type: 'poem', space, lines: [line] };
 		} else {
 			const kind = start.block as 'p' | 'm' | 'pc';
-			const indent = kind === 'p' && previous !== undefined && previous.type !== 'heading' && previous.type !== 'title';
+			const indent =
+				kind === 'p' && previous !== undefined && previous.type !== 'heading' && previous.type !== 'title';
 			current = { type: 'para', kind, indent, space, pieces: [] };
 		}
 		units.push(current);
 	};
 
 	const piecesOf = (unit: Unit): Piece[] =>
-		unit.type === 'poem' ? unit.lines[unit.lines.length - 1].pieces : unit.type === 'heading' ? [] : unit.pieces;
+		unit.type === 'poem'
+			? unit.lines[unit.lines.length - 1].pieces
+			: unit.type === 'heading'
+				? []
+				: unit.pieces;
 
 	texts.forEach((text, i) => {
 		const verse = from + i;

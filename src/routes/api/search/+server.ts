@@ -8,7 +8,8 @@ export const prerender = false;
 export const GET: RequestHandler = async ({ url, setHeaders }) => {
 	for (const key of url.searchParams.keys()) if (key !== 'q') error(400, 'Unknown parameter.');
 	const q = (url.searchParams.get('q') ?? '').trim();
-	if (q.length < 2 || q.length > SEARCH_MAX_LENGTH) error(400, `Search for 2 to ${SEARCH_MAX_LENGTH} characters.`);
+	if (q.length < 2 || q.length > SEARCH_MAX_LENGTH)
+		error(400, `Search for 2 to ${SEARCH_MAX_LENGTH} characters.`);
 
 	try {
 		const hits = await searchWords(q);

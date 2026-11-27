@@ -11,13 +11,32 @@ import { CHAPTER_SHIFTS, PSALM_TITLES, buildHebrewMap, hebrewToEnglish } from '.
 
 describe('corpus allowlist', () => {
 	it('approves exactly the ten safe-corpus files', () => {
-		expect(ALLOWED_TRANSLATIONS.map((t) => t.shortCode)).toEqual(['BSB', 'WEB', 'KJV', 'KJVA', 'ASV', 'YLT', 'DARBY', 'DRA', 'WLC', 'TR']);
+		expect(ALLOWED_TRANSLATIONS.map((t) => t.shortCode)).toEqual([
+			'BSB',
+			'WEB',
+			'KJV',
+			'KJVA',
+			'ASV',
+			'YLT',
+			'DARBY',
+			'DRA',
+			'WLC',
+			'TR'
+		]);
 		expect(ALLOWED_TRANSLATIONS.filter((t) => t.isDefaultRagAnchor).map((t) => t.code)).toEqual(['en_bsb']);
 		for (const t of ALLOWED_TRANSLATIONS) expect(t.sha256).toMatch(/^[0-9a-f]{64}$/);
 	});
 
 	it('rejects copyrighted and unknown files', () => {
-		for (const f of ['en_niv.json', 'en_esv.json', 'en_nlt.json', 'en_nasb.json', 'EN_BSB.json', '../en_bsb.json', 'en_bsb.json.bak']) {
+		for (const f of [
+			'en_niv.json',
+			'en_esv.json',
+			'en_nlt.json',
+			'en_nasb.json',
+			'EN_BSB.json',
+			'../en_bsb.json',
+			'en_bsb.json.bak'
+		]) {
 			expect(isAllowedFile(f)).toBe(false);
 		}
 		expect(isAllowedFile('en_bsb.json')).toBe(true);
@@ -58,22 +77,31 @@ describe('corpus allowlist', () => {
 
 describe('verse cleaning', () => {
 	it('removes the World English Bible footnote fragments and stray spaces', () => {
-		expect(cleanVerse('en_web', 'In the beginning , God " (Elohim). created the heavens and the earth .')).toBe(
-			'In the beginning, God created the heavens and the earth.'
-		);
+		expect(
+			cleanVerse('en_web', 'In the beginning , God " (Elohim). created the heavens and the earth .')
+		).toBe('In the beginning, God created the heavens and the earth.');
 		expect(cleanVerse('en_web', 'God , " (Elohim). and didn’t do')).toBe('God, and didn’t do');
 	});
 
 	it('closes the spaces the World English Bible conversion left inside quotation marks and contractions', () => {
-		expect(cleanVerse('en_web', 'Love is patient and is kind. Love doesn’ t envy.')).toBe('Love is patient and is kind. Love doesn’t envy.');
+		expect(cleanVerse('en_web', 'Love is patient and is kind. Love doesn’ t envy.')).toBe(
+			'Love is patient and is kind. Love doesn’t envy.'
+		);
 		expect(cleanVerse('en_web', 'The servant ’ s name was Malchus.')).toBe('The servant’s name was Malchus.');
 		expect(cleanVerse('en_web', 'They heard Yahweh God ’s voice')).toBe('They heard Yahweh God’s voice');
 		expect(cleanVerse('en_web', 'he can ’ t see God’s Kingdom.')).toBe('he can’t see God’s Kingdom.');
-		expect(cleanVerse('en_web', 'your sons, and your sons ’ wives with you.')).toBe('your sons, and your sons’ wives with you.');
-		expect(cleanVerse('en_web', 'He said to the woman, " Has God really said, ‘ You shall not eat of any tree of the garden ’?"')).toBe(
-			'He said to the woman, "Has God really said, ‘You shall not eat of any tree of the garden’?"'
+		expect(cleanVerse('en_web', 'your sons, and your sons ’ wives with you.')).toBe(
+			'your sons, and your sons’ wives with you.'
 		);
-		expect(cleanVerse('en_web', 'God said, " Let there be light," and there was light.')).toBe('God said, "Let there be light," and there was light.');
+		expect(
+			cleanVerse(
+				'en_web',
+				'He said to the woman, " Has God really said, ‘ You shall not eat of any tree of the garden ’?"'
+			)
+		).toBe('He said to the woman, "Has God really said, ‘You shall not eat of any tree of the garden’?"');
+		expect(cleanVerse('en_web', 'God said, " Let there be light," and there was light.')).toBe(
+			'God said, "Let there be light," and there was light.'
+		);
 		expect(cleanVerse('en_web', '" Go out of the ship.')).toBe('"Go out of the ship.');
 		// Plural possessives that were already right stay as they are.
 		expect(cleanVerse('en_web', 'the Jews’ Passover')).toBe('the Jews’ Passover');
@@ -81,12 +109,16 @@ describe('verse cleaning', () => {
 
 	it('removes the BSB bracket artifact and keeps spaced ellipses', () => {
 		expect(cleanVerse('en_bsb', 'exposed on it.’[’’]')).toBe('exposed on it.’');
-		expect(cleanVerse('en_bsb', 'their registration numbered . . . 40,500.')).toBe('their registration numbered . . . 40,500.');
+		expect(cleanVerse('en_bsb', 'their registration numbered . . . 40,500.')).toBe(
+			'their registration numbered . . . 40,500.'
+		);
 		expect(cleanVerse('en_bsb', 'called Edom. )')).toBe('called Edom.)');
 	});
 
 	it('keeps words supplied in brackets', () => {
-		expect(cleanVerse('en_ylt98', 'darkness [is] on the face of the deep ,')).toBe('darkness [is] on the face of the deep,');
+		expect(cleanVerse('en_ylt98', 'darkness [is] on the face of the deep ,')).toBe(
+			'darkness [is] on the face of the deep,'
+		);
 	});
 
 	it('leaves Hebrew marks and their order untouched', () => {
@@ -103,7 +135,8 @@ describe('Hebrew versification', () => {
 		[23, 6],
 		[51, 21]
 	]);
-	const map = (book: string, chapter: number, verse: number) => hebrewToEnglish({ book, chapter, verse }, psalms);
+	const map = (book: string, chapter: number, verse: number) =>
+		hebrewToEnglish({ book, chapter, verse }, psalms);
 
 	it('maps the well-known chapter shifts', () => {
 		expect(map('ml', 3, 19)).toEqual({ book: 'ml', chapter: 4, verse: 1 });
@@ -140,6 +173,8 @@ describe('Hebrew versification', () => {
 	it('reports a Hebrew verse that lands outside English', () => {
 		const result = buildHebrewMap([{ book: 'ml', chapter: 3, verse: 19 }], new Set(['ml 3:19']));
 		expect(result.problems).toHaveLength(1);
-		expect(result.rows).toEqual([{ source: { book: 'ml', chapter: 3, verse: 19 }, target: { book: 'ml', chapter: 4, verse: 1 } }]);
+		expect(result.rows).toEqual([
+			{ source: { book: 'ml', chapter: 3, verse: 19 }, target: { book: 'ml', chapter: 4, verse: 1 } }
+		]);
 	});
 });

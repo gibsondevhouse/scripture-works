@@ -24,20 +24,32 @@ export interface ReaderPrefs {
 	last?: { slug: string; chapter: number; verse?: number };
 }
 
-export const defaultPrefs: ReaderPrefs = { mode: 'read', columns: ['bsb'], original: true, points: true, accents: true, rail: false };
+export const defaultPrefs: ReaderPrefs = {
+	mode: 'read',
+	columns: ['bsb'],
+	original: true,
+	points: true,
+	accents: true,
+	rail: false
+};
 
 export function loadPrefs(): ReaderPrefs {
 	try {
 		const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
 		if (!raw || typeof raw !== 'object') return { ...defaultPrefs };
 		const columns: TextId[] = Array.isArray(raw.columns)
-			? (raw.columns as unknown[]).filter((id): id is TextId => readerEnglish.includes(id as TextId)).slice(0, 3)
+			? (raw.columns as unknown[])
+					.filter((id): id is TextId => readerEnglish.includes(id as TextId))
+					.slice(0, 3)
 			: [];
 		const last =
 			raw.last && typeof raw.last.slug === 'string' && bookBySlug(raw.last.slug)
 				? {
 						slug: raw.last.slug,
-						chapter: Math.max(1, Math.min(Number(raw.last.chapter) || 1, bookBySlug(raw.last.slug)!.chapters)),
+						chapter: Math.max(
+							1,
+							Math.min(Number(raw.last.chapter) || 1, bookBySlug(raw.last.slug)!.chapters)
+						),
 						verse: Number(raw.last.verse) > 1 ? Math.floor(Number(raw.last.verse)) : undefined
 					}
 				: undefined;

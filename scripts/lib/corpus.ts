@@ -73,10 +73,12 @@ export function loadTranslation(t: TranslationDescriptor): LoadedTranslation {
 	const buffer = readFileSync(path);
 	const digest = sha256(buffer);
 	if (digest !== t.sha256) {
-		throw new Error(`${t.file} does not match its pinned checksum (got ${digest.slice(0, 12)}…). Refusing to load it.`);
+		throw new Error(
+			`${t.file} does not match its pinned checksum (got ${digest.slice(0, 12)}…). Refusing to load it.`
+		);
 	}
 
-	const raw = buffer.toString('utf8').replace(/^﻿/, '');
+	const raw = buffer.toString('utf8').replace(/^\uFEFF/, '');
 	const parsed = JSON.parse(raw) as SourceBook[];
 	if (!Array.isArray(parsed)) throw new Error(`${t.file} is not a list of books`);
 	if (parsed.length !== t.expectedBooks) {
@@ -92,7 +94,9 @@ export function loadTranslation(t: TranslationDescriptor): LoadedTranslation {
 		const expected = scope[i];
 		const label = sourceBook.name ?? sourceBook.book ?? sourceBook.abbrev;
 		if (!book || book.abbrev !== expected.abbrev) {
-			throw new Error(`${t.file}: book ${i + 1} is "${label}" (${sourceBook.abbrev}); expected ${expected.displayName}`);
+			throw new Error(
+				`${t.file}: book ${i + 1} is "${label}" (${sourceBook.abbrev}); expected ${expected.displayName}`
+			);
 		}
 
 		const want = expectedChapters(t, book.abbrev, book.chapters);

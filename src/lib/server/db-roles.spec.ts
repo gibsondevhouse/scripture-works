@@ -15,7 +15,9 @@ const pool = process.env.DATABASE_URL
 const reachable = await (async () => {
 	if (!pool) return false;
 	try {
-		const { rows } = await pool.query("SELECT 1 FROM pg_roles WHERE rolname IN ('sw_app_read', 'sw_app_write')");
+		const { rows } = await pool.query(
+			"SELECT 1 FROM pg_roles WHERE rolname IN ('sw_app_read', 'sw_app_write')"
+		);
 		return rows.length === 2;
 	} catch {
 		return false;
@@ -52,13 +54,17 @@ describe.skipIf(!reachable)('app database roles (needs `npm run db:up` and `npm 
 		expect(await allowed('sw_app_read', 'SELECT 1 FROM verse_layout LIMIT 1')).toBe(true);
 		expect(await allowed('sw_app_read', 'SELECT 1 FROM study_notes LIMIT 1')).toBe(false);
 		expect(await allowed('sw_app_read', newPlan)).toBe(false);
-		expect(await allowed('sw_app_read', "UPDATE books SET display_name = display_name WHERE abbrev = 'gen'")).toBe(false);
+		expect(
+			await allowed('sw_app_read', "UPDATE books SET display_name = display_name WHERE abbrev = 'gen'")
+		).toBe(false);
 	});
 
 	it('writer role saves visitor rows but cannot change the Bible', async () => {
 		expect(await allowed('sw_app_write', newPlan)).toBe(true);
 		expect(await allowed('sw_app_write', 'SELECT 1 FROM verses LIMIT 1')).toBe(true);
-		expect(await allowed('sw_app_write', "UPDATE books SET display_name = display_name WHERE abbrev = 'gen'")).toBe(false);
+		expect(
+			await allowed('sw_app_write', "UPDATE books SET display_name = display_name WHERE abbrev = 'gen'")
+		).toBe(false);
 		expect(await allowed('sw_app_write', 'DELETE FROM verses')).toBe(false);
 		expect(await allowed('sw_app_write', 'SELECT 1 FROM verse_layout LIMIT 1')).toBe(true);
 		expect(await allowed('sw_app_write', 'DELETE FROM verse_layout')).toBe(false);

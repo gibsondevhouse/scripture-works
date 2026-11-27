@@ -16,8 +16,10 @@
 	let { atlas, bookVerse = null }: { atlas: Atlas; bookVerse?: BookVerse | null } = $props();
 
 	const chosen = $derived(homeView.chosen);
-	const keyOf = (v: { book: number; chapter: number; verse: number }) => `${bible[v.book].slug}-${v.chapter}-${v.verse}`;
-	const labelOf = (v: { book: number; chapter: number; verse: number }) => refLabel({ book: bible[v.book], chapter: v.chapter, verse: v.verse });
+	const keyOf = (v: { book: number; chapter: number; verse: number }) =>
+		`${bible[v.book].slug}-${v.chapter}-${v.verse}`;
+	const labelOf = (v: { book: number; chapter: number; verse: number }) =>
+		refLabel({ book: bible[v.book], chapter: v.chapter, verse: v.verse });
 
 	// A book's most linked verse arrives with the page when the address names the book, and is
 	// fetched once when a book is chosen later (src/lib/book-verses.svelte.ts). Its chip appears
@@ -27,9 +29,16 @@
 
 	const choices = $derived<{ v: WordedVerse; own: boolean }[]>([
 		...atlas.featured.map((v) => ({ v, own: false })),
-		...(own && !atlas.featured.some((f) => keyOf(f) === keyOf(own)) ? [{ v: own as WordedVerse, own: true }] : [])
+		...(own && !atlas.featured.some((f) => keyOf(f) === keyOf(own))
+			? [{ v: own as WordedVerse, own: true }]
+			: [])
 	]);
-	const at = $derived(Math.max(0, choices.findIndex((c) => keyOf(c.v) === homeView.verse)));
+	const at = $derived(
+		Math.max(
+			0,
+			choices.findIndex((c) => keyOf(c.v) === homeView.verse)
+		)
+	);
 	const verse = $derived(choices[at].v);
 	const book = $derived(bible[verse.book]);
 	const place = $derived({ book, chapter: verse.chapter, verse: verse.verse });
@@ -43,7 +52,6 @@
 		testament: book.testament,
 		text: Object.fromEntries(Object.entries(verse.text).map(([id, t]) => [id, [t]]))
 	});
-
 </script>
 
 <div class="wordings">
@@ -69,7 +77,9 @@
 		</div>
 	</div>
 
-	<a class="more" href={placeHref(place)} data-sveltekit-reload>Read {refLabel({ book, chapter: verse.chapter })} in the reader <span aria-hidden="true">→</span></a>
+	<a class="more" href={placeHref(place)} data-sveltekit-reload>
+		Read {refLabel({ book, chapter: verse.chapter })} in the reader <span aria-hidden="true">→</span>
+	</a>
 </div>
 
 <style>

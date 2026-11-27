@@ -2,7 +2,7 @@
 
 A quiet workspace for deep Bible study. SvelteKit (Svelte 5) app, with the Bible texts in PostgreSQL 16 + pgvector.
 
-The site and the app are kept apart, the way Linear keeps its marketing site apart from its app:
+The site and the app are kept apart:
 
 - **The site**, `src/routes/(site)/`: `/` is the home page and `/login` is the sign-in door (sign-in is not open yet). The home page measures the whole Bible from the corpus (book lengths, reading time, cross-reference links, translation differences); the figures are counted once per server start in `src/lib/server/atlas.ts`. Its stylesheet is `src/lib/styles/site.css`.
 - **The app**, `src/routes/(app)/`: `/app` is the reader. It covers all 66 books in eight texts, with cross-references, search and a Go to box (⌘K). Its stylesheet is `src/lib/styles/app.css`.
@@ -95,6 +95,8 @@ The database's data stays in a Docker volume, so it is still there next time. Me
 | :-- | :-- |
 | `npm run check` | Type-checks the whole project |
 | `npm test` | Runs the unit tests once |
+| `npm run lint` | Checks formatting (Prettier) and code rules (ESLint) |
+| `npm run format` | Rewrites files in the house style |
 | `npm run build` | Builds the production server into `build/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run db:seed:corpus` | Reloads only the Bible texts, e.g. after changing `src/lib/server/corpus-text.ts` |

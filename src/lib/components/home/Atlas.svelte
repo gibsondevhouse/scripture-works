@@ -7,7 +7,15 @@
 	import { bible, placeHref } from '#lib/bible.js';
 	import { homeView, setView, type Show } from '#lib/home-view.svelte.js';
 	import { TOTAL_CHAPTERS } from '#lib/data/canon.js';
-	import { arcBetween, arcEnds, formatMinutes, minutesFor, refLabel, type Atlas, type Meet } from '#lib/atlas.js';
+	import {
+		arcBetween,
+		arcEnds,
+		formatMinutes,
+		minutesFor,
+		refLabel,
+		type Atlas,
+		type Meet
+	} from '#lib/atlas.js';
 
 	let { atlas }: { atlas: Atlas } = $props();
 
@@ -96,7 +104,16 @@
 	// room left is not drawn. The layer is drawn one unit to a pixel, like the arcs, so the text is never stretched.
 	let sw = $state(0);
 	let sh = $state(0);
-	type Tag = { book: number; name: string; x: number; y: number; w: number; cx: number; foot: number; lx: number };
+	type Tag = {
+		book: number;
+		name: string;
+		x: number;
+		y: number;
+		w: number;
+		cx: number;
+		foot: number;
+		lx: number;
+	};
 	const TAG_H = 18;
 	const GAP = 3;
 	const HEADROOM = 12;
@@ -111,8 +128,10 @@
 		if (shown === null || !sw || !sh) return [];
 		const col = sw / N;
 		const topOf = (i: number) => sh * (1 - Math.max(heights[i].h, 0.6) / 100);
-		const clash = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
-			a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
+		const clash = (
+			a: { x: number; y: number; w: number; h: number },
+			b: { x: number; y: number; w: number; h: number }
+		) => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
 		// The shown book's own bar is kept clear, so its lit top is never covered.
 		const taken = [{ x: shown * col, y: topOf(shown) - GAP, w: col, h: sh }];
 		const out: Tag[] = [];
@@ -120,9 +139,14 @@
 		const place = (x: number, w: number, foot: number) => {
 			// Above every bar the tag spans, not only its own, so a tag never covers a neighbour's bar.
 			let clear = foot;
-			for (let i = Math.max(0, Math.floor(x / col)); i <= Math.min(N - 1, Math.floor((x + w - 0.01) / col)); i++) clear = Math.min(clear, topOf(i));
+			for (
+				let i = Math.max(0, Math.floor(x / col));
+				i <= Math.min(N - 1, Math.floor((x + w - 0.01) / col));
+				i++
+			)
+				clear = Math.min(clear, topOf(i));
 			const box = { x, y: clear - 5 - TAG_H, w, h: TAG_H };
-			for (let moved = true; moved; ) {
+			for (let moved = true; moved;) {
 				moved = false;
 				for (const t of taken) {
 					if (clash(box, t)) {
@@ -161,7 +185,15 @@
 
 	// `from` is the book an arc grows out of when it is drawn in; `wave` sends the strongest out first.
 	type Arc = { key: string; d: string; alpha: string; width: number; wave: string };
-	const arc = (a: number, b: number, share: number, floor: number, reach: number, curve = 0.7, from = a): Arc => {
+	const arc = (
+		a: number,
+		b: number,
+		share: number,
+		floor: number,
+		reach: number,
+		curve = 0.7,
+		from = a
+	): Arc => {
 		const key = `${a}:${b}`;
 		const [x1, x2] = ends.get(key)!;
 		return {
@@ -175,16 +207,24 @@
 	const REST_FLOOR = 0.03;
 	const rest = $derived(
 		show === 'all'
-			? set.filter(([, , n]) => n / maxPair >= REST_FLOOR).map(([a, b, n]) => arc(a, b, n / maxPair, 0.03, 0.82))
+			? set
+					.filter(([, , n]) => n / maxPair >= REST_FLOOR)
+					.map(([a, b, n]) => arc(a, b, n / maxPair, 0.03, 0.82))
 			: set.map(([a, b, n]) => arc(a, b, n / maxPair, 0.05, 0.85, 1))
 	);
 	// Weakest first, so the strongest arcs are drawn last and sit on top.
-	const litArcs = $derived([...lit].sort((x, y) => x[2] - y[2]).map(([a, b, n]) => arc(a, b, n / litMax, 0.07, 0.88, 0.7, shown ?? a)));
+	const litArcs = $derived(
+		[...lit]
+			.sort((x, y) => x[2] - y[2])
+			.map(([a, b, n]) => arc(a, b, n / litMax, 0.07, 0.88, 0.7, shown ?? a))
+	);
 	// A book chosen on purpose (a click, a key, the menu or a row) draws its arcs out from its own
 	// foot. Previewing while moving along the shelf only fades them in, so scrubbing stays calm.
 	const grow = $derived(chosen !== null && preview === null);
 	/** The arc for the pair being pointed at, drawn once more over the rest. */
-	const focusArc = $derived(focusKey === null ? null : ((shown === null ? rest : litArcs).find((a) => a.key === focusKey) ?? null));
+	const focusArc = $derived(
+		focusKey === null ? null : ((shown === null ? rest : litArcs).find((a) => a.key === focusKey) ?? null)
+	);
 
 	// One tab stop for the whole shelf; the arrow keys move along it.
 	let hits: HTMLButtonElement[] = $state([]);
@@ -200,8 +240,7 @@
 		else if (event.key === 'Escape') {
 			focus = null;
 			setView({ book: null });
-		}
-		else return;
+		} else return;
 		event.preventDefault();
 	}
 	function choose(i: number) {
@@ -226,7 +265,15 @@
 	// along the shelf, so the card never jumps.
 	// Each row is a door into the reader where its two books meet most: in the shown book, or for a
 	// pair of books, in the first of them. Pointing at a row names that place in the list's corner.
-	type Row = { key: string; a: string; b: string | null; links: number; pair: [number, number]; href: string; at: string };
+	type Row = {
+		key: string;
+		a: string;
+		b: string | null;
+		links: number;
+		pair: [number, number];
+		href: string;
+		at: string;
+	};
 	const door = (from: number, to: number): { href: string; at: string } => {
 		const m = meetOf.get(pairKey(from, to));
 		const [chapter, verse] = !m ? [1, 0] : from < to ? [m[0], m[1]] : [m[2], m[3]];
@@ -257,7 +304,14 @@
 				rows: set
 					.slice(-5)
 					.reverse()
-					.map(([a, b, n]): Row => ({ key: `${a}:${b}`, a: bible[a].name, b: bible[b].name, links: n, pair: [a, b], ...door(a, b) })),
+					.map(([a, b, n]): Row => ({
+						key: `${a}:${b}`,
+						a: bible[a].name,
+						b: bible[b].name,
+						links: n,
+						pair: [a, b],
+						...door(a, b)
+					})),
 				href: '/app',
 				read: 'Open the reader'
 			};
@@ -284,7 +338,14 @@
 				other === null
 					? `of ${lit.length} book${lit.length === 1 ? '' : 's'}`
 					: `${bible[other].name} · ${otherLinks ? fmt(otherLinks) : 'none'}`,
-			rows: partners.map((p): Row => ({ key: String(p.book), a: bible[p.book].name, b: null, links: p.links, pair: [here, p.book], ...door(here, p.book) })),
+			rows: partners.map((p): Row => ({
+				key: String(p.book),
+				a: bible[p.book].name,
+				b: null,
+				links: p.links,
+				pair: [here, p.book],
+				...door(here, p.book)
+			})),
 			href: placeHref({ book: b, chapter: 1 }),
 			read: `Read ${b.name}`
 		};
@@ -321,14 +382,37 @@
 					</linearGradient>
 				</defs>
 				{#each grid as g (g)}
-					<line class="rule" x1="0" x2={W} y1={100 - (g / top) * 100} y2={100 - (g / top) * 100} vector-effect="non-scaling-stroke" />
+					<line
+						class="rule"
+						x1="0"
+						x2={W}
+						y1={100 - (g / top) * 100}
+						y2={100 - (g / top) * 100}
+						vector-effect="non-scaling-stroke"
+					/>
 				{/each}
 				{#each heights as { h, poem }, i (i)}
 					{@const y = 100 - Math.max(h, 0.6)}
-					<g class={['spine', i === shown && 'on', i === chosen && 'chosen', i === pressing && 'press', near.has(i) && 'near', focusBooks.has(i) && 'focus']}>
+					<g
+						class={[
+							'spine',
+							i === shown && 'on',
+							i === chosen && 'chosen',
+							i === pressing && 'press',
+							near.has(i) && 'near',
+							focusBooks.has(i) && 'focus'
+						]}
+					>
 						<rect class="prose" x={i * 10 + 1.5} {y} width="7" height={Math.max(h, 0.6)} />
 						{#if poem > 0}<rect class="poem" x={i * 10 + 1.5} {y} width="7" height={poem} />{/if}
-						{#if i === chosen}<line class="cap" x1={i * 10 + 1.5} x2={i * 10 + 8.5} y1={y} y2={y} vector-effect="non-scaling-stroke" />{/if}
+						{#if i === chosen}<line
+								class="cap"
+								x1={i * 10 + 1.5}
+								x2={i * 10 + 8.5}
+								y1={y}
+								y2={y}
+								vector-effect="non-scaling-stroke"
+							/>{/if}
 					</g>
 				{/each}
 			</svg>
@@ -374,7 +458,14 @@
 					<svg class="tags" class:live={chosen !== null} viewBox="0 0 {sw} {sh}" aria-hidden="true">
 						<!-- Hairlines first, so one never crosses another book's tag. -->
 						{#each tags as t (t.book)}
-							{#if t.foot - (t.y + TAG_H) > 8 || t.lx !== t.cx}<line class="lead" class:hot={focusBooks.has(t.book)} x1={t.lx} x2={t.cx} y1={t.y + TAG_H} y2={t.foot - 3} />{/if}
+							{#if t.foot - (t.y + TAG_H) > 8 || t.lx !== t.cx}<line
+									class="lead"
+									class:hot={focusBooks.has(t.book)}
+									x1={t.lx}
+									x2={t.cx}
+									y1={t.y + TAG_H}
+									y2={t.foot - 3}
+								/>{/if}
 						{/each}
 						{#each tags as t (t.book)}
 							<!-- A pointer shortcut to choose a partner; keyboard and screen readers choose it on the shelf. -->
@@ -387,7 +478,9 @@
 								onpointerleave={() => (focus = null)}
 							>
 								<rect x={t.x + 0.5} y={t.y + 0.5} width={t.w - 1} height={TAG_H - 1} rx="4" />
-								<text x={t.x + t.w / 2} y={t.y + TAG_H / 2} dominant-baseline="central" text-anchor="middle">{t.name}</text>
+								<text x={t.x + t.w / 2} y={t.y + TAG_H / 2} dominant-baseline="central" text-anchor="middle">
+									{t.name}
+								</text>
 							</g>
 						{/each}
 					</svg>
@@ -418,7 +511,14 @@
 				{#key `${show}:${shown}`}
 					<g class="lit" class:grow>
 						{#each litArcs as a (a.key)}
-							<path class={a.wave} d={a.d} pathLength="1" stroke-opacity={a.alpha} stroke-width={a.width} vector-effect={hold} />
+							<path
+								class={a.wave}
+								d={a.d}
+								pathLength="1"
+								stroke-opacity={a.alpha}
+								stroke-width={a.width}
+								vector-effect={hold}
+							/>
 						{/each}
 					</g>
 				{/key}
@@ -427,7 +527,11 @@
 				{/if}
 			</svg>
 		</div>
-		<p class="testaments" aria-hidden="true"><span class="ot">Old Testament <i>· 39 books</i></span><span class="nt">New Testament <i>· 27 books</i></span></p>
+		<p class="testaments" aria-hidden="true">
+			<span class="ot">Old Testament <i>· 39 books</i></span><span class="nt">
+				New Testament <i>· 27 books</i>
+			</span>
+		</p>
 
 		<div class="show" role="group" aria-label="Which links the arcs show">
 			{#each SHOWS as s (s.id)}
@@ -436,9 +540,9 @@
 					class="kind k-{s.id}"
 					aria-pressed={show === s.id}
 					onclick={() => {
-							focus = null;
-							setView({ show: s.id });
-						}}
+						focus = null;
+						setView({ show: s.id });
+					}}
 				>
 					<i></i>{s.label} <span>{fmt(tally(s.id))}</span>
 				</button>
@@ -452,8 +556,11 @@
 			<p>{view.sub}</p>
 		</div>
 		<dl class="figures">
-			{#each view.figures as [term, value]}
-				<div><dt>{term}</dt><dd>{value}</dd></div>
+			{#each view.figures as [term, value] (term)}
+				<div>
+					<dt>{term}</dt>
+					<dd>{value}</dd>
+				</div>
 			{/each}
 		</dl>
 		<div class="links">
@@ -484,10 +591,20 @@
 								focus = null;
 								rowAt = null;
 							}}
-							aria-label="{r.b ? `${r.a} and ${r.b}` : r.a}: {noun(r.links)}. Read {r.at}, where they meet most."
+							aria-label="{r.b ? `${r.a} and ${r.b}` : r.a}: {noun(
+								r.links
+							)}. Read {r.at}, where they meet most."
 						>
-							<span class="name">{r.a}{#if r.b}<span class="amp">{' & '}</span>{r.b}{/if}</span>
-							<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="4" /><rect class="fill" width={(100 * r.links) / rowMax} height="4" /></svg>
+							<span class="name">
+								{r.a}{#if r.b}<span class="amp">{' & '}</span>{r.b}{/if}
+							</span>
+							<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+								<rect class="track" width="100" height="4" /><rect
+									class="fill"
+									width={(100 * r.links) / rowMax}
+									height="4"
+								/>
+							</svg>
 							<span class="n">{fmt(r.links)}</span>
 						</a>
 					</li>
@@ -499,7 +616,9 @@
 		<div class="doors">
 			<a class="read" href={view.href} data-sveltekit-reload>{view.read} <span aria-hidden="true">→</span></a>
 			<!-- Always laid out, so the card keeps its shape; seen and reachable only once a book is chosen. -->
-			<button type="button" class="clear" class:off={chosen === null} onclick={() => setView({ book: null })}>Show the whole Bible</button>
+			<button type="button" class="clear" class:off={chosen === null} onclick={() => setView({ book: null })}>
+				Show the whole Bible
+			</button>
 		</div>
 		<label class="pick">
 			<span class="sr-only">Choose a book</span>
@@ -705,14 +824,31 @@
 		white-space: nowrap;
 		text-overflow: clip;
 	}
-	.law { grid-column: span 5; }
-	.history { grid-column: span 12; }
-	.wisdom { grid-column: span 5; }
-	.prophets { grid-column: span 17; }
-	.gospels { grid-column: span 4; }
-	.acts { grid-column: span 1; }
-	.letters { grid-column: span 21; }
-	.rev { grid-column: span 1; border-right: 1px solid var(--border-strong); }
+	.law {
+		grid-column: span 5;
+	}
+	.history {
+		grid-column: span 12;
+	}
+	.wisdom {
+		grid-column: span 5;
+	}
+	.prophets {
+		grid-column: span 17;
+	}
+	.gospels {
+		grid-column: span 4;
+	}
+	.acts {
+		grid-column: span 1;
+	}
+	.letters {
+		grid-column: span 21;
+	}
+	.rev {
+		grid-column: span 1;
+		border-right: 1px solid var(--border-strong);
+	}
 
 	/* ---------- the arcs ---------- */
 	.arcs-box {
@@ -815,8 +951,12 @@
 	.testaments i {
 		font-style: normal;
 	}
-	.ot { grid-column: span 39; }
-	.nt { grid-column: span 27; }
+	.ot {
+		grid-column: span 39;
+	}
+	.nt {
+		grid-column: span 27;
+	}
 
 	/* Which links to show, in the same chips as the Echoes filters. */
 	.show {
@@ -981,7 +1121,9 @@
 		cursor: pointer;
 		font-size: 0.8125rem;
 		color: var(--text-body);
-		transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
+		transition:
+			background-color 0.15s var(--ease-out),
+			color 0.15s var(--ease-out);
 	}
 	ol .row:hover,
 	ol .row.hot {

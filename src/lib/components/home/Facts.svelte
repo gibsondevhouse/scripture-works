@@ -22,10 +22,16 @@
 	const pct = (part: number, whole: number) => Math.round((100 * part) / Math.max(1, whole));
 	const ordinal = (n: number) => {
 		const t = n % 100;
-		const s = t >= 11 && t <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+		const s =
+			t >= 11 && t <= 13 ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th');
 		return `${n}${s}`;
 	};
-	const MANY: Record<Show, string> = { all: 'links', direct_quote: 'quotations', fulfillment: 'fulfillments', allusion: 'allusions' };
+	const MANY: Record<Show, string> = {
+		all: 'links',
+		direct_quote: 'quotations',
+		fulfillment: 'fulfillments',
+		allusion: 'allusions'
+	};
 	const many = $derived(MANY[show]);
 
 	// ---- counts shared by both views ----
@@ -35,10 +41,11 @@
 	/** Links each Old Testament book sends into the New, and each New Testament book draws from the Old. */
 	const across = $derived.by(() => {
 		const out = bible.map(() => 0);
-		for (const [a, b, n] of set) if (isOld(a) !== isOld(b)) {
-			out[a] += n;
-			out[b] += n;
-		}
+		for (const [a, b, n] of set)
+			if (isOld(a) !== isOld(b)) {
+				out[a] += n;
+				out[b] += n;
+			}
 		return out;
 	});
 	const byLength = $derived([...bible.keys()].sort((x, y) => atlas.books[y].words - atlas.books[x].words));
@@ -79,7 +86,8 @@
 		const middleIndex = Math.floor(TOTAL_CHAPTERS / 2);
 		const middle = chapterAt(middleIndex);
 		const middleBook = bible.find((b) => b.name === middle.book.name)!.index;
-		const alsoShortest = middleBook === f.shortestChapter.book && middle.chapter === f.shortestChapter.chapter;
+		const alsoShortest =
+			middleBook === f.shortestChapter.book && middle.chapter === f.shortestChapter.chapter;
 		const longest = byLength[0];
 		const shortest = byLength[N - 1];
 		const old = bible.map((_, i) => i).filter(isOld);
@@ -89,7 +97,13 @@
 			{
 				what: 'The longest chapter',
 				ref: place(f.longestChapter.book, f.longestChapter.chapter),
-				figure: { kind: 'bars', rows: [{ share: 1, lit: true }, { share: avg / f.longestChapter.verses, lit: false }] },
+				figure: {
+					kind: 'bars',
+					rows: [
+						{ share: 1, lit: true },
+						{ share: avg / f.longestChapter.verses, lit: false }
+					]
+				},
 				say: `${f.longestChapter.verses} verses, against an average of ${Math.round(avg)} a chapter.`
 			},
 			{
@@ -103,20 +117,38 @@
 			out.push({
 				what: 'The shortest chapter',
 				ref: place(f.shortestChapter.book, f.shortestChapter.chapter),
-				figure: { kind: 'bars', rows: [{ share: f.shortestChapter.verses / avg, lit: true }, { share: 1, lit: false }] },
+				figure: {
+					kind: 'bars',
+					rows: [
+						{ share: f.shortestChapter.verses / avg, lit: true },
+						{ share: 1, lit: false }
+					]
+				},
 				say: `${f.shortestChapter.verses} verses.`
 			});
 		out.push(
 			{
 				what: 'The longest and shortest books',
 				names: [{ book: longest }, { book: shortest }],
-				figure: { kind: 'rank', ...rankOf(atlas.books.map((b) => b.words), [longest, shortest]) },
+				figure: {
+					kind: 'rank',
+					...rankOf(
+						atlas.books.map((b) => b.words),
+						[longest, shortest]
+					)
+				},
 				say: `${fmt(atlas.books[longest].words)} words, about ${formatMinutes(minutesFor(atlas.books[longest].words))} of reading. ${bible[shortest].name} has ${fmt(atlas.books[shortest].words)}, about ${formatMinutes(minutesFor(atlas.books[shortest].words))}.`
 			},
 			{
 				what: 'Most heard in the New Testament',
 				names: [{ book: heard }],
-				figure: { kind: 'rank', ...rankOf(old.map((i) => across[i]), [old.indexOf(heard)]) },
+				figure: {
+					kind: 'rank',
+					...rankOf(
+						old.map((i) => across[i]),
+						[old.indexOf(heard)]
+					)
+				},
 				say: `${fmt(across[heard])} ${many} into the New Testament, more than any other Old Testament book.`
 			}
 		);
@@ -135,13 +167,22 @@
 			{
 				what: 'Set as poetry',
 				big: `${pct(ot, otVerses)}`,
-				figure: { kind: 'bars', rows: [{ share: ot / otVerses, lit: true }, { share: nt / ntVerses, lit: false }] },
+				figure: {
+					kind: 'bars',
+					rows: [
+						{ share: ot / otVerses, lit: true },
+						{ share: nt / ntVerses, lit: false }
+					]
+				},
 				say: `of the Old Testament’s verses are set as lines of poetry, against ${pct(nt, ntVerses)}% of the New’s.`
 			},
 			{
 				what: 'The most linked verse',
 				say: `Linked to ${fmt(f.mostLinkedVerse.links)} other verses, more than any other.`,
-				quote: { text: f.mostLinkedVerse.text, ref: place(f.mostLinkedVerse.book, f.mostLinkedVerse.chapter, f.mostLinkedVerse.verse) }
+				quote: {
+					text: f.mostLinkedVerse.text,
+					ref: place(f.mostLinkedVerse.book, f.mostLinkedVerse.chapter, f.mostLinkedVerse.verse)
+				}
 			}
 		);
 		return out;
@@ -169,12 +210,21 @@
 				{
 					what: `The longest and shortest chapters`,
 					refs: [place(b, longest + 1), place(b, shortest + 1)],
-					figure: { kind: 'bars', rows: [{ share: 1, lit: true }, { share: verses[shortest] / most, lit: true }, { share: avg / most, lit: false }] },
+					figure: {
+						kind: 'bars',
+						rows: [
+							{ share: 1, lit: true },
+							{ share: verses[shortest] / most, lit: true },
+							{ share: avg / most, lit: false }
+						]
+					},
 					say: `${most} verses and ${verses[shortest]}, against an average of ${Math.round(avg)} in ${book.name}.`
 				},
 				{
 					what: `The middle of ${book.name}`,
-					ref: odd ? place(b, mid + 1) : { label: `${book.name} ${mid}–${mid + 1}`, href: placeHref({ book, chapter: mid }) },
+					ref: odd
+						? place(b, mid + 1)
+						: { label: `${book.name} ${mid}–${mid + 1}`, href: placeHref({ book, chapter: mid }) },
 					figure: { kind: 'track', at: odd ? mid : mid - 0.5, of: n },
 					say: odd
 						? `${mid} chapter${mid === 1 ? '' : 's'} come before it and ${mid} after.`
@@ -190,22 +240,38 @@
 				{
 					what: `${book.name} has one chapter`,
 					ref: place(b, 1),
-					figure: { kind: 'bars', rows: [{ share: all / top, lit: true }, { share: avgAll / top, lit: false }] },
+					figure: {
+						kind: 'bars',
+						rows: [
+							{ share: all / top, lit: true },
+							{ share: avgAll / top, lit: false }
+						]
+					},
 					say: `${all} verses, against an average of ${Math.round(avgAll)} a chapter across the Bible.`
 				},
 				{
 					what: `The middle of ${book.name}`,
 					ref: place(b, 1, midVerse),
 					figure: { kind: 'track', at: midVerse - 1, of: all },
-					say: all % 2 ? `${midVerse - 1} verses come before it and ${midVerse - 1} after.` : `The middle falls between verses ${midVerse} and ${midVerse + 1}.`
+					say:
+						all % 2
+							? `${midVerse - 1} verses come before it and ${midVerse - 1} after.`
+							: `The middle falls between verses ${midVerse} and ${midVerse + 1}.`
 				}
 			);
 		}
 		const rank = byLength.indexOf(b) + 1;
 		out.push({
 			what: 'Its length',
-			big: rank === 1 ? 'The longest book' : rank === N ? 'The shortest book' : `${ordinal(rank)} longest of 66`,
-			figure: { kind: 'rank', ...rankOf(atlas.books.map((x) => x.words), [b]) },
+			big:
+				rank === 1 ? 'The longest book' : rank === N ? 'The shortest book' : `${ordinal(rank)} longest of 66`,
+			figure: {
+				kind: 'rank',
+				...rankOf(
+					atlas.books.map((x) => x.words),
+					[b]
+				)
+			},
 			say: `${fmt(fig.words)} words, about ${formatMinutes(minutesFor(fig.words))} of reading.`
 		});
 		const side = bible.map((_, i) => i).filter((i) => isOld(i) === isOld(b));
@@ -213,14 +279,26 @@
 		out.push({
 			what: isOld(b) ? 'Heard in the New Testament' : 'Drawing on the Old Testament',
 			big: `${fmt(across[b])} ${across[b] === 1 ? many.replace(/s$/, '') : many}`,
-			figure: { kind: 'rank', ...rankOf(side.map((i) => across[i]), [side.indexOf(b)]) },
-			say: across[b] === 0
-				? `None of its ${many} cross between the Testaments.`
-				: `${isOld(b) ? 'Into the New Testament' : 'From the Old Testament'}, the ${ordinal(place2)} most of the ${side.length} ${isOld(b) ? 'Old' : 'New'} Testament books.`
+			figure: {
+				kind: 'rank',
+				...rankOf(
+					side.map((i) => across[i]),
+					[side.indexOf(b)]
+				)
+			},
+			say:
+				across[b] === 0
+					? `None of its ${many} cross between the Testaments.`
+					: `${isOld(b) ? 'Into the New Testament' : 'From the Old Testament'}, the ${ordinal(place2)} most of the ${side.length} ${isOld(b) ? 'Old' : 'New'} Testament books.`
 		});
 		// The partner farthest along the canon from this book, among those it is linked with at all.
-		const partners = set.filter(([x, y]) => x === b || y === b).map(([x, y, k]) => ({ other: x === b ? y : x, links: k }));
-		const far = partners.reduce<{ other: number; links: number } | null>((best, p) => (!best || Math.abs(p.other - b) > Math.abs(best.other - b) ? p : best), null);
+		const partners = set
+			.filter(([x, y]) => x === b || y === b)
+			.map(([x, y, k]) => ({ other: x === b ? y : x, links: k }));
+		const far = partners.reduce<{ other: number; links: number } | null>(
+			(best, p) => (!best || Math.abs(p.other - b) > Math.abs(best.other - b) ? p : best),
+			null
+		);
 		out.push(
 			far
 				? {
@@ -234,7 +312,13 @@
 		out.push({
 			what: 'Set as poetry',
 			big: `${pct(fig.poetry, fig.verses)}`,
-			figure: { kind: 'bars', rows: [{ share: fig.poetry / fig.verses, lit: true }, { share: biblePoetry / 100, lit: false }] },
+			figure: {
+				kind: 'bars',
+				rows: [
+					{ share: fig.poetry / fig.verses, lit: true },
+					{ share: biblePoetry / 100, lit: false }
+				]
+			},
 			say: `of its verses are set as lines of poetry, against ${biblePoetry}% across the Bible.`
 		});
 		const top = atlas.bookVerses[b];
@@ -250,22 +334,46 @@
 
 {#snippet figure(f: Figure)}
 	{#if f.kind === 'bars'}
-		<svg class="fig bars rows-{f.rows.length}" viewBox="0 0 100 {f.rows.length * 7 - 3}" preserveAspectRatio="none" aria-hidden="true">
+		<svg
+			class="fig bars rows-{f.rows.length}"
+			viewBox="0 0 100 {f.rows.length * 7 - 3}"
+			preserveAspectRatio="none"
+			aria-hidden="true"
+		>
 			{#each f.rows as r, i (i)}
 				<rect class="track" y={i * 7} width="100" height="4" rx="1" />
-				<rect class={r.lit ? 'lit' : 'plain'} y={i * 7} width={Math.max(0.6, Math.min(1, r.share) * 100)} height="4" rx="1" />
+				<rect
+					class={r.lit ? 'lit' : 'plain'}
+					y={i * 7}
+					width={Math.max(0.6, Math.min(1, r.share) * 100)}
+					height="4"
+					rx="1"
+				/>
 			{/each}
 		</svg>
 	{:else if f.kind === 'track'}
 		<svg class="fig track-fig" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
 			<rect class="track" y="5" width="100" height="2" />
 			<rect class="plain" y="5" width={(100 * (f.at + 0.5)) / f.of} height="2" />
-			<line class="lit-line" x1={(100 * (f.at + 0.5)) / f.of} x2={(100 * (f.at + 0.5)) / f.of} y1="0" y2="12" vector-effect="non-scaling-stroke" />
+			<line
+				class="lit-line"
+				x1={(100 * (f.at + 0.5)) / f.of}
+				x2={(100 * (f.at + 0.5)) / f.of}
+				y1="0"
+				y2="12"
+				vector-effect="non-scaling-stroke"
+			/>
 		</svg>
 	{:else if f.kind === 'rank'}
 		<svg class="fig rank" viewBox="0 0 {f.values.length} 24" preserveAspectRatio="none" aria-hidden="true">
 			{#each f.values as v, i (i)}
-				<rect class={f.lit.has(i) ? 'lit' : 'plain'} x={i + 0.15} y={24 - Math.max(0.8, (24 * v) / Math.max(1, f.values[0]))} width="0.7" height={Math.max(0.8, (24 * v) / Math.max(1, f.values[0]))} />
+				<rect
+					class={f.lit.has(i) ? 'lit' : 'plain'}
+					x={i + 0.15}
+					y={24 - Math.max(0.8, (24 * v) / Math.max(1, f.values[0]))}
+					width="0.7"
+					height={Math.max(0.8, (24 * v) / Math.max(1, f.values[0]))}
+				/>
 			{/each}
 		</svg>
 	{:else if f.kind === 'arc'}
@@ -275,7 +383,11 @@
 			{#each { length: N } as _, i (i)}
 				<rect class="tick" x={(100 * (i + 0.5)) / N - 0.15} y="0" width="0.3" height="2" />
 			{/each}
-			<path class="lit-line" d="M{x1} 1A{(x2 - x1) / 2} {2 + (17 * (f.b - f.a)) / (N - 1)} 0 0 0 {x2} 1" vector-effect="non-scaling-stroke" />
+			<path
+				class="lit-line"
+				d="M{x1} 1A{(x2 - x1) / 2} {2 + (17 * (f.b - f.a)) / (N - 1)} 0 0 0 {x2} 1"
+				vector-effect="non-scaling-stroke"
+			/>
 			<rect class="lit" x={x1 - 0.6} y="0" width="1.2" height="2" />
 			<rect class="lit" x={x2 - 0.6} y="0" width="1.2" height="2" />
 		</svg>
@@ -283,40 +395,57 @@
 {/snippet}
 
 {#snippet book(n: Name)}
-	<button type="button" class="ref name" aria-pressed={chosen === n.book} onclick={() => setView({ book: chosen === n.book ? null : n.book })}>{bible[n.book].name}</button>
+	<button
+		type="button"
+		class="ref name"
+		aria-pressed={chosen === n.book}
+		onclick={() => setView({ book: chosen === n.book ? null : n.book })}
+	>
+		{bible[n.book].name}
+	</button>
 {/snippet}
 
 <div class="ease" use:ease>
 	<div>
 		{#key chosen ?? 'all'}
-	<ul class="facts" class:one={one !== null}>
-		{#each facts as f (f.what)}
-			<li class:wide-fact={f.quote}>
-				<p class="what">{f.what}</p>
-				{#if f.quote}
-					<a class="ref" href={f.quote.ref.href} data-sveltekit-reload>{f.quote.ref.label}</a>
-					<blockquote class:waiting={f.quote.text === null}>{f.quote.text ?? ' '}</blockquote>
-					<p class="say">{f.say}</p>
-				{:else}
-					{#if f.ref}
-						<a class="ref" href={f.ref.href} data-sveltekit-reload>{f.ref.label}</a>
-					{:else if f.refs}
-						<p class="pair">
-							{#each f.refs as r, i (r.href)}{#if i > 0}<span class="and">and</span>{/if}<a class="ref" href={r.href} data-sveltekit-reload>{r.label}</a>{/each}
-						</p>
-					{:else if f.names}
-						<p class="pair">
-							{#each f.names as n, i (n.book)}{#if i > 0}<span class="and">and</span>{/if}{@render book(n)}{/each}
-						</p>
-					{:else if f.big}
-						<p class="big">{#if f.what === 'Set as poetry'}{f.big}<span>%</span>{:else}{f.big}{/if}</p>
-					{/if}
-					{#if f.figure}{@render figure(f.figure)}{/if}
-					<p class="say">{f.say}</p>
-				{/if}
-			</li>
-		{/each}
-	</ul>
+			<ul class="facts" class:one={one !== null}>
+				{#each facts as f (f.what)}
+					<li class:wide-fact={f.quote}>
+						<p class="what">{f.what}</p>
+						{#if f.quote}
+							<a class="ref" href={f.quote.ref.href} data-sveltekit-reload>{f.quote.ref.label}</a>
+							<blockquote class:waiting={f.quote.text === null}>{f.quote.text ?? ' '}</blockquote>
+							<p class="say">{f.say}</p>
+						{:else}
+							{#if f.ref}
+								<a class="ref" href={f.ref.href} data-sveltekit-reload>{f.ref.label}</a>
+							{:else if f.refs}
+								<p class="pair">
+									{#each f.refs as r, i (r.href)}{#if i > 0}<span class="and">and</span>{/if}<a
+											class="ref"
+											href={r.href}
+											data-sveltekit-reload
+										>
+											{r.label}
+										</a>{/each}
+								</p>
+							{:else if f.names}
+								<p class="pair">
+									{#each f.names as n, i (n.book)}{#if i > 0}<span class="and">and</span>{/if}{@render book(
+											n
+										)}{/each}
+								</p>
+							{:else if f.big}
+								<p class="big">
+									{#if f.what === 'Set as poetry'}{f.big}<span>%</span>{:else}{f.big}{/if}
+								</p>
+							{/if}
+							{#if f.figure}{@render figure(f.figure)}{/if}
+							<p class="say">{f.say}</p>
+						{/if}
+					</li>
+				{/each}
+			</ul>
 		{/key}
 	</div>
 </div>

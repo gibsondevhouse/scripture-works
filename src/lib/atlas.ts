@@ -81,7 +81,11 @@ export function countWords(text: string): number {
 }
 
 /** The block in effect at the end of a verse, given the one in effect before it. */
-export function blockAfter(before: BlockKind | null, start: BlockKind | null, breaks: LayoutBreak[] | null): BlockKind | null {
+export function blockAfter(
+	before: BlockKind | null,
+	start: BlockKind | null,
+	breaks: LayoutBreak[] | null
+): BlockKind | null {
 	const last = breaks?.length ? breaks[breaks.length - 1].block : null;
 	return last ?? start ?? before;
 }
@@ -209,7 +213,14 @@ export function arcEnds(pairs: Pair[], count: number, inset = 0.15): Map<string,
  * The arc between two points on the baseline, given in column units, in a box `width` × `height`.
  * `fromEnd` draws the same arc starting at `x2`, so a stroke drawn along it grows out of that end.
  */
-export function arcBetween(x1: number, x2: number, count: number, width: number, height: number, fromEnd = false): string {
+export function arcBetween(
+	x1: number,
+	x2: number,
+	count: number,
+	width: number,
+	height: number,
+	fromEnd = false
+): string {
 	const scale = width / count;
 	const rx = (((x2 - x1) * scale) / 2).toFixed(2);
 	const ry = ((height * (x2 - x1)) / count).toFixed(2);

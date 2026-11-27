@@ -64,7 +64,13 @@
 			<span>scripture<b>.works</b></span>
 		</a>
 		{#if oncollapse}
-			<button type="button" class="collapse" onclick={oncollapse} aria-label="Collapse sidebar" title="Collapse sidebar ([)">
+			<button
+				type="button"
+				class="collapse"
+				onclick={oncollapse}
+				aria-label="Collapse sidebar"
+				title="Collapse sidebar ([)"
+			>
 				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<rect x="2" y="2.5" width="12" height="11" rx="1.75" stroke="currentColor" stroke-width="1.25" />
 					<path d="M6 2.5v11" stroke="currentColor" stroke-width="1.25" />
@@ -74,28 +80,81 @@
 	</div>
 
 	<button type="button" class="goto" onclick={ongoto}>
-		<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path d="m10.25 10.25 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+		<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path
+				d="m10.25 10.25 3 3"
+				stroke="currentColor"
+				stroke-width="1.25"
+				stroke-linecap="round"
+			/>
+		</svg>
 		<span>Go to</span>
 		<kbd aria-hidden="true">{mac ? '⌘' : 'Ctrl'} K</kbd>
 	</button>
 
 	<ul class="views">
 		<li>
-			<button type="button" aria-current={view === 'reader' ? 'page' : undefined} onclick={() => onview('reader')}>
-				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5 8 5l5.5-1.5v8.5L8 13.5 2.5 12Z M8 5v8.5" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" /></svg>
+			<button
+				type="button"
+				aria-current={view === 'reader' ? 'page' : undefined}
+				onclick={() => onview('reader')}
+			>
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<path
+						d="M2.5 3.5 8 5l5.5-1.5v8.5L8 13.5 2.5 12Z M8 5v8.5"
+						stroke="currentColor"
+						stroke-width="1.25"
+						stroke-linejoin="round"
+					/>
+				</svg>
 				Reader
 			</button>
 		</li>
 		<li>
-			<button type="button" aria-current={view === 'plan' ? 'page' : undefined} onclick={() => onview('plan')}>
-				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.25" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+			<button
+				type="button"
+				aria-current={view === 'plan' ? 'page' : undefined}
+				onclick={() => onview('plan')}
+			>
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<rect
+						x="2.5"
+						y="3.5"
+						width="11"
+						height="10"
+						rx="1.5"
+						stroke="currentColor"
+						stroke-width="1.25"
+					/><path
+						d="M2.5 6.5h11M5.5 2v3M10.5 2v3"
+						stroke="currentColor"
+						stroke-width="1.25"
+						stroke-linecap="round"
+					/>
+				</svg>
 				Reading plan
 				<small>Sample</small>
 			</button>
 		</li>
 		<li>
-			<button type="button" aria-current={view === 'echoes' ? 'page' : undefined} onclick={() => onview('echoes')}>
-				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="3.5" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" /><circle cx="12.5" cy="4" r="1.5" stroke="currentColor" stroke-width="1.25" /><circle cx="12.5" cy="12" r="1.5" stroke="currentColor" stroke-width="1.25" /><path d="M5 8c3 0 3-4 6-4M5 8c3 0 3 4 6 4" stroke="currentColor" stroke-width="1.25" /></svg>
+			<button
+				type="button"
+				aria-current={view === 'echoes' ? 'page' : undefined}
+				onclick={() => onview('echoes')}
+			>
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<circle cx="3.5" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" /><circle
+						cx="12.5"
+						cy="4"
+						r="1.5"
+						stroke="currentColor"
+						stroke-width="1.25"
+					/><circle cx="12.5" cy="12" r="1.5" stroke="currentColor" stroke-width="1.25" /><path
+						d="M5 8c3 0 3-4 6-4M5 8c3 0 3 4 6 4"
+						stroke="currentColor"
+						stroke-width="1.25"
+					/>
+				</svg>
 				Echoes timeline
 			</button>
 		</li>
@@ -103,8 +162,12 @@
 
 	<div class="canon">
 		<div class="testaments" role="group" aria-label="Testament">
-			<button type="button" aria-pressed={testament === 'OT'} onclick={() => switchTestament('OT')}>Old</button>
-			<button type="button" aria-pressed={testament === 'NT'} onclick={() => switchTestament('NT')}>New</button>
+			<button type="button" aria-pressed={testament === 'OT'} onclick={() => switchTestament('OT')}>
+				Old
+			</button>
+			<button type="button" aria-pressed={testament === 'NT'} onclick={() => switchTestament('NT')}>
+				New
+			</button>
 		</div>
 
 		<div class="books" bind:this={list}>
@@ -141,7 +204,15 @@
 									onclick={() => (open = expanded ? null : b)}
 								>
 									<span class="book-title">
-										<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg>
+										<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+											<path
+												d="m6 4 4 4-4 4"
+												stroke="currentColor"
+												stroke-width="1.25"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											/>
+										</svg>
 										<span>{b.name}</span>
 									</span>
 									<small aria-hidden="true">{isHere ? `${chapter} of ${b.chapters}` : b.chapters}</small>
@@ -154,8 +225,10 @@
 												href={placeHref({ book: b, chapter: n })}
 												aria-current={isHere && n === chapter && view === 'reader' ? 'page' : undefined}
 												aria-label="{b.name} {n}"
-												onclick={() => onview('reader')}>{n}</a
+												onclick={() => onview('reader')}
 											>
+												{n}
+											</a>
 										{/each}
 									</div>
 								{/if}

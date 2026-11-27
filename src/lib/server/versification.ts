@@ -33,9 +33,9 @@ const r = (book: string, hc: number, hf: number, ht: number, ec: number, ef: num
 /** Psalms whose title is verse 1 in Hebrew (and verses 1-2 for the four marked 2). */
 export const PSALM_TITLES: Readonly<Record<number, 1 | 2>> = Object.fromEntries(
 	[
-		3, 4, 5, 6, 7, 8, 9, 12, 18, 19, 20, 21, 22, 30, 31, 34, 36, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49, 51, 52, 53,
-		54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 67, 68, 69, 70, 75, 76, 77, 80, 81, 83, 84, 85, 88, 89, 92, 102, 108,
-		140, 142
+		3, 4, 5, 6, 7, 8, 9, 12, 18, 19, 20, 21, 22, 30, 31, 34, 36, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49,
+		51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 67, 68, 69, 70, 75, 76, 77, 80, 81, 83, 84,
+		85, 88, 89, 92, 102, 108, 140, 142
 	].map((n) => [n, n === 51 || n === 52 || n === 54 || n === 60 ? 2 : 1])
 );
 
@@ -133,7 +133,9 @@ function psalmRules(psalm: number, hebVerses: number): ShiftRule[] {
 /** The English verse a Hebrew verse corresponds to, or null when the numbers agree. */
 export function hebrewToEnglish(ref: VerseRef, psalmLengths: ReadonlyMap<number, number>): VerseRef | null {
 	const rules =
-		ref.book === 'sl' ? psalmRules(ref.chapter, psalmLengths.get(ref.chapter) ?? 0) : CHAPTER_SHIFTS.filter((s) => s.book === ref.book);
+		ref.book === 'sl'
+			? psalmRules(ref.chapter, psalmLengths.get(ref.chapter) ?? 0)
+			: CHAPTER_SHIFTS.filter((s) => s.book === ref.book);
 
 	for (const rule of rules) {
 		const [hc, hf, ht] = rule.heb;
@@ -172,7 +174,8 @@ export function buildHebrewMap(
 	for (const v of hebrewVerses) {
 		const target = hebrewToEnglish(v, psalmLengths) ?? v;
 		if (target !== v) rows.push({ source: v, target });
-		if (!englishVerses.has(key(target))) problems.push(`Hebrew ${key(v)} maps to ${key(target)}, which English does not have`);
+		if (!englishVerses.has(key(target)))
+			problems.push(`Hebrew ${key(v)} maps to ${key(target)}, which English does not have`);
 		reached.add(key(target));
 	}
 

@@ -82,14 +82,16 @@ for (const line of raw.toString('utf8').split('\n').slice(1)) {
 		if (!pair) continue;
 		const key = `${refKey(pair[0])}>${refKey(pair[1])}`;
 		const prev = edges.get(key);
-		if (!prev || prev.votes < votes) edges.set(key, { origin: pair[0], echo: pair[1], votes, source: SOURCE_OPENBIBLE });
+		if (!prev || prev.votes < votes)
+			edges.set(key, { origin: pair[0], echo: pair[1], votes, source: SOURCE_OPENBIBLE });
 	}
 }
 
 for (const [o, e] of CURATED_EDGES) {
 	const origin = curatedRef(o);
 	const echo = curatedRef(e);
-	if (!exists(origin) || !exists(echo)) throw new Error(`Curated edge ${o} -> ${e} names a verse that does not exist`);
+	if (!exists(origin) || !exists(echo))
+		throw new Error(`Curated edge ${o} -> ${e} names a verse that does not exist`);
 	const key = `${o}>${e}`;
 	edges.set(key, { origin, echo, votes: edges.get(key)?.votes ?? 0, source: SOURCE_CURATED });
 }
@@ -182,7 +184,9 @@ try {
 			 ORDER BY b.canonical_order, e.echo_chapter, e.echo_verse`,
 			[book, chapter, verse]
 		);
-		console.log(`  ${bookByAbbrev(book)!.displayName} ${chapter}:${verse} → ${chain.map((c) => `${c.ref} (${c.relationship_type})`).join(', ')}`);
+		console.log(
+			`  ${bookByAbbrev(book)!.displayName} ${chapter}:${verse} → ${chain.map((c) => `${c.ref} (${c.relationship_type})`).join(', ')}`
+		);
 	}
 	console.log(`Done in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
 } catch (err) {

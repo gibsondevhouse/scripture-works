@@ -5,7 +5,17 @@
 // All SQL is fixed text with no visitor input (PS-10).
 
 import { bible, bookByAbbrev, readerEnglish } from '#lib/bible.js';
-import { LINK_KINDS, blockAfter, countWords, isPoetry, type Atlas, type BookFigures, type LinkKind, type Meet, type Pair } from '#lib/atlas.js';
+import {
+	LINK_KINDS,
+	blockAfter,
+	countWords,
+	isPoetry,
+	type Atlas,
+	type BookFigures,
+	type LinkKind,
+	type Meet,
+	type Pair
+} from '#lib/atlas.js';
 import type { BlockKind, LayoutBreak } from '#lib/layout.js';
 import type { TextId } from '#lib/data/passages.js';
 import { getChapter } from './bible.js';
@@ -108,7 +118,13 @@ async function count(): Promise<Atlas> {
 		[]
 	);
 
-	const [verseRows, pairRows, linkedRows, meetRows, topVerseRows] = await Promise.all([versesQuery, pairsQuery, linkedQuery, meetQuery, topVerseQuery]);
+	const [verseRows, pairRows, linkedRows, meetRows, topVerseRows] = await Promise.all([
+		versesQuery,
+		pairsQuery,
+		linkedQuery,
+		meetQuery,
+		topVerseQuery
+	]);
 	const topByBook = new Map<number, { chapter: number; verse: number; links: number }>();
 	for (const row of topVerseRows) {
 		const book = bookByAbbrev(row.book_abbrev);
@@ -190,7 +206,13 @@ async function count(): Promise<Atlas> {
 		if (here && there) meetAt.set(`${here.index}>${there.index}>${row.kind ?? 'all'}`, [row.c, row.v]);
 	}
 	const meetsFor = (list: Pair[], kind: string): Meet[] =>
-		list.map(([a, b]) => [...(meetAt.get(`${a}>${b}>${kind}`) ?? [1, 1]), ...(meetAt.get(`${b}>${a}>${kind}`) ?? [1, 1])] as Meet);
+		list.map(
+			([a, b]) =>
+				[
+					...(meetAt.get(`${a}>${b}>${kind}`) ?? [1, 1]),
+					...(meetAt.get(`${b}>${a}>${kind}`) ?? [1, 1])
+				] as Meet
+		);
 	const meets = meetsFor(pairs, 'all');
 	const kinds = Object.fromEntries(
 		LINK_KINDS.map((k) => {
@@ -219,7 +241,13 @@ async function count(): Promise<Atlas> {
 
 	// ---- one verse, many wordings ----
 	const featured = await Promise.all(
-		FEATURED.map(([slug, chapter, verse]) => verseEverywhere(bible.find((b) => b.slug === slug)!, chapter, verse))
+		FEATURED.map(([slug, chapter, verse]) =>
+			verseEverywhere(
+				bible.find((b) => b.slug === slug)!,
+				chapter,
+				verse
+			)
+		)
 	);
 	// Each book's most linked verse, offered beside the featured ones when that book is chosen. Only
 	// the references travel with the page; a verse's text is fetched when its book is chosen.
@@ -247,7 +275,6 @@ async function count(): Promise<Atlas> {
 		bookVerses
 	};
 }
-
 
 /** A verse in every English text and the original, as the wordings section on the home page shows it. */
 export async function verseEverywhere(book: (typeof bible)[number], chapter: number, verse: number) {

@@ -1,6 +1,16 @@
 <script lang="ts">
 	import { NT_CHAPTERS, OT_CHAPTERS, books, divisions } from '#lib/data/canon.js';
-	import { bookProgress, finishDay, formatDay, overdue, progress, queue, rebalance, samplePlan, toggle } from '#lib/plan.js';
+	import {
+		bookProgress,
+		finishDay,
+		formatDay,
+		overdue,
+		progress,
+		queue,
+		rebalance,
+		samplePlan,
+		toggle
+	} from '#lib/plan.js';
 
 	let plan = $state(samplePlan());
 	let justRebalanced = $state(false);
@@ -9,7 +19,9 @@
 	const late = $derived(overdue(plan).length);
 	const items = $derived(queue(plan));
 	const finish = $derived(formatDay(finishDay(plan, late > 0 ? 'actual' : 'schedule')));
-	const groups = $derived(divisions.map((name) => ({ name, books: books.filter((b) => b.division === name) })));
+	const groups = $derived(
+		divisions.map((name) => ({ name, books: books.filter((b) => b.division === name) }))
+	);
 
 	function done(chapters: number[]): boolean {
 		return chapters.every((index) => plan.read.has(index));
@@ -71,11 +83,30 @@
 			<ul>
 				{#each items as item (item.id)}
 					<li class:done={done(item.chapters)}>
-						<button type="button" role="checkbox" aria-checked={done(item.chapters)} aria-label="Mark {item.label} as read" onclick={() => mark(item.chapters)}>
-							<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4.500 8.250 2.250 2.250 4.750-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+						<button
+							type="button"
+							role="checkbox"
+							aria-checked={done(item.chapters)}
+							aria-label="Mark {item.label} as read"
+							onclick={() => mark(item.chapters)}
+						>
+							<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path
+									d="m4.500 8.250 2.250 2.250 4.750-5"
+									stroke="currentColor"
+									stroke-width="1.75"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
 						</button>
 						<span class="what">{item.label}</span>
-						<span class="meta">{item.chapters.length} {item.chapters.length === 1 ? 'chapter' : 'chapters'} · {minutes(item.chapters.length)}{#if item.overdue}<i> · carried over</i>{/if}</span>
+						<span class="meta">
+							{item.chapters.length}
+							{item.chapters.length === 1 ? 'chapter' : 'chapters'} · {minutes(
+								item.chapters.length
+							)}{#if item.overdue}<i> · carried over</i>{/if}
+						</span>
 					</li>
 				{/each}
 			</ul>
@@ -89,7 +120,11 @@
 					<ul>
 						{#each group.books as book (book.name)}
 							{@const read = bookProgress(plan, book)}
-							<li class:full={read === book.chapters} class:some={read > 0 && read < book.chapters} title="{book.name}: {read} of {book.chapters} chapters">
+							<li
+								class:full={read === book.chapters}
+								class:some={read > 0 && read < book.chapters}
+								title="{book.name}: {read} of {book.chapters} chapters"
+							>
 								<span>{book.short}</span>
 								<progress max={book.chapters} value={read}>{read} of {book.chapters}</progress>
 							</li>

@@ -13,7 +13,10 @@
 	const kindOf = (id: Relationship) => KINDS.find((k) => k.id === id)!;
 	const FIRST = 6;
 
-	let load = $state<{ key: string; status: 'loading' | 'ready' | 'error'; result?: EchoResult }>({ key: '', status: 'loading' });
+	let load = $state<{ key: string; status: 'loading' | 'ready' | 'error'; result?: EchoResult }>({
+		key: '',
+		status: 'loading'
+	});
 	let expanded = $state(false);
 	/** When set, only this kind of echo is listed. */
 	let only = $state<Relationship | null>(null);
@@ -49,7 +52,11 @@
 		})
 	);
 	// The kinds present for this verse, each with how many there are.
-	const tally = $derived(KINDS.map((kind) => ({ ...kind, count: rows.filter((r) => r.echo.kind === kind.id).length })).filter((k) => k.count));
+	const tally = $derived(
+		KINDS.map((kind) => ({ ...kind, count: rows.filter((r) => r.echo.kind === kind.id).length })).filter(
+			(k) => k.count
+		)
+	);
 	const listed = $derived(only ? rows.filter((r) => r.echo.kind === only) : rows);
 	const shown = $derived(expanded ? listed : listed.slice(0, FIRST));
 	const groups = $derived(
@@ -127,7 +134,10 @@
 		{/if}
 	{/if}
 
-	<p class="credit">Cross-references from OpenBible.info, <abbr title="Creative Commons Attribution">CC BY</abbr>. Verse text: BSB.</p>
+	<p class="credit">
+		Cross-references from OpenBible.info, <abbr title="Creative Commons Attribution">CC BY</abbr>. Verse text:
+		BSB.
+	</p>
 </section>
 
 <style>

@@ -13,7 +13,12 @@ import type { LinkKind } from '#lib/atlas.js';
 export type Show = 'all' | LinkKind;
 
 /** How each kind of link is written in the address; all links is the default and goes unwritten. */
-const LINKS: Record<Show, string | null> = { all: null, direct_quote: 'quoted', fulfillment: 'fulfilled', allusion: 'alluded' };
+const LINKS: Record<Show, string | null> = {
+	all: null,
+	direct_quote: 'quoted',
+	fulfillment: 'fulfilled',
+	allusion: 'alluded'
+};
 
 /** Minutes a day a reader can choose; 15 is the default and goes unwritten. */
 export const PACES = [10, 15, 30, 60] as const;
@@ -47,6 +52,8 @@ export const homeView = {
 };
 
 export function setView(next: { book?: number | null; show?: Show; pace?: Pace; verse?: string | null }) {
+	// A throwaway copy to build the next address from; nothing reads it reactively.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const url = new URL(address().href);
 	url.hash = '';
 	const book = next.book === undefined ? homeView.chosen : next.book;

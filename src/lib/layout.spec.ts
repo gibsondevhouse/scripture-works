@@ -22,7 +22,9 @@ const PSALM_LAYOUT: VerseLayout[] = [
 /** Every word, in order, as the page sets it. */
 function words(units: Unit[]): string {
 	return units
-		.flatMap((u) => (u.type === 'heading' ? [] : u.type === 'poem' ? u.lines.flatMap((l) => l.pieces) : u.pieces))
+		.flatMap((u) =>
+			u.type === 'heading' ? [] : u.type === 'poem' ? u.lines.flatMap((l) => l.pieces) : u.pieces
+		)
 		.map((p) => p.text)
 		.join(' ');
 }
@@ -47,7 +49,10 @@ describe('setting a chapter for Read mode', () => {
 	it('sets a psalm: heading, unnumbered title, then numbered poetry lines', () => {
 		const units = setChapter(PSALM, 1, PSALM_LAYOUT, 'full');
 		expect(units.map((u) => u.type)).toEqual(['heading', 'title', 'poem', 'poem']);
-		expect(units[1]).toEqual({ type: 'title', pieces: [{ verse: 1, text: 'A Psalm of David.', numbered: false }] });
+		expect(units[1]).toEqual({
+			type: 'title',
+			pieces: [{ verse: 1, text: 'A Psalm of David.', numbered: false }]
+		});
 		const [first, second] = units.slice(2) as Extract<Unit, { type: 'poem' }>[];
 		expect(first.lines.map((l) => [l.level, l.pieces[0].text, l.pieces[0].numbered])).toEqual([
 			[1, 'The LORD is my shepherd;', true],
@@ -55,7 +60,11 @@ describe('setting a chapter for Read mode', () => {
 		]);
 		// The stanza break starts a new poem with space above it.
 		expect(second.space).toBe(true);
-		expect(second.lines[0].pieces[0]).toEqual({ verse: 2, text: 'He makes me lie down in green pastures;', numbered: true });
+		expect(second.lines[0].pieces[0]).toEqual({
+			verse: 2,
+			text: 'He makes me lie down in green pastures;',
+			numbered: true
+		});
 	});
 
 	it('never changes or loses a word', () => {
@@ -79,9 +88,16 @@ describe('setting a chapter for Read mode', () => {
 	});
 
 	it('sets only verse-boundary structure for another English text', () => {
-		const units = setChapter(['The LORD is my shepherd; I shall not want.', 'He maketh me to lie down.'], 1, PSALM_LAYOUT, 'verses');
+		const units = setChapter(
+			['The LORD is my shepherd; I shall not want.', 'He maketh me to lie down.'],
+			1,
+			PSALM_LAYOUT,
+			'verses'
+		);
 		expect(units.map((u) => u.type)).toEqual(['poem', 'poem']);
-		expect((units[0] as Extract<Unit, { type: 'poem' }>).lines[0].pieces[0].text).toBe('The LORD is my shepherd; I shall not want.');
+		expect((units[0] as Extract<Unit, { type: 'poem' }>).lines[0].pieces[0].text).toBe(
+			'The LORD is my shepherd; I shall not want.'
+		);
 	});
 
 	it('keeps an original-language text as running prose', () => {
@@ -89,7 +105,12 @@ describe('setting a chapter for Read mode', () => {
 	});
 
 	it('ignores offsets that do not fit the verse', () => {
-		const units = setChapter(['Short.'], 1, [{ verse: 1, block: 'p', breaks: [{ at: 99, block: 'q', indent: 1 }] }], 'full');
+		const units = setChapter(
+			['Short.'],
+			1,
+			[{ verse: 1, block: 'p', breaks: [{ at: 99, block: 'q', indent: 1 }] }],
+			'full'
+		);
 		expect(words(units)).toBe('Short.');
 		expect(units).toHaveLength(1);
 	});

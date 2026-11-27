@@ -31,11 +31,19 @@
 	const index = $derived(verse - passage.from);
 	const baseId = $derived<TextId>(english.includes(base) ? base : 'bsb');
 	const baseText = $derived(passage.text[baseId]?.[index] ?? '');
-	const others = $derived(english.filter((id) => id !== baseId && !omit.includes(id) && passage.text[id]?.[index]));
+	const others = $derived(
+		english.filter((id) => id !== baseId && !omit.includes(id) && passage.text[id]?.[index])
+	);
 
 	const STEPS = 11;
 	/** The words alone, so two texts that differ only in capitals or punctuation count as the same words. */
-	const wordsOf = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).join(' ');
+	const wordsOf = (text: string) =>
+		text
+			.toLowerCase()
+			.replace(/[^\p{L}\p{N}\s]/gu, '')
+			.split(/\s+/)
+			.filter(Boolean)
+			.join(' ');
 
 	// Neighbouring words that differ are marked as one run, so a reworded phrase reads as a phrase.
 	// Each run gets a step from 0 to 11 by its place among that verse's runs, so the draw-in runs
@@ -56,7 +64,14 @@
 			const tokens = diffWords(baseText, text).filter((t) => /[\p{L}\p{N}]/u.test(t.text));
 			const changed = tokens.filter((t) => t.changed).length;
 			const same = wordsOf(text) === wordsOf(baseText);
-			return { id, runs, same, words: tokens.length, changed: same ? 0 : changed, share: same || !tokens.length ? 0 : changed / tokens.length };
+			return {
+				id,
+				runs,
+				same,
+				words: tokens.length,
+				changed: same ? 0 : changed,
+				share: same || !tokens.length ? 0 : changed / tokens.length
+			};
 		})
 	);
 	const differ = $derived.by(() => {
@@ -75,7 +90,13 @@
 	const GUTTER = 48;
 	const LANE = 14;
 	const lanes = $derived(
-		measured ? [{ id: baseId, share: 0 }, ...differ.map((r) => ({ id: r.id, share: r.share })), ...rows.filter((r) => r.same).map((r) => ({ id: r.id, share: 0 }))] : []
+		measured
+			? [
+					{ id: baseId, share: 0 },
+					...differ.map((r) => ({ id: r.id, share: r.share })),
+					...rows.filter((r) => r.same).map((r) => ({ id: r.id, share: 0 }))
+				]
+			: []
 	);
 	const xAt = (share: number) => GUTTER + 6 + share * Math.max(0, sw - GUTTER - 12);
 	const alike = $derived(rows.filter((row) => row.same));
@@ -123,7 +144,14 @@
 				<svg viewBox="0 0 {sw || 100} {lanes.length * LANE}" height={lanes.length * LANE}>
 					{#if sw}
 						{#each [0, 0.25, 0.5, 0.75, 1] as q (q)}
-							<line class="tick" class:edge={q === 0 || q === 1} x1={xAt(q)} x2={xAt(q)} y1="0" y2={lanes.length * LANE} />
+							<line
+								class="tick"
+								class:edge={q === 0 || q === 1}
+								x1={xAt(q)}
+								x2={xAt(q)}
+								y1="0"
+								y2={lanes.length * LANE}
+							/>
 						{/each}
 						{#each lanes as lane, i (lane.id)}
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -135,8 +163,16 @@
 								onpointerleave={() => (pointed = [])}
 							>
 								<rect class="hit" x="0" y={i * LANE} width={sw} height={LANE} />
-								<text x={GUTTER - 4} y={i * LANE + LANE / 2} text-anchor="end" dominant-baseline="central">{texts[lane.id].code}</text>
-								<line class="run" x1={xAt(0)} x2={xAt(lane.share)} y1={i * LANE + LANE / 2} y2={i * LANE + LANE / 2} />
+								<text x={GUTTER - 4} y={i * LANE + LANE / 2} text-anchor="end" dominant-baseline="central">
+									{texts[lane.id].code}
+								</text>
+								<line
+									class="run"
+									x1={xAt(0)}
+									x2={xAt(lane.share)}
+									y1={i * LANE + LANE / 2}
+									y2={i * LANE + LANE / 2}
+								/>
 								<circle cx={xAt(lane.share)} cy={i * LANE + LANE / 2} r="3.5" />
 							</g>
 						{/each}
@@ -173,13 +209,21 @@
 						<b>{texts[row.id].code}</b><span>{texts[row.id].name}</span>
 						{#if measured}
 							<i class="figure">
-								<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="4" /><rect class="fill" width={100 * row.share} height="4" /></svg>
+								<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+									<rect class="track" width="100" height="4" /><rect
+										class="fill"
+										width={100 * row.share}
+										height="4"
+									/>
+								</svg>
 								{figure(row)} <em class="sr-only">differ from the {texts[baseId].code}</em>
 							</i>
 						{/if}
 					</dt>
 					<dd>
-						{#each row.runs as run, i (i)}{#if run.changed}<mark class="s{run.step}">{run.text}</mark>{:else}{run.text}{/if}{' '}{/each}
+						{#each row.runs as run, i (i)}{#if run.changed}<mark class="s{run.step}">
+									{run.text}
+								</mark>{:else}{run.text}{/if}{' '}{/each}
 					</dd>
 				</div>
 			{/each}
@@ -188,8 +232,19 @@
 				<div class="alike" class:pointed={measured && isPointed(alike.map((row) => row.id))}>
 					<dt>
 						<button type="button" aria-expanded={showAlike} onclick={() => (showAlike = !showAlike)}>
-							<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg>
-							<span>{alikeNames} {alike.length === 1 ? 'reads' : 'read'} the same as the {texts[baseId].code}</span>
+							<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path
+									d="m6 4 4 4-4 4"
+									stroke="currentColor"
+									stroke-width="1.25"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+							<span>
+								{alikeNames}
+								{alike.length === 1 ? 'reads' : 'read'} the same as the {texts[baseId].code}
+							</span>
 						</button>
 					</dt>
 				</div>
@@ -206,7 +261,9 @@
 			{#if !omit.includes(original)}
 				<div class="original">
 					<dt><b>{texts[original].code}</b><span>{texts[original].name}</span></dt>
-					<dd class={texts[original].lang} lang={texts[original].lang} dir={texts[original].dir}>{originalText}</dd>
+					<dd class={texts[original].lang} lang={texts[original].lang} dir={texts[original].dir}>
+						{originalText}
+					</dd>
 				</div>
 			{/if}
 		</dl>

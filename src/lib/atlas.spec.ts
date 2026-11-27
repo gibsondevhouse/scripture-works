@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { bible } from './bible';
-import { arcEnds, arcPath, blockAfter, chapterAtWord, chapterSpans, countWords, daysToRead, formatDays, formatMinutes, isPoetry, paceGroupOf, refLabel } from './atlas';
+import {
+	arcEnds,
+	arcPath,
+	blockAfter,
+	chapterAtWord,
+	chapterSpans,
+	countWords,
+	daysToRead,
+	formatDays,
+	formatMinutes,
+	isPoetry,
+	paceGroupOf,
+	refLabel
+} from './atlas';
 
 describe('home page figures', () => {
 	it('counts words, not dashes or brackets', () => {
@@ -40,7 +53,11 @@ describe('home page figures', () => {
 
 	it('finds the chapter being read at any word of the Bible', () => {
 		const spans = chapterSpans([[100, 50], [30]]);
-		expect(spans.map((s) => [s.book, s.chapter, s.start])).toEqual([[0, 1, 0], [0, 2, 100], [1, 1, 150]]);
+		expect(spans.map((s) => [s.book, s.chapter, s.start])).toEqual([
+			[0, 1, 0],
+			[0, 2, 100],
+			[1, 1, 150]
+		]);
 		expect(chapterAtWord(spans, 0).chapter).toBe(1);
 		expect(chapterAtWord(spans, 99).chapter).toBe(1);
 		expect(chapterAtWord(spans, 100).chapter).toBe(2);
@@ -62,7 +79,15 @@ describe('home page figures', () => {
 
 	it('spreads arcs across their book so the ones it shares nest instead of crossing', () => {
 		// Book 2 is joined to books 0, 1, 3 and 4.
-		const ends = arcEnds([[0, 2, 1], [1, 2, 1], [2, 3, 1], [2, 4, 1]], 5);
+		const ends = arcEnds(
+			[
+				[0, 2, 1],
+				[1, 2, 1],
+				[2, 3, 1],
+				[2, 4, 1]
+			],
+			5
+		);
 		const at2 = (key: string, side: 0 | 1) => ends.get(key)![side];
 		// Across book 2, left to right: near earlier (1), far earlier (0), far later (4), near later (3).
 		expect(at2('1:2', 1)).toBeLessThan(at2('0:2', 1));

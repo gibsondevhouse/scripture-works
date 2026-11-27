@@ -124,7 +124,8 @@ export function classify(input: ClassifyInput): Relationship {
 	const to = bookByAbbrev(input.echo.book)?.section;
 	if (from !== 'OT' || to !== 'NT') return 'thematic_parallel';
 
-	if (input.originText && input.echoText && sharedRun(input.originText, input.echoText) >= QUOTE_RUN) return 'direct_quote';
+	if (input.originText && input.echoText && sharedRun(input.originText, input.echoText) >= QUOTE_RUN)
+		return 'direct_quote';
 	if (FULFIL.test(input.echoText ?? '') || FULFIL.test(input.echoPreviousText ?? '')) return 'fulfillment';
 	if (input.votes >= ALLUSION_VOTES) return 'allusion';
 	return 'thematic_parallel';

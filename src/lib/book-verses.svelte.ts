@@ -12,6 +12,8 @@ import type { WordedVerse } from '#lib/atlas.js';
 export type BookVerse = WordedVerse & { links: number };
 
 const loaded = new SvelteMap<number, BookVerse>();
+// Not reactive on purpose: it only stops a second fetch and is never read by markup.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
 const asked = new Set<number>();
 
 /** The verse for a book if it has arrived: fetched in this visit, or sent with the page. */

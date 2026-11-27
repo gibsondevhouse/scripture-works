@@ -50,7 +50,8 @@ async function geminiBatch(texts: string[]): Promise<number[][]> {
 		if (!res.ok) throw new Error(`Gemini answered ${res.status}`);
 		const json = (await res.json()) as { embeddings: { values: number[] }[] };
 		return json.embeddings.map((e) => {
-			if (e.values.length !== EMBEDDING_DIMENSIONS) throw new Error(`Gemini returned ${e.values.length} dimensions`);
+			if (e.values.length !== EMBEDDING_DIMENSIONS)
+				throw new Error(`Gemini returned ${e.values.length} dimensions`);
 			return normalise(e.values);
 		});
 	}
@@ -61,7 +62,13 @@ const pool = createPool();
 try {
 	console.log(`Building ${TRANSLATION} search vectors in ${describeTarget()} with ${model}`);
 
-	const { rows: verses } = await pool.query<{ book: string; name: string; chapter: number; verse: number; text: string }>(
+	const { rows: verses } = await pool.query<{
+		book: string;
+		name: string;
+		chapter: number;
+		verse: number;
+		text: string;
+	}>(
 		`SELECT v.book_abbrev AS book, b.display_name AS name, v.chapter, v.verse, v.text
 		 FROM verses v JOIN books b ON b.abbrev = v.book_abbrev
 		 WHERE v.translation_code = $1 ORDER BY b.canonical_order, v.chapter, v.verse`,
@@ -70,13 +77,25 @@ try {
 	if (!verses.length) throw new Error(`No ${TRANSLATION} verses found. Run: npm run db:seed:corpus`);
 
 	// Build every chunk.
-	interface Row { book: string; chapter: number; start: number; end: number; text: string }
+	interface Row {
+		book: string;
+		chapter: number;
+		start: number;
+		end: number;
+		text: string;
+	}
 	const chunks: Row[] = [];
 	let current: { book: string; name: string; chapter: number; verses: ChunkVerse[] } | null = null;
 	const flush = () => {
 		if (!current) return;
 		for (const c of chunkChapter(current.verses)) {
-			chunks.push({ book: current.book, chapter: current.chapter, start: c.startVerse, end: c.endVerse, text: chunkText(current.name, current.chapter, c) });
+			chunks.push({
+				book: current.book,
+				chapter: current.chapter,
+				start: c.startVerse,
+				end: c.endVerse,
+				text: chunkText(current.name, current.chapter, c)
+			});
 		}
 	};
 	for (const v of verses) {
@@ -99,7 +118,9 @@ try {
 		const e = have.get(`${c.book} ${c.chapter}:${c.start}-${c.end}`);
 		return !e || e.chunk_text !== c.text || e.embedding_model !== model;
 	});
-	console.log(`  ${chunks.length.toLocaleString('en-US')} chunks; ${todo.length.toLocaleString('en-US')} new or changed.`);
+	console.log(
+		`  ${chunks.length.toLocaleString('en-US')} chunks; ${todo.length.toLocaleString('en-US')} new or changed.`
+	);
 
 	const db = await pool.connect();
 	try {
@@ -134,7 +155,13 @@ try {
 			`DELETE FROM verse_embeddings e WHERE e.translation_code = $1
 			 AND NOT EXISTS (SELECT 1 FROM unnest($2::text[], $3::int[], $4::int[], $5::int[]) AS u(book, ch, sv, ev)
 			                 WHERE u.book = e.book_abbrev AND u.ch = e.start_chapter AND u.sv = e.start_verse AND u.ev = e.end_verse)`,
-			[TRANSLATION, chunks.map((c) => c.book), chunks.map((c) => c.chapter), chunks.map((c) => c.start), chunks.map((c) => c.end)]
+			[
+				TRANSLATION,
+				chunks.map((c) => c.book),
+				chunks.map((c) => c.chapter),
+				chunks.map((c) => c.start),
+				chunks.map((c) => c.end)
+			]
 		);
 		await db.query('COMMIT');
 		if (removed.rowCount) console.log(`  ${removed.rowCount} stale chunks removed.`);
@@ -150,7 +177,10 @@ try {
 		 FROM verse_embeddings WHERE translation_code = $1 GROUP BY 1`,
 		[TRANSLATION]
 	);
-	for (const s of summary) console.log(`  ${Number(s.n).toLocaleString('en-US')} chunks with ${s.embedding_model}; ${s.cross} cross a chapter boundary.`);
+	for (const s of summary)
+		console.log(
+			`  ${Number(s.n).toLocaleString('en-US')} chunks with ${s.embedding_model}; ${s.cross} cross a chapter boundary.`
+		);
 	console.log(`Done in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
 } catch (err) {
 	console.error(`Embedding seed failed: ${(err as Error).message}`);

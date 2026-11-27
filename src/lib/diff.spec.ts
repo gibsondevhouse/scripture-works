@@ -12,7 +12,10 @@ describe('diffWords', () => {
 	});
 
 	it('ignores case and punctuation when matching', () => {
-		const tokens = diffWords('The LORD is my shepherd; I shall not want.', 'the Lord is my shepherd, I shall not want');
+		const tokens = diffWords(
+			'The LORD is my shepherd; I shall not want.',
+			'the Lord is my shepherd, I shall not want'
+		);
 		expect(tokens.some((t) => t.changed)).toBe(false);
 	});
 

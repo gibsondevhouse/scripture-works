@@ -31,7 +31,11 @@ try {
 // 3. Build the versification map and check it against the real verse lists.
 const wlc = loaded.find((t) => t.descriptor.code === 'he_wlc')!;
 const bsb = loaded.find((t) => t.descriptor.code === 'en_bsb')!;
-const english = new Set(bsb.verses.filter((v) => BOOKS.find((b) => b.abbrev === v.book)?.section === 'OT').map((v) => `${v.book} ${v.chapter}:${v.verse}`));
+const english = new Set(
+	bsb.verses
+		.filter((v) => BOOKS.find((b) => b.abbrev === v.book)?.section === 'OT')
+		.map((v) => `${v.book} ${v.chapter}:${v.verse}`)
+);
 const map = buildHebrewMap(wlc.verses, english);
 if (map.problems.length) {
 	console.error(`Versification check failed, nothing written:\n  ${map.problems.slice(0, 20).join('\n  ')}`);
@@ -55,7 +59,17 @@ try {
 			   language_code = EXCLUDED.language_code, text_direction = EXCLUDED.text_direction,
 			   philosophy = EXCLUDED.philosophy, testament_scope = EXCLUDED.testament_scope,
 			   license_note = EXCLUDED.license_note, is_default_rag_anchor = EXCLUDED.is_default_rag_anchor`,
-			[t.code, t.displayName, t.shortCode, t.languageCode, t.textDirection, t.philosophy, t.testamentScope, t.licenseNote, t.isDefaultRagAnchor]
+			[
+				t.code,
+				t.displayName,
+				t.shortCode,
+				t.languageCode,
+				t.textDirection,
+				t.philosophy,
+				t.testamentScope,
+				t.licenseNote,
+				t.isDefaultRagAnchor
+			]
 		);
 	}
 
@@ -85,7 +99,13 @@ try {
 				 SELECT $1, * FROM unnest($2::text[], $3::int[], $4::int[], $5::text[])
 				 ON CONFLICT (translation_code, book_abbrev, chapter, verse)
 				 DO UPDATE SET text = EXCLUDED.text WHERE verses.text IS DISTINCT FROM EXCLUDED.text`,
-				[code, batch.map((v) => v.book), batch.map((v) => v.chapter), batch.map((v) => v.verse), batch.map((v) => v.text)]
+				[
+					code,
+					batch.map((v) => v.book),
+					batch.map((v) => v.chapter),
+					batch.map((v) => v.verse),
+					batch.map((v) => v.text)
+				]
 			);
 		}
 		// Remove verses the source no longer has, so the table always equals the files.
@@ -124,7 +144,13 @@ try {
 }
 
 if (!process.exitCode) {
-	const { rows } = await pool.query<{ code: string; short_code: string; testament_scope: string; books: string; verses: string }>(
+	const { rows } = await pool.query<{
+		code: string;
+		short_code: string;
+		testament_scope: string;
+		books: string;
+		verses: string;
+	}>(
 		`SELECT t.code, t.short_code, t.testament_scope,
 		        COUNT(DISTINCT v.book_abbrev) AS books, COUNT(v.id) AS verses
 		 FROM translations t LEFT JOIN verses v ON v.translation_code = t.code
@@ -132,15 +158,28 @@ if (!process.exitCode) {
 	);
 	const allowed = new Set(ALLOWED_TRANSLATIONS.map((t) => t.code));
 	console.log('');
-	console.table(rows.map((r) => ({ code: r.code, short: r.short_code, scope: r.testament_scope, books: Number(r.books), verses: Number(r.verses) })));
+	console.table(
+		rows.map((r) => ({
+			code: r.code,
+			short: r.short_code,
+			scope: r.testament_scope,
+			books: Number(r.books),
+			verses: Number(r.verses)
+		}))
+	);
 	const extra = rows.filter((r) => !allowed.has(r.code));
-	if (extra.length) console.warn(`WARNING: the database holds translations outside the allowlist: ${extra.map((r) => r.code).join(', ')}`);
+	if (extra.length)
+		console.warn(
+			`WARNING: the database holds translations outside the allowlist: ${extra.map((r) => r.code).join(', ')}`
+		);
 
 	const total = rows.reduce((n, r) => n + Number(r.verses), 0);
 	console.log(`${rows.length} translations, ${total.toLocaleString('en-US')} verses.`);
 	console.log(`Versification: ${map.rows.length} Hebrew verses mapped to English numbering.`);
 	if (map.unreachedEnglish.length) {
-		console.log(`  English verses with no Hebrew counterpart in the source (${map.unreachedEnglish.length}): ${summariseRefs(map.unreachedEnglish)}`);
+		console.log(
+			`  English verses with no Hebrew counterpart in the source (${map.unreachedEnglish.length}): ${summariseRefs(map.unreachedEnglish)}`
+		);
 	}
 	for (const t of loaded) for (const w of t.warnings) console.warn(`  source gap: ${w}`);
 	console.log(`Done in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
@@ -153,5 +192,7 @@ function summariseRefs(refs: string[]): string {
 		const [chap, verse] = r.split(':');
 		byChapter.set(chap, [...(byChapter.get(chap) ?? []), Number(verse)]);
 	}
-	return [...byChapter].map(([c, vs]) => (vs.length === 1 ? `${c}:${vs[0]}` : `${c}:${vs[0]}-${vs.at(-1)}`)).join(', ');
+	return [...byChapter]
+		.map(([c, vs]) => (vs.length === 1 ? `${c}:${vs[0]}` : `${c}:${vs[0]}-${vs.at(-1)}`))
+		.join(', ');
 }

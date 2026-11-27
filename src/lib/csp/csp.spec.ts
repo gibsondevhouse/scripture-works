@@ -9,7 +9,9 @@ describe('content security policy (PS-8)', () => {
 		const announcer = /id="svelte-announcer"[^>]*?style="([^"]*)"/.exec(root);
 		expect(announcer, 'announcer markup not found in SvelteKit').not.toBeNull();
 		const hash = `sha256-${createHash('sha256').update(announcer![1]).digest('base64')}`;
-		expect(hash, 'SvelteKit changed the announcer style: update ANNOUNCER_STYLE_HASH').toBe(ANNOUNCER_STYLE_HASH);
+		expect(hash, 'SvelteKit changed the announcer style: update ANNOUNCER_STYLE_HASH').toBe(
+			ANNOUNCER_STYLE_HASH
+		);
 	});
 
 	it('never allows inline scripts or styles wholesale', () => {
