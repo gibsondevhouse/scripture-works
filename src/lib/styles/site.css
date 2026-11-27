@@ -1,0 +1,74 @@
+/* The public site: the landing page and the sign-in door. Loaded only by the (site) route group. */
+.site {
+	display: contents;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html:has(.site) {
+		scroll-behavior: smooth;
+	}
+}
+
+/* The gold door into the reader: a raised key that sets down when pressed. */
+.site .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding: 0 1.25rem;
+	border-radius: 8px;
+	background: var(--accent-gold);
+	color: var(--bg-canvas);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	text-decoration: none;
+	white-space: nowrap;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.4),
+		inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+		0 1px 2px rgba(0, 0, 0, 0.6),
+		0 8px 24px -8px rgba(212, 163, 89, 0.45);
+	transition:
+		background-color 0.15s var(--ease-out),
+		transform 0.15s var(--ease-out),
+		box-shadow 0.15s var(--ease-out);
+}
+.site .button:hover {
+	background: var(--gold-pale);
+	transform: translateY(-1px);
+}
+.site .button:active {
+	transform: translateY(1px);
+	box-shadow:
+		inset 0 1px 2px rgba(0, 0, 0, 0.3),
+		0 1px 1px rgba(0, 0, 0, 0.6);
+}
+.site .button.small {
+	min-height: 2.25rem;
+	padding: 0 0.875rem;
+	font-size: 0.8125rem;
+	border-radius: 7px;
+}
+@media (pointer: coarse) {
+	.site .button.small {
+		min-height: 2.75rem;
+	}
+}
+
+/* The wordmark, as the site sets it. */
+.site .lockup {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.625rem;
+	font-size: 1rem;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+	color: var(--text-primary);
+	text-decoration: none;
+	white-space: nowrap;
+}
+.site .lockup b {
+	font-weight: inherit;
+	color: var(--accent-gold);
+}

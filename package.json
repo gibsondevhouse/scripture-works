@@ -1,0 +1,45 @@
+{
+	"name": "scripture-works",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"test:unit": "vitest",
+		"test": "npm run test:unit -- --run",
+		"data:fetch": "node scripts/fetch-data.ts",
+		"db:up": "docker compose up -d --wait",
+		"db:migrate": "node scripts/migrate.ts",
+		"db:seed:corpus": "node scripts/seed-bible.ts",
+		"db:seed:layout": "node scripts/seed-layout.ts",
+		"db:seed:echoes": "node scripts/seed-echoes.ts",
+		"db:seed:embeddings": "node scripts/seed-embeddings.ts",
+		"db:seed": "npm run db:seed:corpus && npm run db:seed:layout && npm run db:seed:echoes && npm run db:seed:embeddings"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-node": "^6.0.2",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^26",
+		"@types/pg": "^8.23.1",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.0"
+	},
+	"dependencies": {
+		"pg": "^8.23.1"
+	}
+}

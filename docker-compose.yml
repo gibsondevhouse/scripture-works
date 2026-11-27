@@ -1,0 +1,46 @@
+# Local PostgreSQL 16 with pgvector for scripture.works (Subphase 1.2).
+#
+#   docker compose up -d        start the database and the local mail catcher
+#   docker compose down         stop them (data is kept in the named volume)
+#
+# The host port defaults to 5433 so it does not collide with a PostgreSQL already
+# running on 5432. Set DB_HOST_PORT to change it, and keep DATABASE_URL in .env in step.
+# Development credentials only: production settings live in the host's environment (PS-21).
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: scripture-works-db
+    environment:
+      POSTGRES_USER: scripture
+      POSTGRES_PASSWORD: scripture_dev_only
+      POSTGRES_DB: scripture_works
+    ports:
+      # Bound to this machine only, never to the local network.
+      - '127.0.0.1:${DB_HOST_PORT:-5433}:5432'
+    volumes:
+      - scripture-works-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U scripture -d scripture_works']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # A pretend inbox for development (Subphase 1.5). Sign-in emails sent while RESEND_API_KEY is unset
+  # land here instead of going anywhere real. Read them at http://127.0.0.1:8025.
+  # Messages live only inside the container and are gone once `docker compose down` removes it.
+  mail:
+    image: axllent/mailpit:v1.33.1
+    container_name: scripture-works-mail
+    environment:
+      MP_MAX_MESSAGES: 200
+      MP_DISABLE_VERSION_CHECK: 'true'
+    ports:
+      # Bound to this machine only, never to the local network.
+      - '127.0.0.1:${MAIL_WEB_PORT:-8025}:8025'
+      - '127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025'
+    restart: unless-stopped
+
+volumes:
+  scripture-works-pgdata:

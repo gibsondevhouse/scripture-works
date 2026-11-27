@@ -1,0 +1,6 @@
+/* The reader's shell. Loaded only by the (app) route group, so nothing from the landing page
+   (its buttons, sections, smooth scrolling) can reach the reader. Reader components keep
+   their own scoped styles; add rules here only when they belong to the reader as a whole. */
+.app {
+	display: contents;
+}

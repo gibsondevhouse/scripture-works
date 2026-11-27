@@ -1,0 +1,24 @@
+# Phase 6: Verification, Demo Collateral & Production Launch
+
+## 1. Executive Summary (For the Project Manager)
+
+### What We Are Building & Why It Matters
+With all five product pillars built—the hardened landing page, the 10-translation database, the 3-pane synchronized reader & word-diff drawer, the cover-to-cover reading plans & study tracker, the Scripture Echoes Gantt/Family-Tree visualizers, and the optional BYOK Gemini engine—Phase 6 brings `scripture.works` across the finish line into public launch:
+1. **End-to-End Quality, Keyboard & Accessibility Certification:** We test every single workflow from start to finish using only a keyboard, verify mobile and desktop layouts, and re-run our automated design and accessibility audit to ensure zero high-priority defects exist.
+2. **The 60-Second Operational Demo & Google Drive Collateral:** Our architecture specification calls for a crisp 60-second showcase demonstration comparing `BSB vs. KJV vs. YLT vs. Hebrew WLC / Greek TR`. We also populate the two currently empty folders in your **Scripture Workspace** Google Drive (`01 - Product & Strategy` and `04 - Pitch & Outreach`) with the launch runbook, demo script, and announcement copy.
+3. **Production Deployment, DNS & SSL Cutover (`https://scripture.works`):** We provision the production database, run the deterministic 10-file Bible seeder, deploy the SvelteKit application, and verify live HTTPS, social preview cards (`og-image.png`), and fast page loads on `https://scripture.works`.
+
+### Subphases in Phase 6
+1. **[Subphase 6.1: End-to-End QA, Keyboard-Only Audit & Accessibility Certification](./subphase-6.1-e2e-qa-and-accessibility-audit/README.md)**
+2. **[Subphase 6.2: 60-Second Operational Demo Capture & Google Drive Collateral Population](./subphase-6.2-operational-demo-and-drive-collateral/README.md)**
+3. **[Subphase 6.3: Production Infrastructure, Database Seeding, DNS & SSL Cutover](./subphase-6.3-production-infrastructure-dns-and-ssl-cutover/README.md)**
+
+---
+
+## 2. Phase 6 Final Launch Gate (PM Sign-Off Checklist)
+
+Before declaring `scripture.works` v1 officially launched, the Project Manager can verify:
+- [ ] All automated test suites, type checks, and accessibility/contrast checks pass with zero errors.
+- [ ] Every core workflow (jumping via `⌘K`, comparing 3 columns, toggling Hebrew *niqqud*, inspecting word diffs, completing a reading plan chapter, running Zero-Guilt Rebalance, tagging a study passage, exploring the Echoes Gantt/Family-Tree, and querying Gemini BYOK) works seamlessly without touching the mouse.
+- [ ] The 60-second operational demo and launch documents are uploaded to the Google Drive `01 - Product & Strategy` and `04 - Pitch & Outreach` folders.
+- [ ] Visiting `https://scripture.works` loads over secure HTTPS with all 10 translations, cross-reference echoes, brand SVGs, and the 1200×630 Open Graph preview image live.

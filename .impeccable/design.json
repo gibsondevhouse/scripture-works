@@ -1,0 +1,595 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T12:00:00Z",
+  "title": "Design System: scripture.works",
+  "extensions": {
+    "colorMeta": {
+      "accent-gold": {
+        "role": "primary",
+        "displayName": "Lamp Gold",
+        "canonical": "#d4a359",
+        "tonalRamp": [
+          "oklch(15% 0.050 78)",
+          "oklch(26% 0.083 78)",
+          "oklch(38% 0.110 78)",
+          "oklch(50% 0.110 78)",
+          "oklch(62% 0.110 78)",
+          "oklch(74% 0.110 78)",
+          "oklch(86% 0.083 78)",
+          "oklch(95% 0.050 78)"
+        ]
+      },
+      "gold-pale": {
+        "role": "primary",
+        "displayName": "Pale Gold",
+        "canonical": "#f0d9a8",
+        "tonalRamp": [
+          "oklch(15% 0.032 85)",
+          "oklch(26% 0.053 85)",
+          "oklch(38% 0.070 85)",
+          "oklch(50% 0.070 85)",
+          "oklch(62% 0.070 85)",
+          "oklch(74% 0.070 85)",
+          "oklch(86% 0.053 85)",
+          "oklch(95% 0.032 85)"
+        ]
+      },
+      "gold-dim": {
+        "role": "primary",
+        "displayName": "Gold Wash",
+        "canonical": "rgba(212, 163, 89, 0.14)",
+        "tonalRamp": [
+          "oklch(15% 0.050 78)",
+          "oklch(26% 0.083 78)",
+          "oklch(38% 0.110 78)",
+          "oklch(50% 0.110 78)",
+          "oklch(62% 0.110 78)",
+          "oklch(74% 0.110 78)",
+          "oklch(86% 0.083 78)",
+          "oklch(95% 0.050 78)"
+        ]
+      },
+      "gold-line": {
+        "role": "primary",
+        "displayName": "Gold Rule",
+        "canonical": "rgba(212, 163, 89, 0.32)",
+        "tonalRamp": [
+          "oklch(15% 0.050 78)",
+          "oklch(26% 0.083 78)",
+          "oklch(38% 0.110 78)",
+          "oklch(50% 0.110 78)",
+          "oklch(62% 0.110 78)",
+          "oklch(74% 0.110 78)",
+          "oklch(86% 0.083 78)",
+          "oklch(95% 0.050 78)"
+        ]
+      },
+      "echo-allusion-indigo": {
+        "role": "secondary",
+        "displayName": "Echo Indigo",
+        "canonical": "#6e8bff",
+        "tonalRamp": [
+          "oklch(15% 0.077 270)",
+          "oklch(26% 0.128 270)",
+          "oklch(38% 0.170 270)",
+          "oklch(50% 0.170 270)",
+          "oklch(62% 0.170 270)",
+          "oklch(74% 0.170 270)",
+          "oklch(86% 0.128 270)",
+          "oklch(95% 0.077 270)"
+        ]
+      },
+      "done-emerald": {
+        "role": "tertiary",
+        "displayName": "Done Emerald",
+        "canonical": "#3ecf8e",
+        "tonalRamp": [
+          "oklch(15% 0.072 158)",
+          "oklch(26% 0.120 158)",
+          "oklch(38% 0.160 158)",
+          "oklch(50% 0.160 158)",
+          "oklch(62% 0.160 158)",
+          "oklch(74% 0.160 158)",
+          "oklch(86% 0.120 158)",
+          "oklch(95% 0.072 158)"
+        ]
+      },
+      "bg-canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian",
+        "canonical": "#0b0c0e",
+        "tonalRamp": [
+          "oklch(15% 0.003 265)",
+          "oklch(26% 0.005 265)",
+          "oklch(38% 0.006 265)",
+          "oklch(50% 0.006 265)",
+          "oklch(62% 0.006 265)",
+          "oklch(74% 0.006 265)",
+          "oklch(86% 0.005 265)",
+          "oklch(95% 0.003 265)"
+        ]
+      },
+      "bg-surface": {
+        "role": "neutral",
+        "displayName": "Slate Surface",
+        "canonical": "#111317",
+        "tonalRamp": [
+          "oklch(15% 0.004 265)",
+          "oklch(26% 0.006 265)",
+          "oklch(38% 0.008 265)",
+          "oklch(50% 0.008 265)",
+          "oklch(62% 0.008 265)",
+          "oklch(74% 0.008 265)",
+          "oklch(86% 0.006 265)",
+          "oklch(95% 0.004 265)"
+        ]
+      },
+      "bg-hover": {
+        "role": "neutral",
+        "displayName": "Lifted Slate",
+        "canonical": "#191c22",
+        "tonalRamp": [
+          "oklch(15% 0.005 265)",
+          "oklch(26% 0.009 265)",
+          "oklch(38% 0.012 265)",
+          "oklch(50% 0.012 265)",
+          "oklch(62% 0.012 265)",
+          "oklch(74% 0.012 265)",
+          "oklch(86% 0.009 265)",
+          "oklch(95% 0.005 265)"
+        ]
+      },
+      "bg-input": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#0e1014",
+        "tonalRamp": [
+          "oklch(15% 0.004 265)",
+          "oklch(26% 0.006 265)",
+          "oklch(38% 0.008 265)",
+          "oklch(50% 0.008 265)",
+          "oklch(62% 0.008 265)",
+          "oklch(74% 0.008 265)",
+          "oklch(86% 0.006 265)",
+          "oklch(95% 0.004 265)"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Ink White",
+        "canonical": "#eceef2",
+        "tonalRamp": [
+          "oklch(15% 0.003 265)",
+          "oklch(26% 0.005 265)",
+          "oklch(38% 0.006 265)",
+          "oklch(50% 0.006 265)",
+          "oklch(62% 0.006 265)",
+          "oklch(74% 0.006 265)",
+          "oklch(86% 0.005 265)",
+          "oklch(95% 0.003 265)"
+        ]
+      },
+      "text-body": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#c4c8d1",
+        "tonalRamp": [
+          "oklch(15% 0.005 265)",
+          "oklch(26% 0.009 265)",
+          "oklch(38% 0.012 265)",
+          "oklch(50% 0.012 265)",
+          "oklch(62% 0.012 265)",
+          "oklch(74% 0.012 265)",
+          "oklch(86% 0.009 265)",
+          "oklch(95% 0.005 265)"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "#8a909e",
+        "tonalRamp": [
+          "oklch(15% 0.009 265)",
+          "oklch(26% 0.015 265)",
+          "oklch(38% 0.020 265)",
+          "oklch(50% 0.020 265)",
+          "oklch(62% 0.020 265)",
+          "oklch(74% 0.020 265)",
+          "oklch(86% 0.015 265)",
+          "oklch(95% 0.009 265)"
+        ]
+      },
+      "metadata": {
+        "role": "neutral",
+        "displayName": "Rule Grey",
+        "canonical": "#525866",
+        "tonalRamp": [
+          "oklch(15% 0.010 265)",
+          "oklch(26% 0.017 265)",
+          "oklch(38% 0.022 265)",
+          "oklch(50% 0.022 265)",
+          "oklch(62% 0.022 265)",
+          "oklch(74% 0.022 265)",
+          "oklch(86% 0.017 265)",
+          "oklch(95% 0.010 265)"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control Grey",
+        "canonical": "#6f7480",
+        "tonalRamp": [
+          "oklch(15% 0.009 265)",
+          "oklch(26% 0.015 265)",
+          "oklch(38% 0.020 265)",
+          "oklch(50% 0.020 265)",
+          "oklch(62% 0.020 265)",
+          "oklch(74% 0.020 265)",
+          "oklch(86% 0.015 265)",
+          "oklch(95% 0.009 265)"
+        ]
+      },
+      "border-subtle": {
+        "role": "neutral",
+        "displayName": "Hairline, subtle",
+        "canonical": "rgba(255, 255, 255, 0.06)",
+        "tonalRamp": [
+          "oklch(15% 0.000 265)",
+          "oklch(26% 0.000 265)",
+          "oklch(38% 0.000 265)",
+          "oklch(50% 0.000 265)",
+          "oklch(62% 0.000 265)",
+          "oklch(74% 0.000 265)",
+          "oklch(86% 0.000 265)",
+          "oklch(95% 0.000 265)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Hairline, strong",
+        "canonical": "rgba(255, 255, 255, 0.1)",
+        "tonalRamp": [
+          "oklch(15% 0.000 265)",
+          "oklch(26% 0.000 265)",
+          "oklch(38% 0.000 265)",
+          "oklch(50% 0.000 265)",
+          "oklch(62% 0.000 265)",
+          "oklch(74% 0.000 265)",
+          "oklch(86% 0.000 265)",
+          "oklch(95% 0.000 265)"
+        ]
+      },
+      "border-active": {
+        "role": "neutral",
+        "displayName": "Hairline, active",
+        "canonical": "rgba(255, 255, 255, 0.14)",
+        "tonalRamp": [
+          "oklch(15% 0.000 265)",
+          "oklch(26% 0.000 265)",
+          "oklch(38% 0.000 265)",
+          "oklch(50% 0.000 265)",
+          "oklch(62% 0.000 265)",
+          "oklch(74% 0.000 265)",
+          "oklch(86% 0.000 265)",
+          "oklch(95% 0.000 265)"
+        ]
+      },
+      "edge-light": {
+        "role": "neutral",
+        "displayName": "Top light",
+        "canonical": "rgba(255, 255, 255, 0.07)",
+        "tonalRamp": [
+          "oklch(15% 0.000 265)",
+          "oklch(26% 0.000 265)",
+          "oklch(38% 0.000 265)",
+          "oklch(50% 0.000 265)",
+          "oklch(62% 0.000 265)",
+          "oklch(74% 0.000 265)",
+          "oklch(86% 0.000 265)",
+          "oklch(95% 0.000 265)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The landing page main headline only, with one word in gold, set upright. Italic is kept for verse numerals."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing section headings, broken over two lines."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Passage references in the reader and Echoes."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Explanatory paragraphs on the landing page."
+      },
+      "scripture": {
+        "displayName": "Scripture",
+        "purpose": "Verse text in the reader; 1rem at 1.6 in the Compare drawer."
+      },
+      "scripture-hebrew": {
+        "displayName": "Scripture, Hebrew",
+        "purpose": "Hebrew verse text, right to left, with room for vowel points and cantillation."
+      },
+      "scripture-greek": {
+        "displayName": "Scripture, Greek",
+        "purpose": "Greek verse text with room for diacritics."
+      },
+      "verse-numeral": {
+        "displayName": "Verse numeral",
+        "purpose": "Gold italic verse numbers; upright and bold on a gold disc when selected."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Rail items, switches, navigation links, small buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Captions, chips, version kinds, chart labels. Sentence case."
+      }
+    },
+    "shadows": [
+      {
+        "name": "top-light",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.07)",
+        "purpose": "Highlight on a current rail item, a pressed switch half, an Echoes node."
+      },
+      {
+        "name": "well",
+        "value": "inset 0 1px 2px rgba(0, 0, 0, 0.45)",
+        "purpose": "Sunken look of switch tracks."
+      },
+      {
+        "name": "raised-key",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07)",
+        "purpose": "The pressed half of a switch."
+      },
+      {
+        "name": "gold-button",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.6), 0 8px 24px -8px rgba(212, 163, 89, 0.45)",
+        "purpose": "The landing page main button."
+      },
+      {
+        "name": "action-button",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.6)",
+        "purpose": "The in-app gold action button."
+      },
+      {
+        "name": "stage",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 0 0 1px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.5), 0 28px 56px -16px rgba(0, 0, 0, 0.85)",
+        "purpose": "A product frame on the landing page. No gold in it."
+      },
+      {
+        "name": "stage-hero",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.5), 0 40px 80px -20px rgba(0, 0, 0, 0.9), 0 0 140px -30px rgba(212, 163, 89, 0.28)",
+        "purpose": "The hero workspace frame: the one lit stage, with the warm halo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing curve, used for every transition."
+      },
+      {
+        "name": "state",
+        "value": "0.15s",
+        "purpose": "Colour, border, background and 1px position changes on hover, press and selection."
+      },
+      {
+        "name": "progress",
+        "value": "0.5s",
+        "purpose": "Progress bar width when a reading is marked done."
+      },
+      {
+        "name": "mark-in",
+        "value": "0.55s per word, delays spread in twelve steps across 0.3s",
+        "purpose": "Marked words draw in left to right each time a verse is chosen. At rest and on load they are already marked. The only authored animation."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all durations 0.01ms, all delays 0s",
+        "purpose": "Applied when the reader asks for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "page-stack",
+        "value": "52rem (viewport)"
+      },
+      {
+        "name": "page-phone",
+        "value": "36rem (viewport)"
+      },
+      {
+        "name": "workspace-compact-rail",
+        "value": "62rem (workspace container)"
+      },
+      {
+        "name": "workspace-compare-inline",
+        "value": "44rem (workspace container)"
+      },
+      {
+        "name": "reader-stacked-verses",
+        "value": "40rem (workspace container)"
+      },
+      {
+        "name": "plan-single-column",
+        "value": "46rem (plan container)"
+      },
+      {
+        "name": "echoes-list",
+        "value": "44rem (echoes container)"
+      },
+      {
+        "name": "touch",
+        "value": "pointer: coarse"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on the landing page.",
+      "html": "<a class=\"ds-btn\" href=\"#\">Try the reader</a>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 8px; background: var(--accent-gold); color: var(--bg-canvas); font-family: var(--sans); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -1px 0 rgba(0,0,0,0.18), 0 1px 2px rgba(0,0,0,0.6), 0 8px 24px -8px rgba(212,163,89,0.45); transition: background-color 0.15s var(--ease-out), transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out); } .ds-btn:hover { background: var(--gold-pale); transform: translateY(-1px); } .ds-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0,0,0,0.3), 0 1px 1px rgba(0,0,0,0.6); } .ds-btn:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "In-app Action Button",
+      "kind": "button",
+      "refersTo": "button-action",
+      "description": "One decisive action inside a pane, such as rebalancing a reading plan.",
+      "html": "<button class=\"ds-action\" type=\"button\">Rebalance</button>",
+      "css": ".ds-action { min-height: 2rem; padding: 0 0.875rem; border: 0; border-radius: 6px; background: var(--accent-gold); color: var(--bg-canvas); font-family: var(--sans); font-size: 0.8125rem; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.6); transition: background-color 0.15s var(--ease-out), transform 0.15s var(--ease-out); } .ds-action:hover { background: var(--gold-pale); } .ds-action:active { transform: translateY(1px); } .ds-action:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip Toggle",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A round toggle; gold when a display option is on.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" type=\"button\" aria-pressed=\"true\">Vowel points</button><button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">Cantillation</button></div>",
+      "css": ".ds-chips { display: inline-flex; gap: 0.375rem; } .ds-chip { min-height: 1.75rem; padding: 0 0.625rem; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; font-family: var(--sans); font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out); } .ds-chip:hover { color: var(--text-primary); border-color: var(--border-active); } .ds-chip[aria-pressed='true'] { color: var(--accent-gold); border-color: var(--gold-line); background: var(--gold-dim); } .ds-chip:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Switch",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "A sunken track with one raised choice; used for views and column count.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"View\"><button type=\"button\" aria-pressed=\"true\">Reader</button><button type=\"button\" aria-pressed=\"false\">Reading plan</button><button type=\"button\" aria-pressed=\"false\">Echoes</button></div>",
+      "css": ".ds-seg { display: inline-flex; padding: 2px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--bg-input); box-shadow: inset 0 1px 2px rgba(0,0,0,0.45); } .ds-seg button { min-height: 1.75rem; padding: 0 0.625rem; border: 0; border-radius: 5px; background: transparent; font-family: var(--sans); font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); white-space: nowrap; cursor: pointer; } .ds-seg button:hover { color: var(--text-primary); } .ds-seg button[aria-pressed='true'] { background: var(--bg-hover); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.5), inset 0 1px 0 var(--edge-light); } .ds-seg button:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Rail Item",
+      "kind": "nav",
+      "refersTo": "rail-item",
+      "description": "Left rail navigation; the current view has a gold icon and a top highlight.",
+      "html": "<ul class=\"ds-rail\"><li><button type=\"button\" aria-current=\"page\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M2.5 3.5 8 5l5.5-1.5v8L8 13l-5.5-1.5Z\"/><path d=\"M8 5v8\"/></svg><span>Reader</span></button></li><li><button type=\"button\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M3 4h10M3 8h10M3 12h6\"/></svg><span>Reading plan</span></button></li></ul>",
+      "css": ".ds-rail { display: grid; gap: 1px; width: 12.25rem; margin: 0; padding: 0.625rem; list-style: none; background: var(--bg-surface); border-right: 1px solid var(--border-subtle); } .ds-rail button { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2rem; padding: 0 0.5rem; border: 0; border-radius: 6px; background: transparent; font-family: var(--sans); font-size: 0.8125rem; font-weight: 500; letter-spacing: -0.005em; color: var(--text-secondary); text-align: start; cursor: pointer; transition: color 0.15s var(--ease-out), background-color 0.15s var(--ease-out); } .ds-rail svg { flex: none; width: 1rem; height: 1rem; } .ds-rail button:hover { color: var(--text-primary); background: var(--bg-hover); } .ds-rail button[aria-current] { color: var(--text-primary); background: var(--bg-hover); box-shadow: inset 0 1px 0 var(--edge-light); } .ds-rail button[aria-current] svg { color: var(--accent-gold); } .ds-rail button:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Verse Row",
+      "kind": "custom",
+      "refersTo": "verse-row",
+      "description": "A selectable verse in the synchronized reader, with a gold italic numeral.",
+      "html": "<div class=\"ds-verses\"><button class=\"ds-verse\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-num\">2</span><span class=\"ds-text\">Speak tenderly to Jerusalem, and proclaim to her that her forced labor has been completed.</span></button><button class=\"ds-verse ds-on\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-num\">3</span><span class=\"ds-text\">A voice of one calling: “Prepare the way for the LORD in the wilderness.”</span></button></div>",
+      "css": ".ds-verses { display: grid; max-width: 30rem; background: var(--bg-canvas); } .ds-verse { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); align-items: baseline; gap: 0.25rem; padding: 0.25rem 1.25rem; border: 0; background: transparent; text-align: start; cursor: pointer; transition: background-color 0.15s var(--ease-out); } .ds-verse:hover { background: color-mix(in srgb, var(--bg-hover) 60%, transparent); } .ds-verse.ds-on { background: var(--gold-dim); } .ds-num { justify-self: start; min-width: 1.25rem; font-family: var(--serif); font-size: 0.8125rem; font-style: italic; line-height: 1.25rem; text-align: center; color: var(--accent-gold); border-radius: 999px; font-variant-numeric: lining-nums; transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out); } .ds-verse:hover .ds-num { background: var(--gold-dim); } .ds-verse.ds-on .ds-num { background: var(--accent-gold); color: var(--bg-canvas); font-style: normal; font-weight: 600; } .ds-text { font-family: var(--serif); font-size: 1.125rem; line-height: 1.7; color: var(--text-primary); font-variant-numeric: oldstyle-nums; } .ds-verse:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Compare Entry with Marked Words",
+      "kind": "custom",
+      "refersTo": "verse-row",
+      "description": "One version of a verse in the Compare stack; differing words are washed in gold.",
+      "html": "<div class=\"ds-cmp\"><div class=\"ds-cmp-head\"><b>King James Version</b><span>Traditional</span></div><p class=\"ds-cmp-text\">The voice of him that <mark class=\"ds-mark\">crieth</mark> in the wilderness, Prepare <mark class=\"ds-mark\">ye</mark> the way of the LORD.</p></div>",
+      "css": ".ds-cmp { max-width: 20rem; padding: 0.625rem 0 0.75rem; border-top: 1px solid var(--border-subtle); } .ds-cmp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; font-family: var(--sans); font-size: 0.75rem; color: var(--text-secondary); } .ds-cmp-head b { font-weight: 500; font-size: 0.8125rem; color: var(--text-primary); } .ds-cmp-text { margin: 0; font-family: var(--serif); font-size: 1rem; line-height: 1.6; color: var(--text-primary); } .ds-mark { color: var(--gold-pale); border-bottom: 1px solid var(--gold-line); border-radius: 2px; padding: 0 2px; background: linear-gradient(var(--gold-dim), var(--gold-dim)) no-repeat 0 0 / 100% 100%; animation: ds-mark-in 0.55s var(--ease-out) both; } .ds-mark:nth-of-type(2) { animation-delay: 0.05s; } @keyframes ds-mark-in { from { background-size: 0% 100%; color: var(--text-primary); border-bottom-color: transparent; } } @media (prefers-reduced-motion: reduce) { .ds-mark { animation-duration: 0.01ms; animation-delay: 0s; } }"
+    },
+    {
+      "name": "Echo Node",
+      "kind": "custom",
+      "refersTo": "echo-node",
+      "description": "A passage in the Echoes lane chart, tinted by its relationship; the origin is solid gold.",
+      "html": "<div class=\"ds-nodes\"><span class=\"ds-node ds-origin\">40:3</span><button class=\"ds-node ds-quote\" type=\"button\" aria-pressed=\"true\">3:3</button><button class=\"ds-node ds-allusion\" type=\"button\" aria-pressed=\"false\">3:1</button><button class=\"ds-node ds-parallel\" type=\"button\" aria-pressed=\"false\">1:3</button><button class=\"ds-node ds-fulfillment\" type=\"button\" aria-pressed=\"false\">1:76</button></div>",
+      "css": ".ds-nodes { display: inline-flex; gap: 0.75rem; padding: 0.75rem; background: var(--bg-surface); } .ds-node { display: inline-flex; align-items: center; justify-content: center; min-width: 3.25rem; min-height: 1.75rem; padding: 0 0.5rem; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 16%, var(--bg-surface)); font-family: var(--sans); font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-primary); box-shadow: inset 0 1px 0 var(--edge-light); transition: background-color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), transform 0.15s var(--ease-out); } button.ds-node { cursor: pointer; } button.ds-node:hover { background: color-mix(in srgb, var(--c) 28%, var(--bg-surface)); transform: translateY(-1px); } button.ds-node[aria-pressed='true'] { border-color: var(--c); background: color-mix(in srgb, var(--c) 34%, var(--bg-surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent), inset 0 1px 0 var(--edge-light); } button.ds-node:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; } .ds-quote { --c: var(--accent-gold); } .ds-allusion { --c: var(--status-study); } .ds-parallel { --c: var(--text-secondary); } .ds-fulfillment { --c: var(--status-done); } .ds-origin { --c: var(--accent-gold); background: var(--accent-gold); border-color: var(--accent-gold); color: var(--bg-canvas); font-weight: 600; }"
+    },
+    {
+      "name": "Progress Track",
+      "kind": "custom",
+      "refersTo": "stage",
+      "description": "A thin gold bar on a dark track, with its label row, from the reading plan.",
+      "html": "<div class=\"ds-track\"><div class=\"ds-track-head\"><span>Old Testament</span><b>214 of 929</b></div><div class=\"ds-track-bar\"><i style=\"width:23%\"></i></div></div>",
+      "css": ".ds-track { width: 18rem; } .ds-track-head { display: flex; justify-content: space-between; font-family: var(--sans); font-size: 0.8125rem; color: var(--text-body); } .ds-track-head b { font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; } .ds-track-bar { height: 6px; margin-top: 0.25rem; border-radius: 3px; background: var(--bg-hover); overflow: hidden; } .ds-track-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent-gold); transition: width 0.5s var(--ease-out); }"
+    },
+    {
+      "name": "Stage",
+      "kind": "card",
+      "refersTo": "stage",
+      "description": "The framed surface that holds a working product component on the landing page. Only the hero stage adds the warm halo.",
+      "html": "<div class=\"ds-stage\"><p>Isaiah 40<span>:1–5</span></p></div>",
+      "css": ".ds-stage { width: 20rem; padding: 1.125rem 1.25rem 1rem; border: 1px solid var(--border-strong); border-radius: 14px; background: linear-gradient(180deg, #191c22 0, var(--bg-surface) 10rem); overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,0.11), 0 0 0 1px rgba(0,0,0,0.7), 0 2px 4px rgba(0,0,0,0.5), 0 28px 56px -16px rgba(0,0,0,0.85); } .ds-stage p { margin: 0; font-family: var(--serif); font-size: 1.1875rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; color: var(--text-primary); } .ds-stage span { color: var(--text-secondary); font-weight: 400; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Linear × Cinematic Archival",
+    "overview": "This is the owner's own name for the direction, and the build keeps it. Picture a dark reading room: a near-black table, thin lit edges where one surface meets another, and a single warm lamp. The software behaves like a precise modern tool (the \"Linear\" half), and the Scripture on it is set like a well-made printed page (the \"Archival\" half). The two halves never blend: the tool speaks in a small, quiet sans-serif, and the text speaks in a serif at a comfortable reading size.\n\nEverything is built so the interface steps back and the passage steps forward. There is one accent, a warm gold, and it means \"this is the thing you chose or the thing to do next\": the verse you picked, the words that differ, your progress, the main button. Hebrew and Greek get their own typefaces and extra line height so vowel points and accents have room.\n\nThe landing page is made of the product itself. The same reader, reading plan and Echoes chart that run in the app sit on the page inside framed \"stages\", and they work where they stand.",
+    "keyCharacteristics": [
+      "Dark only: a near-black canvas with three slightly lighter surface steps.",
+      "Depth comes from hairline edges and a faint top highlight, not from filled boxes.",
+      "Two voices: Inter for the tool, Newsreader for Scripture and headings.",
+      "One gold accent; indigo and emerald appear only where they carry meaning.",
+      "Real components shown at work, sized by their own container rather than by the screen.",
+      "Calm motion: short colour changes, and one drawn-in highlight when a verse is compared."
+    ],
+    "rules": [
+      {
+        "name": "The One Lamp Rule",
+        "body": "Gold is the only accent. Inside the app, if something is gold it is chosen, in progress, part of the Scripture's own numbering, or the main action. The only other gold is the lamp's own light on the landing page: the soft glow around the hero stage and one word of the main headline, which is gold and upright.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Only Colour Rule",
+        "body": "Indigo and emerald appear only as labels for a kind of thing: an allusion, a fulfillment, a finished reading. They are never used to brighten a layout.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rule Grey Rule",
+        "body": "`metadata` draws lines, never words.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "If it is Scripture, a passage reference, or a sentence about Scripture, it is Newsreader. If it is something you operate, it is Inter. Nothing mixes the two inside one element.",
+        "section": "typography"
+      },
+      {
+        "name": "The Room For Marks Rule",
+        "body": "Hebrew and Greek are always set larger and looser than the English beside them, so vowel points, cantillation and breathing marks never collide.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Label Rule",
+        "body": "Labels are small and quiet in sentence case. No capitals-with-wide-spacing labels anywhere.",
+        "section": "typography"
+      },
+      {
+        "name": "The Edges And Light Rule",
+        "body": "On near-black, depth is drawn with thin edges and a top highlight. Never separate things by filling a box with a lighter grey and stacking another inside it.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Stage Is For Showing Rule",
+        "body": "The deep shadow belongs to a product frame on the landing page, and the warm halo to the hero frame alone. Inside the app, panes stay flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do set every piece of Scripture, every passage reference and every landing heading in Newsreader, and every control in Inter.",
+      "Do keep gold for the chosen thing, the progress made, and the main action.",
+      "Do separate surfaces with a 1px see-through white hairline and, where something is raised, a 1px top highlight.",
+      "Do give Hebrew and Greek their own typeface, a larger size and a looser line height than the English beside them, and set Hebrew right to left.",
+      "Do show real, working components on marketing surfaces, framed in a stage.",
+      "Do size components by their container so they work both full-screen and embedded.",
+      "Do keep text at 4.5:1 contrast or better, show the gold focus ring on every control, and grow controls to 2.75rem on touch screens.",
+      "Do keep motion to 0.15s colour and position changes with the shared ease-out curve, and switch it off, delays included, when the reader asks for reduced motion.",
+      "Do serve every font, image and script from the site itself."
+    ],
+    "donts": [
+      "Don't introduce a second accent colour, or use indigo or emerald for decoration.",
+      "Don't use Rule Grey (`metadata`) for anything a person has to read.",
+      "Don't use the stage shadow or warm glow inside the app; panes there are flat.",
+      "Don't add a light theme surface; the system is dark only.",
+      "Don't write labels in spaced capitals, and don't set interface controls in the serif.",
+      "Don't replace a working component with a picture of it.",
+      "Don't add streak counters, red warnings, badges or celebratory effects; a missed day is a calm notice with one button.",
+      "Don't load anything from another company's servers."
+    ]
+  }
+}

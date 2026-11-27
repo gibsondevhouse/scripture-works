@@ -1,0 +1,521 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import Mark from '#lib/components/Mark.svelte';
+	import { bible, placeHref, type BibleBook } from '#lib/bible.js';
+
+	type View = 'reader' | 'plan' | 'echoes';
+
+	let {
+		view,
+		book,
+		chapter,
+		onview,
+		ongoto,
+		oncollapse
+	}: {
+		view: View;
+		book: BibleBook;
+		chapter: number;
+		onview: (view: View) => void;
+		ongoto: () => void;
+		oncollapse?: () => void;
+	} = $props();
+
+	// The book whose chapter keys are unfolded, or null for none. The current book stays folded,
+	// shown as one row with the chapter being read; its keys open on a click (or from Go to).
+	let open = $state<BibleBook | null>(null);
+	let list = $state<HTMLElement>();
+	// svelte-ignore state_referenced_locally (synced to book.testament in the effect below)
+	let testament = $state<'OT' | 'NT'>(book.testament);
+	const shown = $derived(open);
+	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+	// Opening a chapter elsewhere (the palette, a link, the arrow keys) brings its book into view here.
+	$effect(() => {
+		testament = book.testament;
+		open = null;
+		tick().then(() => {
+			const here = list?.querySelector<HTMLElement>('[data-here]');
+			if (here && list) list.scrollTop = Math.max(0, here.offsetTop - 44);
+		});
+	});
+
+	const divisions = $derived.by(() => {
+		const groups: { name: string; books: BibleBook[] }[] = [];
+		for (const b of bible) {
+			if (b.testament !== testament) continue;
+			const last = groups.at(-1);
+			if (last && last.name === b.division) last.books.push(b);
+			else groups.push({ name: b.division, books: [b] });
+		}
+		return groups;
+	});
+
+	function switchTestament(next: 'OT' | 'NT') {
+		testament = next;
+		if (list) list.scrollTop = 0;
+	}
+</script>
+
+<nav class="rail" aria-label="Workspace">
+	<div class="head-row">
+		<a class="brand" href="/" data-sveltekit-reload>
+			<Mark size={20} />
+			<span>scripture<b>.works</b></span>
+		</a>
+		{#if oncollapse}
+			<button type="button" class="collapse" onclick={oncollapse} aria-label="Collapse sidebar" title="Collapse sidebar ([)">
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<rect x="2" y="2.5" width="12" height="11" rx="1.75" stroke="currentColor" stroke-width="1.25" />
+					<path d="M6 2.5v11" stroke="currentColor" stroke-width="1.25" />
+				</svg>
+			</button>
+		{/if}
+	</div>
+
+	<button type="button" class="goto" onclick={ongoto}>
+		<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path d="m10.25 10.25 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+		<span>Go to</span>
+		<kbd aria-hidden="true">{mac ? '⌘' : 'Ctrl'} K</kbd>
+	</button>
+
+	<ul class="views">
+		<li>
+			<button type="button" aria-current={view === 'reader' ? 'page' : undefined} onclick={() => onview('reader')}>
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5 8 5l5.5-1.5v8.5L8 13.5 2.5 12Z M8 5v8.5" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" /></svg>
+				Reader
+			</button>
+		</li>
+		<li>
+			<button type="button" aria-current={view === 'plan' ? 'page' : undefined} onclick={() => onview('plan')}>
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.25" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" /></svg>
+				Reading plan
+				<small>Sample</small>
+			</button>
+		</li>
+		<li>
+			<button type="button" aria-current={view === 'echoes' ? 'page' : undefined} onclick={() => onview('echoes')}>
+				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="3.5" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" /><circle cx="12.5" cy="4" r="1.5" stroke="currentColor" stroke-width="1.25" /><circle cx="12.5" cy="12" r="1.5" stroke="currentColor" stroke-width="1.25" /><path d="M5 8c3 0 3-4 6-4M5 8c3 0 3 4 6 4" stroke="currentColor" stroke-width="1.25" /></svg>
+				Echoes timeline
+			</button>
+		</li>
+	</ul>
+
+	<div class="canon">
+		<div class="testaments" role="group" aria-label="Testament">
+			<button type="button" aria-pressed={testament === 'OT'} onclick={() => switchTestament('OT')}>Old</button>
+			<button type="button" aria-pressed={testament === 'NT'} onclick={() => switchTestament('NT')}>New</button>
+		</div>
+
+		<div class="books" bind:this={list}>
+			{#each divisions as group (group.name)}
+				<p class="label">{group.name}</p>
+				<ul>
+					{#each group.books as b (b.slug)}
+						{@const expanded = shown === b}
+						{@const isHere = b === book}
+						<li>
+							{#if b.chapters === 1}
+								<a
+									class="book single"
+									class:here={isHere}
+									data-here={isHere ? '' : undefined}
+									href={placeHref({ book: b, chapter: 1 })}
+									aria-current={isHere && view === 'reader' ? 'page' : undefined}
+									onclick={() => onview('reader')}
+								>
+									<span class="book-title">
+										<i class="dot" aria-hidden="true"></i>
+										<span>{b.name}</span>
+									</span>
+									<small aria-hidden="true">1 ch</small>
+								</a>
+							{:else}
+								<button
+									type="button"
+									class="book"
+									class:here={isHere}
+									data-here={isHere ? '' : undefined}
+									aria-expanded={expanded}
+									aria-controls="chapters-{b.slug}"
+									onclick={() => (open = expanded ? null : b)}
+								>
+									<span class="book-title">
+										<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg>
+										<span>{b.name}</span>
+									</span>
+									<small aria-hidden="true">{isHere ? `${chapter} of ${b.chapters}` : b.chapters}</small>
+								</button>
+								{#if expanded}
+									<div class="keys" id="chapters-{b.slug}" role="group" aria-label="Chapters of {b.name}">
+										{#each Array.from({ length: b.chapters }, (_, i) => i + 1) as n (n)}
+											<a
+												class="key"
+												href={placeHref({ book: b, chapter: n })}
+												aria-current={isHere && n === chapter && view === 'reader' ? 'page' : undefined}
+												aria-label="{b.name} {n}"
+												onclick={() => onview('reader')}>{n}</a
+											>
+										{/each}
+									</div>
+								{/if}
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/each}
+		</div>
+	</div>
+
+	<p class="foot">No account needed to read. Your place and columns are kept in this browser only.</p>
+</nav>
+
+<style>
+	.rail {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		padding: 0.625rem 0.625rem 0.75rem;
+		background: var(--bg-surface);
+		border-right: 1px solid var(--border-subtle);
+	}
+	.head-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.25rem;
+		min-height: 2.25rem;
+		margin-bottom: 0.5rem;
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2rem;
+		padding: 0 0.5rem;
+		border-radius: 6px;
+		font-size: 0.875rem;
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		color: var(--text-primary);
+		text-decoration: none;
+		transition: background-color 0.15s var(--ease-out);
+	}
+	.brand:hover {
+		background: var(--bg-hover);
+	}
+	.brand b {
+		font-weight: inherit;
+		color: var(--accent-gold);
+	}
+	.collapse {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 6px;
+		color: var(--text-secondary);
+		transition:
+			color 0.15s var(--ease-out),
+			background-color 0.15s var(--ease-out);
+	}
+	.collapse:hover {
+		color: var(--text-primary);
+		background: var(--bg-hover);
+	}
+	.collapse:active {
+		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+	}
+	.goto {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2rem;
+		margin-bottom: 0.75rem;
+		padding: 0 0.375rem 0 0.5rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 7px;
+		background: var(--bg-input);
+		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+		font-size: 0.8125rem;
+		color: var(--text-secondary);
+		transition:
+			border-color 0.15s var(--ease-out),
+			color 0.15s var(--ease-out);
+	}
+	.goto:hover {
+		border-color: var(--border-active);
+		color: var(--text-primary);
+	}
+	.goto:active {
+		box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55);
+	}
+	.goto span {
+		flex: 1;
+		text-align: start;
+	}
+	kbd {
+		padding: 0.0625rem 0.3125rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 4px;
+		background: var(--bg-raised);
+		box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+		font: inherit;
+		font-size: 0.6875rem;
+		color: var(--text-secondary);
+	}
+	ul {
+		display: grid;
+		gap: 1px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.views button,
+	.book {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+		min-height: 2rem;
+		padding: 0 0.5rem;
+		border-radius: 6px;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		letter-spacing: -0.005em;
+		color: var(--text-secondary);
+		text-align: start;
+		transition:
+			color 0.15s var(--ease-out),
+			background-color 0.15s var(--ease-out);
+	}
+	.views button:hover,
+	.book:hover {
+		color: var(--text-primary);
+		background: var(--bg-hover);
+	}
+	.views button:active,
+	.book:active {
+		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+	}
+	.views button[aria-current] {
+		color: var(--text-primary);
+		background: var(--bg-hover);
+		box-shadow: inset 0 1px 0 var(--edge-light);
+	}
+	svg {
+		flex: none;
+		width: 1rem;
+		height: 1rem;
+	}
+	.views button[aria-current] svg {
+		color: var(--accent-gold);
+	}
+	.views small {
+		margin-left: auto;
+		font-size: 0.6875rem;
+		font-weight: 400;
+		color: var(--text-secondary);
+	}
+
+	.canon {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--border-subtle);
+	}
+	.testaments {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		padding: 2px;
+		margin-bottom: 0.25rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 7px;
+		background: var(--bg-input);
+		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+	}
+	.testaments button {
+		height: 1.5rem;
+		border-radius: 5px;
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--text-secondary);
+		white-space: nowrap;
+		transition:
+			color 0.15s var(--ease-out),
+			background-color 0.15s var(--ease-out);
+	}
+	.testaments button:hover {
+		color: var(--text-primary);
+	}
+	.testaments button[aria-pressed='true'] {
+		background: var(--bg-hover);
+		color: var(--text-primary);
+		box-shadow:
+			0 1px 2px rgba(0, 0, 0, 0.5),
+			inset 0 1px 0 var(--edge-light);
+	}
+	.books {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		margin: 0 -0.625rem;
+		padding: 0 0.625rem 1.5rem;
+		overflow: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+	}
+	.label {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		margin: 0 -0.625rem;
+		padding: 0.875rem 1.125rem 0.25rem;
+		background: linear-gradient(var(--bg-surface) 78%, transparent);
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--text-secondary);
+	}
+	.books > .label:first-child {
+		padding-top: 0.5rem;
+	}
+	/* The canon reads as an index: each book with its number of chapters. */
+	.book {
+		justify-content: space-between;
+		min-height: 1.75rem;
+		font-weight: 400;
+		color: var(--text-body);
+		text-decoration: none;
+	}
+	.book-title {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.chev {
+		width: 0.75rem;
+		height: 0.75rem;
+		margin-left: -0.125rem;
+		color: var(--text-secondary);
+		transition:
+			transform 0.15s var(--ease-out),
+			color 0.15s var(--ease-out);
+	}
+	.book[aria-expanded='true'] .chev {
+		transform: rotate(90deg);
+		color: var(--accent-gold);
+	}
+	.dot {
+		flex: none;
+		width: 4px;
+		height: 4px;
+		margin: 0 0.1875rem 0 0.0625rem;
+		border-radius: 50%;
+		background: var(--text-secondary);
+		opacity: 0.55;
+	}
+	.book.here .dot {
+		background: var(--accent-gold);
+		opacity: 1;
+	}
+	.book small {
+		flex: none;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--text-secondary);
+		opacity: 0;
+		transition: opacity 0.15s var(--ease-out);
+	}
+	.book:hover small,
+	.book:focus-visible small,
+	.book[aria-expanded='true'] small {
+		opacity: 1;
+	}
+	.book.here {
+		color: var(--text-primary);
+		font-weight: 500;
+		background: var(--gold-dim);
+		box-shadow: inset 0 1px 0 var(--edge-light);
+	}
+	.book.here small {
+		color: var(--accent-gold);
+		opacity: 1;
+	}
+	.keys {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 4px;
+		padding: 0.375rem 0.25rem 0.75rem 0.5rem;
+	}
+	/* Chapter keys: raised, and pressed down when touched. */
+	.key {
+		display: grid;
+		place-items: center;
+		height: 1.75rem;
+		border: 1px solid var(--border-subtle);
+		border-radius: 5px;
+		background: var(--bg-raised);
+		box-shadow:
+			0 1px 2px rgba(0, 0, 0, 0.5),
+			inset 0 1px 0 var(--edge-light);
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--text-body);
+		text-decoration: none;
+		transition:
+			background-color 0.15s var(--ease-out),
+			color 0.15s var(--ease-out),
+			transform 0.12s var(--ease-out),
+			box-shadow 0.12s var(--ease-out);
+	}
+	.key:hover {
+		background: var(--bg-hover);
+		color: var(--text-primary);
+		border-color: var(--border-strong);
+	}
+	.key:active {
+		transform: translateY(1px);
+		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+	}
+	.key[aria-current] {
+		background: var(--accent-gold);
+		border-color: var(--gold-edge);
+		color: var(--bg-canvas);
+		font-weight: 600;
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.35),
+			0 1px 2px rgba(0, 0, 0, 0.6);
+	}
+	.foot {
+		margin: 0;
+		padding: 0.75rem 0.5rem 0;
+		border-top: 1px solid var(--border-subtle);
+		font-size: 0.75rem;
+		line-height: 1.5;
+		text-wrap: pretty;
+		color: var(--text-secondary);
+	}
+	@media (pointer: coarse) {
+		.views button,
+		.book,
+		.goto,
+		.brand {
+			min-height: 2.75rem;
+		}
+		.key {
+			height: 2.75rem;
+		}
+		.keys {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+</style>
