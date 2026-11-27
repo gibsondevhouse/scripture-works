@@ -6,56 +6,14 @@
 	import Atlas from '#lib/components/home/Atlas.svelte';
 	import ReadingTime from '#lib/components/home/ReadingTime.svelte';
 	import Wordings from '#lib/components/home/Wordings.svelte';
-	import { bible, placeHref } from '#lib/bible.js';
-	import { TOTAL_CHAPTERS, chapterAt } from '#lib/data/canon.js';
-	import { formatMinutes, minutesFor, refLabel } from '#lib/atlas.js';
+	import Facts from '#lib/components/home/Facts.svelte';
+	import { minutesFor } from '#lib/atlas.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const atlas = $derived(data.atlas);
 	const year = 2026;
-	const fmt = (n: number) => n.toLocaleString('en-US');
-	const ref = refLabel;
 
-	const facts = $derived.by(() => {
-		if (!atlas) return null;
-		const f = atlas.facts;
-		const byWords = bible.map((book, i) => ({ book, words: atlas.books[i].words }));
-		const longest = byWords.reduce((a, b) => (b.words > a.words ? b : a));
-		const shortest = byWords.reduce((a, b) => (b.words < a.words ? b : a));
-		const middleIndex = Math.floor(TOTAL_CHAPTERS / 2);
-		const middle = chapterAt(middleIndex);
-		const middleBook = bible.find((b) => b.name === middle.book.name)!;
-		const share = (testament: 'OT' | 'NT') => {
-			let poetry = 0;
-			let verses = 0;
-			bible.forEach((b, i) => {
-				if (b.testament !== testament) return;
-				poetry += atlas.books[i].poetry;
-				verses += atlas.books[i].verses;
-			});
-			return Math.round((100 * poetry) / verses);
-		};
-		return {
-			longestChapter: { place: { book: bible[f.longestChapter.book], chapter: f.longestChapter.chapter }, verses: f.longestChapter.verses },
-			shortestChapter: { place: { book: bible[f.shortestChapter.book], chapter: f.shortestChapter.chapter }, verses: f.shortestChapter.verses },
-			middle: {
-				place: { book: middleBook, chapter: middle.chapter },
-				before: middleIndex,
-				after: TOTAL_CHAPTERS - 1 - middleIndex,
-				alsoShortest: middleBook.index === f.shortestChapter.book && middle.chapter === f.shortestChapter.chapter
-			},
-			longest,
-			shortest,
-			verse: { place: { book: bible[f.mostLinkedVerse.book], chapter: f.mostLinkedVerse.chapter, verse: f.mostLinkedVerse.verse }, links: f.mostLinkedVerse.links, text: f.mostLinkedVerse.text },
-			heard: { book: bible[f.mostHeardInNew.book], links: f.mostHeardInNew.links },
-			pair: (() => {
-				const [a, b, links] = atlas.pairs.at(-1)!;
-				return { a: bible[a], b: bible[b], links };
-			})(),
-			poetry: { ot: share('OT'), nt: share('NT') }
-		};
-	});
 	const sitting = $derived(atlas ? atlas.books.filter((b) => minutesFor(b.words) < 15).length : 0);
 </script>
 
@@ -115,7 +73,7 @@
 		</div>
 	</section>
 
-	{#if atlas && facts}
+	{#if atlas}
 		<section id="time" aria-labelledby="time-title">
 			<div class="wide">
 				<div class="head">
@@ -142,66 +100,9 @@
 			<div class="wide">
 				<div class="head">
 					<h2 id="facts-title">Counted,<br />not repeated.</h2>
-					<p>A few things the counting turns up. Each comes from the text on this site, not from a list of Bible trivia.</p>
+					<p>A few things the counting turns up, each from the text on this site. Choose a book, here or above, and the counting turns to it.</p>
 				</div>
-				<ul class="facts">
-					<li>
-						<p class="what">The longest chapter</p>
-						<a class="ref" href={placeHref(facts.longestChapter.place)} data-sveltekit-reload>{ref(facts.longestChapter.place)}</a>
-						<p class="say">{facts.longestChapter.verses} verses.</p>
-					</li>
-					<li>
-						<p class="what">The middle chapter</p>
-						<a class="ref" href={placeHref(facts.middle.place)} data-sveltekit-reload>{ref(facts.middle.place)}</a>
-						<p class="say">
-							{fmt(facts.middle.before)} chapters come before it and {fmt(facts.middle.after)} after.{#if facts.middle.alsoShortest}{' '}With
-								{facts.shortestChapter.verses} verses, it is also the shortest.{/if}
-						</p>
-					</li>
-					{#if !facts.middle.alsoShortest}
-						<li>
-							<p class="what">The shortest chapter</p>
-							<a class="ref" href={placeHref(facts.shortestChapter.place)} data-sveltekit-reload>{ref(facts.shortestChapter.place)}</a>
-							<p class="say">{facts.shortestChapter.verses} verses.</p>
-						</li>
-					{/if}
-					<li>
-						<p class="what">The longest and shortest books</p>
-						<p class="pair">
-							<a class="ref" href={placeHref({ book: facts.longest.book, chapter: 1 })} data-sveltekit-reload>{facts.longest.book.name}</a>
-							<span class="and">and</span>
-							<a class="ref" href={placeHref({ book: facts.shortest.book, chapter: 1 })} data-sveltekit-reload>{facts.shortest.book.name}</a>
-						</p>
-						<p class="say">
-							{fmt(facts.longest.words)} words, about {formatMinutes(minutesFor(facts.longest.words))} of reading. {facts.shortest.book.name} has {fmt(facts.shortest.words)}, about {formatMinutes(minutesFor(facts.shortest.words))}.
-						</p>
-					</li>
-					<li>
-						<p class="what">Most heard in the New Testament</p>
-						<a class="ref" href={placeHref({ book: facts.heard.book, chapter: 1 })} data-sveltekit-reload>{facts.heard.book.name}</a>
-						<p class="say">{fmt(facts.heard.links)} links into the New Testament, more than any other Old Testament book.</p>
-					</li>
-					<li>
-						<p class="what">The two most linked books</p>
-						<p class="pair">
-							<a class="ref" href={placeHref({ book: facts.pair.a, chapter: 1 })} data-sveltekit-reload>{facts.pair.a.name}</a>
-							<span class="and">and</span>
-							<a class="ref" href={placeHref({ book: facts.pair.b, chapter: 1 })} data-sveltekit-reload>{facts.pair.b.name}</a>
-						</p>
-						<p class="say">{fmt(facts.pair.links)} cross-references join them, more than any other two books.</p>
-					</li>
-					<li>
-						<p class="what">Set as poetry</p>
-						<p class="big">{facts.poetry.ot}<span>%</span></p>
-						<p class="say">of the Old Testament’s verses are set as lines of poetry, against {facts.poetry.nt}% of the New’s.</p>
-					</li>
-					<li class="wide-fact">
-						<p class="what">The most linked verse</p>
-						<a class="ref" href={placeHref(facts.verse.place)} data-sveltekit-reload>{ref(facts.verse.place)}</a>
-						<blockquote>{facts.verse.text}</blockquote>
-						<p class="say">Linked to {fmt(facts.verse.links)} other verses, more than any other.</p>
-					</li>
-				</ul>
+				<Facts {atlas} bookVerse={data.bookVerse} />
 			</div>
 		</section>
 	{/if}
@@ -397,93 +298,6 @@
 		text-wrap: pretty;
 	}
 
-	/* ---------- facts ---------- */
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0 2.5rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.facts li {
-		padding: 1.25rem 0 1.75rem;
-		border-top: 1px solid var(--border-strong);
-	}
-	.facts .wide-fact {
-		grid-column: 1 / -1;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-		gap: 0.25rem 2.5rem;
-		align-items: start;
-	}
-	.wide-fact blockquote,
-	.wide-fact .say {
-		grid-column: 2;
-	}
-	.wide-fact blockquote {
-		grid-row: 1 / span 2;
-	}
-	.what {
-		margin: 0 0 0.375rem;
-		font-size: 0.75rem;
-		color: var(--text-secondary);
-	}
-	.ref {
-		font-family: var(--serif);
-		font-size: 1.75rem;
-		line-height: 1.15;
-		letter-spacing: -0.015em;
-		color: var(--text-primary);
-		text-decoration: none;
-		transition: color 0.15s var(--ease-out);
-	}
-	.ref:hover {
-		color: var(--gold-pale);
-	}
-	.pair {
-		margin: 0;
-	}
-	.and {
-		margin: 0 0.25rem;
-		font-family: var(--serif);
-		font-size: 1.125rem;
-		font-style: italic;
-		color: var(--text-secondary);
-	}
-	.big {
-		margin: 0;
-		font-family: var(--serif);
-		font-size: 1.75rem;
-		line-height: 1.15;
-		color: var(--text-primary);
-		font-variant-numeric: lining-nums;
-	}
-	.big span {
-		color: var(--accent-gold);
-	}
-	.say {
-		margin: 0.5rem 0 0;
-		max-width: 22rem;
-		font-family: var(--serif);
-		font-size: 1rem;
-		line-height: 1.55;
-		color: var(--text-body);
-		text-wrap: pretty;
-	}
-	blockquote {
-		margin: 0;
-		font-family: var(--serif);
-		font-size: clamp(1.1875rem, 2.2vw, 1.4375rem);
-		font-style: italic;
-		line-height: 1.45;
-		color: var(--gold-pale);
-		text-wrap: pretty;
-	}
-	.wide-fact .say {
-		max-width: none;
-	}
-
 	/* ---------- closing ---------- */
 	.closing {
 		text-align: center;
@@ -522,11 +336,6 @@
 		color: var(--metadata);
 	}
 
-	@media (max-width: 64rem) {
-		.facts {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
 	@media (max-width: 52rem) {
 		nav {
 			display: none;
@@ -550,25 +359,11 @@
 		.head {
 			margin-bottom: 2rem;
 		}
-		.facts .wide-fact {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.wide-fact blockquote,
-		.wide-fact .say {
-			grid-column: 1;
-			grid-row: auto;
-		}
-		.wide-fact blockquote {
-			margin-top: 0.75rem;
-		}
 	}
 	@media (max-width: 36rem) {
 		.wrap,
 		.wide {
 			padding-inline: 1rem;
-		}
-		.facts {
-			grid-template-columns: minmax(0, 1fr);
 		}
 		.lede {
 			font-size: 1.1875rem;
@@ -585,8 +380,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		nav a,
-		.signin,
-		.ref {
+		.signin {
 			transition: none;
 		}
 	}

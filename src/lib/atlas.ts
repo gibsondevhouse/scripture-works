@@ -45,6 +45,8 @@ export interface Atlas {
 	books: BookFigures[];
 	/** Words in each chapter of each book, in canon order: `chapterWords[book][chapter - 1]`. */
 	chapterWords: number[][];
+	/** Verses in each chapter of each book, in canon order: `chapterVerses[book][chapter - 1]`. */
+	chapterVerses: number[][];
 	/** Every pair of books joined at least once, fewest links first. */
 	pairs: Pair[];
 	/** Where the two books of each pair meet most, aligned with `pairs`. */

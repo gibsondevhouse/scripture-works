@@ -118,6 +118,7 @@ async function count(): Promise<Atlas> {
 	// ---- length, and how much is set as poetry ----
 	const books: BookFigures[] = bible.map(() => ({ verses: 0, words: 0, poetry: 0, links: 0 }));
 	const chapterWords: number[][] = bible.map((b) => Array.from({ length: b.chapters }, () => 0));
+	const chapterVerses: number[][] = bible.map((b) => Array.from({ length: b.chapters }, () => 0));
 	const chapters = new Map<string, { book: number; chapter: number; verses: number }>();
 	let block: BlockKind | null = null;
 	let lastBook = -1;
@@ -134,7 +135,10 @@ async function count(): Promise<Atlas> {
 		const words = countWords(row.text);
 		figures.verses++;
 		figures.words += words;
-		if (row.chapter >= 1 && row.chapter <= chapterWords[book.index].length) chapterWords[book.index][row.chapter - 1] += words;
+		if (row.chapter >= 1 && row.chapter <= chapterWords[book.index].length) {
+			chapterWords[book.index][row.chapter - 1] += words;
+			chapterVerses[book.index][row.chapter - 1]++;
+		}
 		block = blockAfter(block, row.block, row.breaks);
 		if (isPoetry(block)) figures.poetry++;
 
@@ -228,6 +232,7 @@ async function count(): Promise<Atlas> {
 	return {
 		books,
 		chapterWords,
+		chapterVerses,
 		pairs,
 		meets,
 		kinds,

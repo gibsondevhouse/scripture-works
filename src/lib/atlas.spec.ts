@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { arcEnds, arcPath, blockAfter, chapterAtWord, chapterSpans, countWords, daysToRead, formatDays, formatMinutes, isPoetry, paceGroupOf } from './atlas';
+import { bible } from './bible';
+import { arcEnds, arcPath, blockAfter, chapterAtWord, chapterSpans, countWords, daysToRead, formatDays, formatMinutes, isPoetry, paceGroupOf, refLabel } from './atlas';
 
 describe('home page figures', () => {
 	it('counts words, not dashes or brackets', () => {
@@ -45,6 +46,14 @@ describe('home page figures', () => {
 		expect(chapterAtWord(spans, 100).chapter).toBe(2);
 		expect(chapterAtWord(spans, 150).book).toBe(1);
 		expect(chapterAtWord(spans, 10_000).book).toBe(1);
+	});
+
+	it('says references the way readers write them', () => {
+		const book = (slug: string) => bible.find((b) => b.slug === slug)!;
+		expect(refLabel({ book: book('isaiah'), chapter: 9, verse: 6 })).toBe('Isaiah 9:6');
+		expect(refLabel({ book: book('psalms'), chapter: 23, verse: 1 })).toBe('Psalm 23:1');
+		expect(refLabel({ book: book('jude'), chapter: 1, verse: 14 })).toBe('Jude 14');
+		expect(refLabel({ book: book('jude'), chapter: 1 })).toBe('Jude');
 	});
 
 	it('hangs each arc below the baseline, as deep as it is wide', () => {

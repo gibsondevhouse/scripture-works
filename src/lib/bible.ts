@@ -50,8 +50,10 @@ export function placeHref(place: Place): string {
 	return place.verse ? `${base}?v=${place.verse}` : base;
 }
 
+/** "Isaiah 9:6", "Isaiah 9", "Jude" or "Jude 14": a book of one chapter names its verses directly. */
 export function placeLabel(place: Place): string {
-	const name = place.book.chapters === 1 ? place.book.name : `${place.book.name} ${place.chapter}`;
+	if (place.book.chapters === 1) return place.verse ? `${place.book.name} ${place.verse}` : place.book.name;
+	const name = `${place.book.name} ${place.chapter}`;
 	return place.verse ? `${name}:${place.verse}` : name;
 }
 

@@ -5,37 +5,25 @@
 	//
 	// Beside a few well-known verses, the chosen book (shared with the sections above) offers its
 	// own most linked verse. The verse shown is kept in the address.
-	import { SvelteMap } from 'svelte/reactivity';
 	import CompareStack from '#lib/components/reader/CompareStack.svelte';
 	import { bible, placeHref, readerEnglish } from '#lib/bible.js';
 	import type { Passage } from '#lib/data/passages.js';
 	import { refLabel, type Atlas, type WordedVerse } from '#lib/atlas.js';
 	import { homeView, setView } from '#lib/home-view.svelte.js';
+	import { bookVerse as verseFor, fetchBookVerse, type BookVerse } from '#lib/book-verses.svelte.js';
+	import { ease } from '#lib/ease.js';
 
-	let { atlas, bookVerse = null }: { atlas: Atlas; bookVerse?: (WordedVerse & { links: number }) | null } = $props();
+	let { atlas, bookVerse = null }: { atlas: Atlas; bookVerse?: BookVerse | null } = $props();
 
 	const chosen = $derived(homeView.chosen);
 	const keyOf = (v: { book: number; chapter: number; verse: number }) => `${bible[v.book].slug}-${v.chapter}-${v.verse}`;
 	const labelOf = (v: { book: number; chapter: number; verse: number }) => refLabel({ book: bible[v.book], chapter: v.chapter, verse: v.verse });
 
 	// A book's most linked verse arrives with the page when the address names the book, and is
-	// fetched once when a book is chosen later. Its chip appears when its words have arrived.
-	const loaded = new SvelteMap<number, WordedVerse & { links: number }>();
-	$effect.pre(() => {
-		if (bookVerse && !loaded.has(bookVerse.book)) loaded.set(bookVerse.book, bookVerse);
-	});
-	$effect(() => {
-		const b = chosen;
-		if (b === null || loaded.has(b)) return;
-		const controller = new AbortController();
-		fetch(`/api/book-verse?book=${bible[b].slug}`, { signal: controller.signal })
-			.then((r) => (r.ok ? r.json() : null))
-			.then((v) => v && loaded.set(b, v))
-			.catch(() => {});
-		return () => controller.abort();
-	});
-	const ownVerse = $derived(chosen === null ? null : (loaded.get(chosen) ?? bookVerse ?? null));
-	const own = $derived(ownVerse && ownVerse.book === chosen ? ownVerse : null);
+	// fetched once when a book is chosen later (src/lib/book-verses.svelte.ts). Its chip appears
+	// when its words have arrived.
+	$effect(() => fetchBookVerse(chosen));
+	const own = $derived(verseFor(chosen, bookVerse));
 
 	const choices = $derived<{ v: WordedVerse; own: boolean }[]>([
 		...atlas.featured.map((v) => ({ v, own: false })),
@@ -56,20 +44,6 @@
 		text: Object.fromEntries(Object.entries(verse.text).map(([id, t]) => [id, [t]]))
 	});
 
-	// The panel eases to each verse's height instead of jumping. It follows its content with the
-	// object model (allowed under the strict style policy), never an inline style in the markup.
-	function ease(node: HTMLElement) {
-		const inner = node.firstElementChild as HTMLElement;
-		let ready = false;
-		const follow = () => {
-			node.style.height = `${inner.offsetHeight}px`;
-			if (!ready) requestAnimationFrame(() => node.classList.add('easing'));
-			ready = true;
-		};
-		const observer = new ResizeObserver(follow);
-		observer.observe(inner);
-		return { destroy: () => observer.disconnect() };
-	}
 </script>
 
 <div class="wordings">
