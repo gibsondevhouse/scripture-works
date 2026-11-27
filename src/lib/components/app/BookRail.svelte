@@ -23,17 +23,16 @@
 
 	// The book whose chapter keys are unfolded, or null for none. The current book stays folded,
 	// shown as one row with the chapter being read; its keys open on a click (or from Go to).
-	let open = $state<BibleBook | null>(null);
+	let open = $derived.by<BibleBook | null>(() => (void book, null));
 	let list = $state<HTMLElement>();
-	// svelte-ignore state_referenced_locally (synced to book.testament in the effect below)
-	let testament = $state<'OT' | 'NT'>(book.testament);
+	// The testament whose books are listed: the current book's, until the visitor switches.
+	let testament = $derived<'OT' | 'NT'>(book.testament);
 	const shown = $derived(open);
 	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 	// Opening a chapter elsewhere (the palette, a link, the arrow keys) brings its book into view here.
 	$effect(() => {
-		testament = book.testament;
-		open = null;
+		void book;
 		tick().then(() => {
 			const here = list?.querySelector<HTMLElement>('[data-here]');
 			if (here && list) list.scrollTop = Math.max(0, here.offsetTop - 44);

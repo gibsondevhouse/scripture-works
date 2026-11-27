@@ -21,7 +21,8 @@
 	let text = $state('');
 	// Raw, so a chosen book is still the same object as the one being read.
 	let picked = $state.raw<BibleBook | undefined>();
-	let active = $state(0);
+	// The highlighted option; back to the first whenever the list of options changes.
+	let active = $derived.by(() => (void options.length, 0));
 	let search = $state<{ q: string; status: 'idle' | 'loading' | 'ready' | 'error'; hits: SearchHit[] }>({
 		q: '',
 		status: 'idle',
@@ -86,11 +87,6 @@
 			}
 		}
 		return out;
-	});
-
-	$effect(() => {
-		void options.length;
-		active = 0;
 	});
 
 	// Word search waits for a pause in typing, and drops answers to earlier words.

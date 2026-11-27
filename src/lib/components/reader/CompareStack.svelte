@@ -106,12 +106,8 @@
 		return codes.length > 1 ? `${codes.slice(0, -1).join(', ')} and ${codes.at(-1)}` : (codes[0] ?? '');
 	});
 	// Texts with the same words fold into one line, so the ones that differ are what is read.
-	let showAlike = $state(false);
-	$effect(() => {
-		void passage.id;
-		void verse;
-		showAlike = false;
-	});
+	// Folded again for every new verse; a click unfolds them until then.
+	let showAlike = $derived.by(() => (void passage.id, void verse, false));
 	const original = $derived(originalFor(passage.testament));
 	const originalText = $derived(passage.text[original]?.[index] ?? '');
 

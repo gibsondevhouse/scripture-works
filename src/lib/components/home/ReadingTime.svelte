@@ -158,11 +158,10 @@
 	// ---- pointing: a day in the calendar, or a book in the lists below ----
 	let hoverDay = $state<number | null>(null);
 	let hoverBook = $state<number | null>(null);
-	let focusDay = $state(0);
+	let focusPick = $state(0);
+	// The calendar day that takes Tab focus, kept inside the calendar when a faster pace shortens it.
+	const focusDay = $derived(Math.min(focusPick, days - 1));
 	const litBook = $derived(hoverDay !== null ? dayAt(hoverDay).from.book : hoverBook);
-	$effect(() => {
-		if (focusDay > days - 1) focusDay = days - 1;
-	});
 	let dayLinks: HTMLAnchorElement[] = $state([]);
 	function moveDay(event: KeyboardEvent, d: number) {
 		const step: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ROW, ArrowUp: -ROW };
@@ -172,8 +171,8 @@
 		else if (event.key === 'End') to = days - 1;
 		else return;
 		event.preventDefault();
-		focusDay = Math.max(0, Math.min(days - 1, to));
-		dayLinks[focusDay]?.focus();
+		focusPick = Math.max(0, Math.min(days - 1, to));
+		dayLinks[focusPick]?.focus();
 	}
 
 	/** What the line above the calendar says: the day pointed at, else the chosen book, else how to read it. */
@@ -317,7 +316,7 @@
 							aria-label={dayLabel(d)}
 							onpointerenter={(e) => e.pointerType === 'mouse' && (hoverDay = d)}
 							onfocus={() => {
-								focusDay = d;
+								focusPick = d;
 								hoverDay = d;
 							}}
 							onblur={() => (hoverDay = null)}

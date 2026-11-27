@@ -7,6 +7,8 @@
 	import { bible, placeHref } from '#lib/bible.js';
 	import { homeView, setView, type Show } from '#lib/home-view.svelte.js';
 	import { TOTAL_CHAPTERS } from '#lib/data/canon.js';
+	import { placeShelfTags, TAG_HEIGHT } from '#lib/atlas-tags.js';
+	import AtlasDetail, { type AtlasRow, type AtlasView } from './AtlasDetail.svelte';
 	import {
 		arcBetween,
 		arcEnds,
@@ -104,84 +106,8 @@
 	// room left is not drawn. The layer is drawn one unit to a pixel, like the arcs, so the text is never stretched.
 	let sw = $state(0);
 	let sh = $state(0);
-	type Tag = {
-		book: number;
-		name: string;
-		x: number;
-		y: number;
-		w: number;
-		cx: number;
-		foot: number;
-		lx: number;
-	};
-	const TAG_H = 18;
-	const GAP = 3;
-	const HEADROOM = 12;
-	let ink: CanvasRenderingContext2D | null = null;
-	function textWidth(text: string): number {
-		ink ??= document.createElement('canvas').getContext('2d');
-		if (!ink) return text.length * 6.5;
-		ink.font = `500 11px ${getComputedStyle(document.body).fontFamily}`;
-		return ink.measureText(text).width;
-	}
-	const tags = $derived.by((): Tag[] => {
-		if (shown === null || !sw || !sh) return [];
-		const col = sw / N;
-		const topOf = (i: number) => sh * (1 - Math.max(heights[i].h, 0.6) / 100);
-		const clash = (
-			a: { x: number; y: number; w: number; h: number },
-			b: { x: number; y: number; w: number; h: number }
-		) => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
-		// The shown book's own bar is kept clear, so its lit top is never covered.
-		const taken = [{ x: shown * col, y: topOf(shown) - GAP, w: col, h: sh }];
-		const out: Tag[] = [];
-		/** The lowest clear place for a tag `w` wide starting at `x`, or null if it would reach the key. */
-		const place = (x: number, w: number, foot: number) => {
-			// Above every bar the tag spans, not only its own, so a tag never covers a neighbour's bar.
-			let clear = foot;
-			for (
-				let i = Math.max(0, Math.floor(x / col));
-				i <= Math.min(N - 1, Math.floor((x + w - 0.01) / col));
-				i++
-			)
-				clear = Math.min(clear, topOf(i));
-			const box = { x, y: clear - 5 - TAG_H, w, h: TAG_H };
-			for (let moved = true; moved;) {
-				moved = false;
-				for (const t of taken) {
-					if (clash(box, t)) {
-						box.y = t.y - TAG_H - GAP;
-						moved = true;
-					}
-				}
-			}
-			// Tags may rise into the gap above the shelf (0.875rem), but never as far as the key's text.
-			return box.y < -HEADROOM ? null : box;
-		};
-		for (const p of partners) {
-			const name = bible[p.book].name;
-			const w = Math.ceil(textWidth(name)) + 12;
-			const cx = (p.book + 0.5) * col;
-			const foot = topOf(p.book);
-			const home = cx - w / 2;
-			// Over its own bar if there is room; failing that, the nearest clear place a few columns
-			// to either side, its hairline leaning back to the bar.
-			let box = null;
-			for (let step = 0; !box && step <= 6; step++) {
-				for (const dx of step ? [step * col, -step * col] : [0]) {
-					const x = Math.max(0, Math.min(sw - w, home + dx));
-					box = place(x, w, foot);
-					if (box) break;
-				}
-			}
-			if (!box) continue;
-			taken.push(box);
-			// The hairline leaves the tag over its bar, or from the corner nearest it when the tag has moved aside.
-			const lx = Math.max(box.x + 6, Math.min(box.x + w - 6, cx));
-			out.push({ book: p.book, name, x: box.x, y: box.y, w, cx, foot, lx });
-		}
-		return out;
-	});
+	const TAG_H = TAG_HEIGHT;
+	const tags = $derived(placeShelfTags(shown, sw, sh, heights, partners));
 
 	// `from` is the book an arc grows out of when it is drawn in; `wave` sends the strongest out first.
 	type Arc = { key: string; d: string; alpha: string; width: number; wave: string };
@@ -265,15 +191,7 @@
 	// along the shelf, so the card never jumps.
 	// Each row is a door into the reader where its two books meet most: in the shown book, or for a
 	// pair of books, in the first of them. Pointing at a row names that place in the list's corner.
-	type Row = {
-		key: string;
-		a: string;
-		b: string | null;
-		links: number;
-		pair: [number, number];
-		href: string;
-		at: string;
-	};
+	type Row = AtlasRow;
 	const door = (from: number, to: number): { href: string; at: string } => {
 		const m = meetOf.get(pairKey(from, to));
 		const [chapter, verse] = !m ? [1, 0] : from < to ? [m[0], m[1]] : [m[2], m[3]];
@@ -282,7 +200,7 @@
 	};
 	/** The row being pointed at, so the list's corner can name where it opens. */
 	let rowAt = $state<string | null>(null);
-	const view = $derived.by(() => {
+	const view = $derived.by((): AtlasView => {
 		if (shown === null) {
 			const t = atlas.totals;
 			return {
@@ -300,7 +218,6 @@
 					['Cross-references', fmt(t.links)]
 				],
 				heading: show === 'all' ? 'Most often linked together' : `Most ${mode.many}`,
-				count: `of ${fmt(set.length)} pairs`,
 				rows: set
 					.slice(-5)
 					.reverse()
@@ -319,9 +236,6 @@
 		const b = bible[shown];
 		const f = atlas.books[shown];
 		const here = shown;
-		// While a tie is pointed at, the corner of the list names it, whether or not it is in the top five.
-		const other = focus === null ? null : focus[0] === here ? focus[1] : focus[0];
-		const otherLinks = other === null ? 0 : (lit.find(([x, y]) => x === other || y === other)?.[2] ?? 0);
 		return {
 			name: b.name,
 			sub: `${b.testament === 'OT' ? 'Old Testament' : 'New Testament'} · ${b.division}`,
@@ -334,10 +248,6 @@
 				['Links to other books', fmt(f.links)]
 			],
 			heading: show === 'all' ? 'Most often linked with' : `Most ${mode.many} with`,
-			count:
-				other === null
-					? `of ${lit.length} book${lit.length === 1 ? '' : 's'}`
-					: `${bible[other].name} · ${otherLinks ? fmt(otherLinks) : 'none'}`,
 			rows: partners.map((p): Row => ({
 				key: String(p.book),
 				a: bible[p.book].name,
@@ -350,9 +260,18 @@
 			read: `Read ${b.name}`
 		};
 	});
+	const viewCount = $derived.by(() => {
+		if (shown === null) return `of ${fmt(set.length)} pairs`;
+		const here = shown;
+		const other = focus === null ? null : focus[0] === here ? focus[1] : focus[0];
+		const otherLinks = other === null ? 0 : (lit.find(([x, y]) => x === other || y === other)?.[2] ?? 0);
+		return other === null
+			? `of ${lit.length} book${lit.length === 1 ? '' : 's'}`
+			: `${bible[other].name} · ${otherLinks ? fmt(otherLinks) : 'none'}`;
+	});
 	const rowMax = $derived(Math.max(1, view.rows[0]?.links ?? 1));
 	const pointedRow = $derived(rowAt === null ? null : (view.rows.find((r) => r.key === rowAt) ?? null));
-	const corner = $derived(pointedRow ? `${pointedRow.at} →` : view.count);
+	const corner = $derived(pointedRow ? `${pointedRow.at} →` : viewCount);
 	const label = (i: number) => {
 		const b = bible[i];
 		const f = atlas.books[i];
@@ -550,90 +469,26 @@
 		</div>
 	</div>
 
-	<div class="detail" aria-live="polite">
-		<div class="who">
-			<h3>{view.name}</h3>
-			<p>{view.sub}</p>
-		</div>
-		<dl class="figures">
-			{#each view.figures as [term, value] (term)}
-				<div>
-					<dt>{term}</dt>
-					<dd>{value}</dd>
-				</div>
-			{/each}
-		</dl>
-		<div class="links">
-			<p class="sub">{view.heading} <span>{corner}</span></p>
-			<ol>
-				{#each view.rows as r (r.key)}
-					{@const hot = focusKey === pairKey(r.pair[0], r.pair[1])}
-					<li>
-						<a
-							class="row"
-							class:hot
-							href={r.href}
-							data-sveltekit-reload
-							onpointerenter={(e) => {
-								if (e.pointerType !== 'mouse') return;
-								focus = r.pair;
-								rowAt = r.key;
-							}}
-							onpointerleave={() => {
-								focus = null;
-								rowAt = null;
-							}}
-							onfocus={() => {
-								focus = r.pair;
-								rowAt = r.key;
-							}}
-							onblur={() => {
-								focus = null;
-								rowAt = null;
-							}}
-							aria-label="{r.b ? `${r.a} and ${r.b}` : r.a}: {noun(
-								r.links
-							)}. Read {r.at}, where they meet most."
-						>
-							<span class="name">
-								{r.a}{#if r.b}<span class="amp">{' & '}</span>{r.b}{/if}
-							</span>
-							<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
-								<rect class="track" width="100" height="4" /><rect
-									class="fill"
-									width={(100 * r.links) / rowMax}
-									height="4"
-								/>
-							</svg>
-							<span class="n">{fmt(r.links)}</span>
-						</a>
-					</li>
-				{:else}
-					<li class="none">No {mode.many} join {view.name} to another book.</li>
-				{/each}
-			</ol>
-		</div>
-		<div class="doors">
-			<a class="read" href={view.href} data-sveltekit-reload>{view.read} <span aria-hidden="true">→</span></a>
-			<!-- Always laid out, so the card keeps its shape; seen and reachable only once a book is chosen. -->
-			<button type="button" class="clear" class:off={chosen === null} onclick={() => setView({ book: null })}>
-				Show the whole Bible
-			</button>
-		</div>
-		<label class="pick">
-			<span class="sr-only">Choose a book</span>
-			<select
-				value={chosen ?? ''}
-				onchange={(e) => {
-					const v = e.currentTarget.value;
-					setView({ book: v === '' ? null : Number(v) });
-				}}
-			>
-				<option value="">The whole Bible</option>
-				{#each bible as b, i (b.slug)}<option value={i}>{b.name}</option>{/each}
-			</select>
-		</label>
-	</div>
+	<AtlasDetail
+		{view}
+		{corner}
+		{rowMax}
+		{focusKey}
+		{pairKey}
+		{chosen}
+		modeMany={mode.many}
+		{noun}
+		{fmt}
+		onrowenter={(r) => {
+			focus = r.pair;
+			rowAt = r.key;
+		}}
+		onrowleave={() => {
+			focus = null;
+			rowAt = null;
+		}}
+		onchoosebook={(book) => setView({ book })}
+	/>
 </div>
 
 <style>
@@ -1027,314 +882,20 @@
 		background: var(--c);
 	}
 
-	/* ---------- figures ---------- */
-	.detail {
-		position: relative;
-		display: grid;
-		grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(0, 18.5rem);
-		gap: 1.25rem 2.5rem;
-		align-items: start;
-		padding: 1.25rem 1.5rem 1.375rem;
-		border: 1px solid var(--border-strong);
-		border-radius: 14px;
-		background: linear-gradient(180deg, #16191e 0, var(--bg-surface) 8rem);
-		box-shadow:
-			inset 0 1px 0 rgba(255, 255, 255, 0.08),
-			0 0 0 1px rgba(0, 0, 0, 0.6),
-			0 18px 40px -18px rgba(0, 0, 0, 0.8);
-	}
-	.who h3 {
-		margin: 0;
-		font-family: var(--serif);
-		font-size: 1.5rem;
-		font-weight: 500;
-		line-height: 1.15;
-		letter-spacing: -0.015em;
-		color: var(--text-primary);
-	}
-	.who p {
-		margin: 0.375rem 0 0;
-		font-size: 0.8125rem;
-		color: var(--text-secondary);
-		text-wrap: pretty;
-	}
-	.figures {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0.875rem 1.25rem;
-		margin: 0;
-	}
-	.figures dt {
-		font-size: 0.75rem;
-		color: var(--text-secondary);
-	}
-	.figures dd {
-		margin: 0.125rem 0 0;
-		font-family: var(--serif);
-		font-size: 1.375rem;
-		line-height: 1.2;
-		color: var(--text-primary);
-		font-variant-numeric: lining-nums tabular-nums;
-	}
-	.links {
-		grid-column: 3;
-		grid-row: 1 / span 2;
-	}
-	.sub {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: 1rem;
-		margin: 0 0 0.375rem;
-		font-size: 0.75rem;
-		font-weight: 500;
-		color: var(--text-primary);
-		white-space: nowrap;
-	}
-	.sub span {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		font-weight: 400;
-		color: var(--text-secondary);
-		font-variant-numeric: tabular-nums;
-	}
-	ol {
-		--row: 1.875rem;
-		min-height: calc(5 * var(--row));
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	ol .row {
-		all: unset;
-		box-sizing: border-box;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 4rem 3rem;
-		align-items: center;
-		gap: 0.75rem;
-		width: 100%;
-		min-height: var(--row);
-		padding: 0 0.375rem;
-		margin-inline: -0.375rem;
-		border-radius: 6px;
-		cursor: pointer;
-		font-size: 0.8125rem;
-		color: var(--text-body);
-		transition:
-			background-color 0.15s var(--ease-out),
-			color 0.15s var(--ease-out);
-	}
-	ol .row:hover,
-	ol .row.hot {
-		background: var(--bg-hover);
-		color: var(--text-primary);
-	}
-	ol .row.hot .name {
-		color: var(--gold-pale);
-	}
-	ol .none {
-		padding-top: 0.375rem;
-		font-family: var(--serif);
-		font-size: 0.9375rem;
-		line-height: 1.5;
-		color: var(--text-secondary);
-	}
-	ol .row:focus-visible {
-		outline: 2px solid var(--accent-gold);
-		outline-offset: 0;
-	}
-	ol .name {
-		font-family: var(--serif);
-		font-size: 0.9375rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	ol .amp {
-		font-style: italic;
-		color: var(--text-secondary);
-	}
-	ol svg {
-		width: 100%;
-		height: 4px;
-		border-radius: 2px;
-	}
-	.track {
-		fill: var(--bg-hover);
-	}
-	.fill {
-		fill: var(--gold-line);
-	}
-	ol .n {
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-		color: var(--text-secondary);
-	}
-	/* On wide screens the name holds the left column, and the way in sits under the figures, where
-	   there is always room for it on one line whatever the book is called. */
-	.who {
-		grid-column: 1;
-		grid-row: 1 / span 2;
-	}
-	.doors {
-		grid-column: 2;
-		grid-row: 2;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 1.5rem;
-		align-self: end;
-		/* Centres the links on the list's last row rather than sitting a little above it. */
-		margin-bottom: -0.1875rem;
-	}
-	.read {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		min-height: 2.25rem;
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: var(--gold-pale);
-		text-decoration: none;
-	}
-	.read:hover {
-		color: #fff;
-	}
-	.clear {
-		all: unset;
-		cursor: pointer;
-		min-height: 2.25rem;
-		display: inline-flex;
-		align-items: center;
-		font-size: 0.8125rem;
-		color: var(--text-secondary);
-	}
-	.clear:hover {
-		color: var(--text-primary);
-	}
-	.clear.off {
-		visibility: hidden;
-	}
-	.clear:focus-visible {
-		outline: 2px solid var(--accent-gold);
-		outline-offset: 2px;
-		border-radius: 4px;
-	}
-
-	/* A plain menu for choosing a book, for touch and for anyone who would rather pick from a list. */
-	.pick {
-		position: absolute;
-		top: 1.125rem;
-		right: 1.25rem;
-	}
-	.pick select {
-		appearance: none;
-		min-height: 2rem;
-		padding: 0 1.75rem 0 0.625rem;
-		border: 1px solid var(--border-strong);
-		border-radius: 6px;
-		background:
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5' fill='none' stroke='%238a909e' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-				no-repeat right 0.375rem center / 1rem,
-			var(--bg-input);
-		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
-		font: inherit;
-		font-size: 0.8125rem;
-		color: var(--text-body);
-		cursor: pointer;
-	}
-	.pick select:hover {
-		border-color: var(--border-active);
-	}
-	/* On wide screens the shelf itself is the chooser; the menu is for narrow ones. */
-	@media (min-width: 52.01rem) {
-		.pick {
-			display: none;
-		}
-	}
-
-	@media (max-width: 64rem) {
-		.detail {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
-		.who {
-			grid-column: 1 / -1;
-			grid-row: 1;
-		}
-		.doors {
-			margin-bottom: 0;
-		}
-		/* Room for two lines in either state, so a one-line book subtitle doesn't pull the card up. */
-		.who p {
-			min-height: calc(2 * 1.45em);
-			line-height: 1.45;
-		}
-		.figures {
-			grid-column: 1;
-		}
-		.links {
-			grid-column: 2;
-			grid-row: 2;
-		}
-		.doors {
-			grid-column: 1 / -1;
-			grid-row: 3;
-		}
-	}
 	@media (max-width: 52rem) {
 		.d {
 			font-size: 0;
-		}
-		.detail {
-			grid-template-columns: minmax(0, 1fr);
-			padding: 1.125rem 1.125rem 1.25rem;
-		}
-		.who {
-			grid-row: auto;
-			padding-right: 9rem;
-		}
-		.figures,
-		.links,
-		.doors {
-			grid-column: 1;
-			grid-row: auto;
 		}
 	}
 	@media (max-width: 30rem) {
 		.testaments i {
 			display: none;
 		}
-		.who {
-			padding-right: 0;
-		}
-		.pick {
-			position: static;
-			grid-row: 1;
-		}
-		.pick select {
-			width: 100%;
-			min-height: 2.75rem;
-		}
-		/* The menu above already leads back to the whole Bible, and a second line here would change the card's height with the book's name. */
-		.clear {
-			display: none;
-		}
-		.figures {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 	}
 	@media (pointer: coarse) {
-		ol {
-			--row: 2.75rem;
-		}
 		.kind {
 			min-height: 2.75rem;
 			padding: 0 0.875rem;
-		}
-		.read,
-		.clear {
-			min-height: 2.75rem;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -1342,8 +903,7 @@
 		.all,
 		.lit,
 		.kind,
-		.kind i,
-		ol .row {
+		.kind i {
 			transition: none;
 		}
 		.all,
