@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 32" fill="none" role="img" aria-labelledby="t">
-  <title id="t">scripture.works</title>
-  <!-- Horizontal lockup for dark backgrounds. The name is live text set in Inter Medium (-0.02em);
-       convert it to outlines before sending this file anywhere Inter is not installed. -->
-  <path d="M4.75 7.25 16 10l11.25-2.75V22L16 24.75 4.75 22Z" stroke="#ECEEF2" stroke-width="1.5" stroke-linejoin="miter"/>
-  <path d="M10.4 11.9v8M21.6 11.9v8" stroke="#8A909E" stroke-width="1.25"/>
-  <path d="M16 10v18.25" stroke="#D4A359" stroke-width="1.5"/>
-  <text x="40" y="22.5" font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="500" letter-spacing="-0.38" fill="#ECEEF2">scripture<tspan fill="#D4A359">.works</tspan></text>
-</svg>

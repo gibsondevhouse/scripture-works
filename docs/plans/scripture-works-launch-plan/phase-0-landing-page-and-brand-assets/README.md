@@ -33,7 +33,7 @@ Before moving from Phase 0 to Phase 1, the Project Manager can verify:
 
 ## 3. Build Status (2026-11-25)
 
-> **Superseded the same day.** After the critique, the PM asked for a landing page that shows real app screens, as Linear's does. The static page described below was moved to `legacy/static-landing/` and replaced by a page built from the app's own components (see the Phase 1 build status). The brand files and fonts from this phase are still in use, now under `static/brand/` and `static/fonts/`.
+> **Superseded the same day.** After the critique, the PM asked for a landing page that shows real app screens, as Linear's does. The static page described below was replaced by a page built from the app's own components (see the Phase 1 build status). The brand files and fonts from this phase are still in use, now under `static/brand/` and `static/fonts/`.
 
 Phase 0 has been built. It has not yet been through the formal design critique that the exit gate requires, so it is not signed off.
 

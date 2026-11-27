@@ -25,3 +25,7 @@ vite.config.ts.timestamp-*
 
 # Downloaded corpus and cross-reference sources (fetched by npm run data:fetch)
 /data
+
+# Local agent and design-tool state
+.impeccable/
+.claude/

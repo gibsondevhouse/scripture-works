@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-labelledby="t">
-  <title id="t">scripture.works</title>
-  <!-- Open codex: one folio outline, pages rising from the spine -->
-  <path d="M4.75 7.25 16 10l11.25-2.75V22L16 24.75 4.75 22Z" stroke="#ECEEF2" stroke-width="1.5" stroke-linejoin="miter"/>
-  <!-- Parallel columns: one hairline per page -->
-  <path d="M10.4 11.9v8M21.6 11.9v8" stroke="#8A909E" stroke-width="1.25"/>
-  <!-- Spine and ribbon: the gold line runs past the foot of the book -->
-  <path d="M16 10v18.25" stroke="#D4A359" stroke-width="1.5"/>
-</svg>

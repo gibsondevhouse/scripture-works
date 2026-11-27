@@ -54,7 +54,7 @@ Translations are treated as versions of one text instead of separate books. That
 - Real Scripture text from the ten public-domain texts.
 - A correct worked example for Scripture Echoes: Isaiah 40:3 and its echoes (Malachi 3:1; Matthew 3:3; Mark 1:3; Luke 3:4; John 1:23; Luke 1:76; Matthew 3:1–3).
 - Brand assets in `static/brand/` and self-hosted fonts with licences in `static/fonts/`.
-- Design critiques in `.impeccable/critique/`.
+- Design critiques in `.impeccable/critique/` (local only, not in git).
 - **Absent, and not to be invented:** testimonials, customer names, usage numbers, press, pricing, a launch date, and any statement about who makes the product or from what tradition.
 
 ## Product Principles

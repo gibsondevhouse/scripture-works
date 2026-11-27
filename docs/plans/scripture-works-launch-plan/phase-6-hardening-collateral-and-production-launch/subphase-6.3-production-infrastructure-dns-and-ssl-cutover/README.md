@@ -84,7 +84,7 @@ These steps involve payment, passwords, or secrets, so the PM performs them pers
    - Rate limiting is active in production for search, sign-in, and every write route (PS-16).
 4. **Production Environment Variables (set in the host, never committed):**
    - `DATABASE_URL` — the production database connection string.
-   - `ORIGIN=https://scripture.works` — required by `adapter-node` so request URLs and sign-in callbacks use the public address (`docs/stack/sveltekit/25-build-and-deploy/40-adapter-node.md`).
+   - `ORIGIN=https://scripture.works` — required by `adapter-node` so request URLs and sign-in callbacks use the public address (https://svelte.dev/docs/kit/adapter-node).
    - The auth secret, the auth public base URL, and the Google client ID and client secret, using the variable names from `.env.example` (Subphase 1.5).
    - The email service API key and the sender address (for example `signin@scripture.works`), using the variable names from `.env.example`.
 5. **Google Sign-In Production Setup:**

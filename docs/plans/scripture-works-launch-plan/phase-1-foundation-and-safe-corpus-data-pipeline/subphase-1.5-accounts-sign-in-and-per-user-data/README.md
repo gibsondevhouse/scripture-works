@@ -62,7 +62,7 @@ A coding agent cannot do these steps for you, and secret values must never be pa
 
 ### Authoritative Spec Citations
 - **PM decision, 2026-11-25:** visitors sign in with an account. This supersedes the single-user assumption in `v1 UI/UX Specification (Solo Bible Workspace)` — Section 8 (*Solo Workspace Data Extensions*) for the four workspace tables. The Google Drive specifications have not been updated to reflect it.
-- **Local stack reference:** `docs/stack/sveltekit/40-best-practices/03-auth.md` — resolve the session in the `handle` hook into `event.locals.user`; prefer checks in `+page.server` / `+server` files over layouts; match on `event.route.id`, not the raw pathname; the Svelte CLI can add Better Auth.
+- **Local stack reference:** https://svelte.dev/docs/kit/auth — resolve the session in the `handle` hook into `event.locals.user`; prefer checks in `+page.server` / `+server` files over layouts; match on `event.route.id`, not the raw pathname; the Svelte CLI can add Better Auth.
 - **Brand Identity — scripture.works** — Pillar 1 (*Silent Frame, Heavy Text*): no pop-ups, no nagging.
 - **Subphase 5.1 guardrail:** the Gemini key is never transmitted to or stored by the server.
 
