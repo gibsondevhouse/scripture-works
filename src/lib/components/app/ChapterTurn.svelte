@@ -1,8 +1,48 @@
 <script lang="ts">
 	import { placeHref, placeLabel, type Place } from '#lib/bible.js';
+	import SignInPrompt from '#lib/components/account/SignInPrompt.svelte';
 
-	let { prev, next }: { prev?: Place | null; next?: Place | null } = $props();
+	let {
+		prev,
+		next,
+		isRead = false,
+		showSignInPrompt = false,
+		ontoggleRead
+	}: {
+		prev?: Place | null;
+		next?: Place | null;
+		isRead?: boolean;
+		showSignInPrompt?: boolean;
+		ontoggleRead?: () => void;
+	} = $props();
 </script>
+
+{#if ontoggleRead}
+	<div class="mark-row">
+		<button
+			type="button"
+			class="mark-btn"
+			class:read={isRead}
+			aria-pressed={isRead}
+			onclick={ontoggleRead}
+		>
+			<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+				<path
+					d="M3.5 8.25 6.5 11.25 12.5 5"
+					stroke="currentColor"
+					stroke-width="1.35"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/>
+			</svg>
+			<span>{isRead ? 'Read' : 'Mark as read'}</span>
+			<kbd aria-hidden="true">M</kbd>
+		</button>
+		{#if showSignInPrompt}
+			<SignInPrompt message="Sign in to save reading progress." />
+		{/if}
+	</div>
+{/if}
 
 <nav class="turn" aria-label="Chapters">
 	{#if prev}
@@ -40,11 +80,54 @@
 </nav>
 
 <style>
+	.mark-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1rem;
+		margin: 2.5rem 0 0;
+		padding: 0 var(--pad) 0 var(--inset);
+	}
+	.mark-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.4375rem 0.75rem;
+		border: 1px solid var(--border-subtle);
+		border-radius: 7px;
+		background: var(--bg-surface);
+		color: var(--text-secondary);
+		font-family: var(--sans);
+		font-size: 0.8125rem;
+		cursor: pointer;
+		transition:
+			color 0.15s var(--ease-out),
+			border-color 0.15s var(--ease-out),
+			background-color 0.15s var(--ease-out);
+	}
+	.mark-btn svg {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+	.mark-btn kbd {
+		font-family: var(--mono);
+		font-size: 0.6875rem;
+		color: var(--text-muted);
+	}
+	.mark-btn:hover {
+		color: var(--text-primary);
+		border-color: var(--border-strong);
+	}
+	.mark-btn.read {
+		color: var(--gold-pale);
+		border-color: var(--gold-line);
+		background: color-mix(in srgb, var(--gold-dim) 40%, var(--bg-surface));
+	}
 	.turn {
 		display: flex;
 		justify-content: space-between;
 		gap: 0.75rem;
-		margin: 3.5rem 0 1.5rem;
+		margin: 1.75rem 0 1.5rem;
 		padding: 0 var(--pad) 0 var(--inset);
 	}
 	.page {

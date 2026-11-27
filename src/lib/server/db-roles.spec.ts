@@ -45,8 +45,13 @@ async function allowed(role: string, sql: string): Promise<boolean> {
 	}
 }
 
-const newPlan = `INSERT INTO reading_plans (title, plan_type, start_date, target_end_date)
-	VALUES ('role test', 'canonical', CURRENT_DATE, CURRENT_DATE + 365)`;
+const newPlan = `WITH u AS (
+		INSERT INTO "user" (id, name, email, "emailVerified")
+		VALUES ('role-test', 'Role Test', 'role@example.test', TRUE)
+		RETURNING id
+	)
+	INSERT INTO reading_plans (user_id, plan_type, start_date, target_end_date)
+	SELECT id, 'canonical', CURRENT_DATE, CURRENT_DATE + 365 FROM u`;
 
 describe.skipIf(!reachable)('app database roles (needs `npm run db:up` and `npm run db:migrate`)', () => {
 	it('reader role reads the Bible and nothing else', async () => {

@@ -5,6 +5,7 @@ import { bookByAbbrev, dbCode, readerEnglish, type BibleBook } from '#lib/bible.
 import type { TextId } from '#lib/data/passages.js';
 import type { BlockKind, LayoutBreak, VerseLayout } from '#lib/layout.js';
 import { query } from './db.js';
+import { HASH_MODEL, hashEmbedding, toVectorLiteral } from './embeddings.js';
 
 export interface Chapter {
 	/** Number of verses in English numbering. */
@@ -200,8 +201,11 @@ export const SEARCH_LIMIT = 30;
 const START = '\u0002';
 const STOP = '\u0003';
 
+const RRF_K = 60;
+
 export async function searchWords(text: string, translation: TextId = 'bsb'): Promise<SearchHit[]> {
-	const rows = await query<{ book: string; chapter: number; verse: number; headline: string }>(
+	const code = dbCode[translation];
+	const ftsRows = await query<{ book: string; chapter: number; verse: number; headline: string }>(
 		`WITH q AS (SELECT websearch_to_tsquery('english', $1) AS query)
 		 SELECT v.book_abbrev AS book, v.chapter, v.verse,
 		        ts_headline('english', v.text, q.query,
@@ -213,14 +217,69 @@ export async function searchWords(text: string, translation: TextId = 'bsb'): Pr
 		    AND v.search_vector @@ q.query
 		  ORDER BY ts_rank(v.search_vector, q.query) DESC, b.canonical_order, v.chapter, v.verse
 		  LIMIT $3`,
-		[text, dbCode[translation], SEARCH_LIMIT]
+		[text, code, SEARCH_LIMIT]
 	);
-	return rows
-		.filter((r) => bookByAbbrev(r.book))
-		.map((r) => ({
-			book: r.book,
-			chapter: r.chapter,
-			verse: r.verse,
-			parts: r.headline.split(new RegExp(`[${START}${STOP}]`))
-		}));
+
+	const vec = hashEmbedding(text);
+	const hasVec = vec.some((x) => x !== 0);
+	const vecRows = hasVec
+		? await query<{ book: string; chapter: number; verse: number; text: string }>(
+				`SELECT e.book_abbrev AS book, e.start_chapter AS chapter, e.start_verse AS verse,
+				        v.text
+				   FROM verse_embeddings e
+				   JOIN verses v
+				     ON v.translation_code = e.translation_code
+				    AND v.book_abbrev = e.book_abbrev
+				    AND v.chapter = e.start_chapter
+				    AND v.verse = e.start_verse
+				  WHERE e.translation_code = $1
+				    AND e.embedding_model = $2
+				  ORDER BY e.embedding <=> $3::vector
+				  LIMIT 15`,
+				[code, HASH_MODEL, toVectorLiteral(vec)]
+			)
+		: [];
+
+	const fused = new Map<string, { hit: SearchHit; score: number }>();
+	const keyOf = (book: string, chapter: number, verse: number) => `${book}:${chapter}:${verse}`;
+
+	ftsRows.forEach((r, idx) => {
+		if (!bookByAbbrev(r.book)) return;
+		const k = keyOf(r.book, r.chapter, r.verse);
+		const score = 1 / (RRF_K + idx + 1);
+		fused.set(k, {
+			hit: {
+				book: r.book,
+				chapter: r.chapter,
+				verse: r.verse,
+				parts: r.headline.split(new RegExp(`[${START}${STOP}]`))
+			},
+			score
+		});
+	});
+
+	vecRows.forEach((r, idx) => {
+		if (!bookByAbbrev(r.book)) return;
+		const k = keyOf(r.book, r.chapter, r.verse);
+		const score = 1 / (RRF_K + idx + 1);
+		const existing = fused.get(k);
+		if (existing) {
+			existing.score += score;
+		} else {
+			fused.set(k, {
+				hit: {
+					book: r.book,
+					chapter: r.chapter,
+					verse: r.verse,
+					parts: [r.text]
+				},
+				score
+			});
+		}
+	});
+
+	return Array.from(fused.values())
+		.sort((a, b) => b.score - a.score)
+		.slice(0, SEARCH_LIMIT)
+		.map((entry) => entry.hit);
 }

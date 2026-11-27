@@ -1,7 +1,7 @@
 # Subphase 2.2: Canon Matrix Navigation Tree & `⌘K` Command Palette
 
 **Phase:** Phase 2 — 3-Pane Workspace Shell, Command Palette & Multi-Version Reader  
-**Status:** Ready for Execution  
+**Status:** Mostly Done (2026-11-27) — `BookRail.svelte`, `GoTo.svelte` (`⌘K` / `Ctrl+K` / `/`), `parseReference` (`src/lib/bible.ts`), and `/api/search` (PostgreSQL FTS) are live. Remaining: vector RRF hybrid search in `/api/search`, workspace command actions in `GoTo.svelte`, Apocrypha section, and progress rings in `BookRail.svelte` (blocked on user reading progress).  
 **Prerequisites:** Subphase 2.1  
 **Unlocks:** Subphase 2.3 and Phase 3 Plan Navigation
 

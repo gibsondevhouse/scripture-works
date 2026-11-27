@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto, onNavigate, replaceState } from '$app/navigation';
-	import { navigating } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
 	import Reader from '#lib/components/reader/Reader.svelte';
 	import PlanDashboard from '#lib/components/plans/PlanDashboard.svelte';
@@ -192,6 +192,76 @@
 		reader?.reveal(v);
 	}
 
+	let readChapters = $state<Set<number>>(new Set());
+	let bookProgress = $state<Record<string, number>>({});
+	let showSignInForMark = $state(false);
+
+	$effect(() => {
+		const user = page.data.user;
+		if (!user) {
+			bookProgress = {};
+			return;
+		}
+		let cancelled = false;
+		fetch('/api/progress')
+			.then((r) => (r.ok ? r.json() : null))
+			.then((data: { counts?: Record<string, number> } | null) => {
+				if (!cancelled && data?.counts) bookProgress = data.counts;
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	$effect(() => {
+		const abbrev = book.abbrev;
+		const user = page.data.user;
+		showSignInForMark = false;
+		if (!user) {
+			readChapters = new Set();
+			return;
+		}
+		let cancelled = false;
+		fetch(`/api/progress?book=${encodeURIComponent(abbrev)}`)
+			.then((r) => (r.ok ? r.json() : null))
+			.then((data: { chapters?: number[] } | null) => {
+				if (!cancelled && data?.chapters) {
+					readChapters = new Set(data.chapters);
+				}
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	async function toggleChapterRead() {
+		if (!page.data.user) {
+			showSignInForMark = true;
+			return;
+		}
+		const nextRead = !readChapters.has(chapter);
+		const updated = new Set(readChapters);
+		if (nextRead) updated.add(chapter);
+		else updated.delete(chapter);
+		readChapters = updated;
+		bookProgress = { ...bookProgress, [book.abbrev]: updated.size };
+
+		const res = await fetch('/api/progress', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ book: book.abbrev, chapter, read: nextRead })
+		}).catch(() => null);
+		if (!res || !res.ok) {
+			const reverted = new Set(readChapters);
+			if (nextRead) reverted.delete(chapter);
+			else reverted.add(chapter);
+			readChapters = reverted;
+			bookProgress = { ...bookProgress, [book.abbrev]: reverted.size };
+		}
+	}
+
 	function onkeydown(event: KeyboardEvent) {
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
 			event.preventDefault();
@@ -219,6 +289,12 @@
 		} else if (view === 'reader' && (event.key === 'j' || event.key === 'k')) {
 			event.preventDefault();
 			move(event.key === 'j' ? 1 : -1);
+		} else if (view === 'reader' && event.key.toLowerCase() === 'm') {
+			event.preventDefault();
+			toggleChapterRead();
+		} else if (view === 'reader' && event.key.toLowerCase() === 'd') {
+			event.preventDefault();
+			choose(selected ?? 1);
 		}
 	}
 
@@ -245,6 +321,8 @@
 					{view}
 					{book}
 					{chapter}
+					{readChapters}
+					{bookProgress}
 					onview={(v) => (view = v)}
 					ongoto={() => palette?.open()}
 					oncollapse={() => (prefs.rail = false)}
@@ -425,7 +503,13 @@
 					{/snippet}
 
 					{#snippet after()}
-						<ChapterTurn {prev} {next} />
+						<ChapterTurn
+							{prev}
+							{next}
+							isRead={readChapters.has(chapter)}
+							showSignInPrompt={showSignInForMark}
+							ontoggleRead={toggleChapterRead}
+						/>
 					{/snippet}
 				</Reader>
 			{:else if view === 'plan'}

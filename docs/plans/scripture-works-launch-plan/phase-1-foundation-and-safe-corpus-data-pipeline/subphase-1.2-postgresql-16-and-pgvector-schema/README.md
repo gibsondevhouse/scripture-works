@@ -1,7 +1,7 @@
 # Subphase 1.2: PostgreSQL 16 + `pgvector` Full 10-Table Schema Migration
 
 **Phase:** Phase 1 — Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline  
-**Status:** Built 2026-11-25 — awaiting PM sign-off (see the Phase 1 build status)  
+**Status:** Done (2026-11-27) — `db/migrations/001_init_schema.sql`, `002_roles.sql`, and `003_verse_layout.sql` are implemented and verified.  
 **Prerequisites:** Subphase 1.1  
 **Unlocks:** Subphase 1.3, Subphase 1.4, and Subphase 1.5
 

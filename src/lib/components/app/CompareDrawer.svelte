@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CompareStack from '#lib/components/reader/CompareStack.svelte';
+	import PassageNotes from '#lib/components/study/PassageNotes.svelte';
 	import EchoList from './EchoList.svelte';
 	import { placeLabel, readerEnglish, type BibleBook } from '#lib/bible.js';
 	import type { Passage, TextId } from '#lib/data/passages.js';
@@ -84,6 +85,7 @@
 				{:else if shown !== null}
 					<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} heading={false} />
 					<EchoList {book} {chapter} verse={shown} />
+					<PassageNotes bookAbbrev={book.abbrev} {chapter} verse={shown} />
 				{/if}
 			</div>
 		</div>
@@ -122,6 +124,7 @@
 			{#if shown !== null}
 				<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} heading={false} />
 				<EchoList {book} {chapter} verse={shown} />
+				<PassageNotes bookAbbrev={book.abbrev} {chapter} verse={shown} />
 			{/if}
 		</div>
 	</section>

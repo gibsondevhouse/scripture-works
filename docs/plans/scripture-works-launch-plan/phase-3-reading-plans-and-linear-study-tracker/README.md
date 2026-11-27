@@ -28,3 +28,16 @@ Before moving from Phase 3 to Phase 4, the Project Manager can verify:
 - [ ] Pressing `S`, `P`, or `N` on any passage lets the user set Status, Priority, Tags, and Markdown Notes, and those passages appear cleanly grouped and filterable inside the **Study Queue** screen.
 - [ ] Everything above is private to the signed-in visitor: a second Google account sees none of the first account's plans, progress, tracking, or notes, and a signed-out visitor is shown one calm sign-in line instead of a pop-up.
 - [ ] Notes, tags, and plan titles are unreadable in the raw database, and on a second device they stay locked until the notes passphrase is entered. Reading plans and tracking still work while locked.
+
+---
+
+## 3. Build Status (2026-11-27)
+
+**Prototype built (in-memory sample data only, no DB persistence yet):**
+- **3.1–3.3 Plan Engine, Dashboard & Rebalance:** `src/lib/plan.ts` (+ `src/lib/plan.spec.ts`) and `src/lib/components/plans/PlanDashboard.svelte` implement the Hero Progress Strip, Today's Queue checkboxes, 66-Book Progress Matrix, and one-click Zero-Guilt Rebalance (`rebalance()`).
+
+**Remaining in Phase 3:**
+- PostgreSQL persistence and per-user scoping (blocked on Subphase 1.5).
+- The 4 schedule track generators (Canonical, Chronological, Balanced OT+NT, Custom Pace) and plan creation UI (3.1).
+- Automatic chapter completion from the reader and `C` hotkey (3.2).
+- **3.4 Study Queue, Priority/Status Taxonomy, Hotkeys (`S`, `P`, `N`) & Encrypted Markdown Notes** (not started; notes depend on Subphase 1.6).

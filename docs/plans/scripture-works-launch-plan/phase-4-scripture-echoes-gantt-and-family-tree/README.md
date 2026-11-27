@@ -23,3 +23,16 @@ Before moving from Phase 4 to Phase 5, the Project Manager can verify:
 - [ ] The top floating toolbar lets you switch smoothly between **Gantt Timeline** and **Family-Tree Graph**, and toggle the four relationship filter chips (*Direct Quote*, *Allusion*, *Thematic Parallel*, *Fulfillment*).
 - [ ] In the **Gantt Timeline**, toggling between **Canonical Order** and **Chronological Era** rearranges the horizontal timeline, hovering a bar previews the verse text, and clicking a bar opens a side-by-side comparison against the origin verse in the Right Drawer.
 - [ ] In the **Family-Tree Node Graph**, you can pan and zoom smoothly, switch between **Top-Down** and **Left-to-Right** layouts, and click **"Re-root Tree"** on any connected card to make it the new center of the tree.
+
+---
+
+## 3. Build Status (2026-11-27)
+
+**Built / Prototype (2026-11-27):**
+- **4.1 Live 1-Hop Echoes Endpoint:** `GET /api/echoes?b=&c=&v=` (`getEchoes` in `src/lib/server/bible.ts`) returns live `earlier` and `later` cross-references with verse text and relationship classification from PostgreSQL `scripture_echoes`, consumed by `EchoList.svelte` in the Compare drawer.
+- **4.2 Echoes Timeline Prototype:** `src/lib/components/echoes/EchoesTimeline.svelte` renders the 4-lane relationship chart for Isaiah 40:3 on static sample data (`src/lib/data/echoes.ts`).
+
+**Remaining in Phase 4:**
+- Multi-hop recursive lineage API endpoint (`depth > 1`) in 4.1.
+- Full 66-book Canonical/Chronological Gantt Timeline wired to live DB data (4.2).
+- Pan-and-zoom Family-Tree Node Graph & Re-rooting (4.3).

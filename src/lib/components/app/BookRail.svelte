@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
+	import AccountControl from '#lib/components/account/AccountControl.svelte';
 	import { bible, placeHref, type BibleBook } from '#lib/bible.js';
 
 	type View = 'reader' | 'plan' | 'echoes';
@@ -9,6 +11,8 @@
 		view,
 		book,
 		chapter,
+		readChapters = new Set<number>(),
+		bookProgress = {},
 		onview,
 		ongoto,
 		oncollapse
@@ -16,6 +20,8 @@
 		view: View;
 		book: BibleBook;
 		chapter: number;
+		readChapters?: Set<number>;
+		bookProgress?: Record<string, number>;
 		onview: (view: View) => void;
 		ongoto: () => void;
 		oncollapse?: () => void;
@@ -213,6 +219,25 @@
 											/>
 										</svg>
 										<span>{b.name}</span>
+										{#if (bookProgress[b.abbrev] ?? 0) > 0}
+											{@const done = Math.min(b.chapters, bookProgress[b.abbrev] ?? 0)}
+											{@const ratio = done / b.chapters}
+											<svg
+												class="ring"
+												class:complete={done >= b.chapters}
+												viewBox="0 0 14 14"
+												aria-label="{done} of {b.chapters} chapters read"
+											>
+												<circle cx="7" cy="7" r="5" class="ring-track" />
+												<circle
+													cx="7"
+													cy="7"
+													r="5"
+													class="ring-fill"
+													stroke-dasharray={`${(ratio * 31.416).toFixed(2)} 31.416`}
+												/>
+											</svg>
+										{/if}
 									</span>
 									<small aria-hidden="true">{isHere ? `${chapter} of ${b.chapters}` : b.chapters}</small>
 								</button>
@@ -221,9 +246,10 @@
 										{#each Array.from({ length: b.chapters }, (_, i) => i + 1) as n (n)}
 											<a
 												class="key"
+												class:read={isHere && readChapters.has(n)}
 												href={placeHref({ book: b, chapter: n })}
 												aria-current={isHere && n === chapter && view === 'reader' ? 'page' : undefined}
-												aria-label="{b.name} {n}"
+												aria-label="{b.name} {n}{isHere && readChapters.has(n) ? ' (read)' : ''}"
 												onclick={() => onview('reader')}
 											>
 												{n}
@@ -239,7 +265,7 @@
 		</div>
 	</div>
 
-	<p class="foot">No account needed to read. Your place and columns are kept in this browser only.</p>
+	<AccountControl user={page.data.user ?? null} next={placeHref({ book, chapter })} />
 </nav>
 
 <style>
@@ -567,14 +593,29 @@
 			inset 0 1px 0 rgba(255, 255, 255, 0.35),
 			0 1px 2px rgba(0, 0, 0, 0.6);
 	}
-	.foot {
-		margin: 0;
-		padding: 0.75rem 0.5rem 0;
-		border-top: 1px solid var(--border-subtle);
-		font-size: 0.75rem;
-		line-height: 1.5;
-		text-wrap: pretty;
-		color: var(--text-secondary);
+	.key.read {
+		color: var(--gold-pale);
+		box-shadow: inset 0 -2px 0 var(--accent-gold);
+	}
+	.ring {
+		width: 14px;
+		height: 14px;
+		flex: none;
+		transform: rotate(-90deg);
+	}
+	.ring-track {
+		fill: none;
+		stroke: var(--border-subtle);
+		stroke-width: 1.75;
+	}
+	.ring-fill {
+		fill: none;
+		stroke: var(--accent-gold);
+		stroke-width: 1.75;
+		stroke-linecap: round;
+	}
+	.ring.complete .ring-fill {
+		stroke: #3ecf8e;
 	}
 	@media (pointer: coarse) {
 		.views button,

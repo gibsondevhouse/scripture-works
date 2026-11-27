@@ -1,7 +1,7 @@
 # Subphase 4.2: View 1 — Canonical & Chronological Gantt Timeline Visualizer
 
 **Phase:** Phase 4 — Scripture Echoes — Gantt Timeline & Family-Tree Node Graph  
-**Status:** Ready for Execution  
+**Status:** Prototype Built (2026-11-27) — `EchoesTimeline.svelte` renders a 4-lane relationship chart on static sample data (`src/lib/data/echoes.ts`), while `EchoList.svelte` renders live `/api/echoes` in the Compare drawer. Full 66-book Canonical/Chronological Gantt wired to live DB data remains.  
 **Prerequisites:** Subphase 4.1  
 **Unlocks:** Subphase 4.3
 

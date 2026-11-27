@@ -1,7 +1,7 @@
 # Subphase 0.1: Brand SVG Marks, Favicons & Social Preview Cards
 
 **Phase:** Phase 0 — Pre-Launch Landing Page Hardening & Brand Asset Completion  
-**Status:** Ready for Execution  
+**Status:** Done (2026-11-27) — Brand SVGs, PNG icons (`apple-touch-icon.png`, `og-image.png`), and OG/Twitter meta tags are live under `static/brand/` and `src/routes/(site)/+page.svelte`.  
 **Prerequisites:** None (can start immediately)  
 **Unlocks:** Subphase 0.2, Subphase 0.4, and Phase 1 Brand Shell
 

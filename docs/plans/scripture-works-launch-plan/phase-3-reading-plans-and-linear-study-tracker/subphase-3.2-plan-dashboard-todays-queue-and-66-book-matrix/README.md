@@ -1,7 +1,7 @@
 # Subphase 3.2: Plan Dashboard, Hero Progress Strip, Today's Queue & 66-Book Matrix
 
 **Phase:** Phase 3 — Cover-to-Cover Reading Plans & Linear-Style Study Tracker  
-**Status:** Ready for Execution  
+**Status:** Prototype Built (2026-11-27) — `src/lib/components/plans/PlanDashboard.svelte` implements the Hero Progress Strip, Today's Queue checkboxes, and 66-Book Progress Matrix on sample data. Remaining: DB wiring, plan creation modal, and reader chapter auto-completion (`C` hotkey).  
 **Prerequisites:** Subphase 3.1  
 **Unlocks:** Subphase 3.3
 

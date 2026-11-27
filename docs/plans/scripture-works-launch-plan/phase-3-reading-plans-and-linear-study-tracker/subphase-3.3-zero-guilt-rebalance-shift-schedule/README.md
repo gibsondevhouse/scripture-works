@@ -1,7 +1,7 @@
 # Subphase 3.3: Zero-Guilt Rebalance ("Shift Schedule") Algorithm & UX
 
 **Phase:** Phase 3 — Cover-to-Cover Reading Plans & Linear-Style Study Tracker  
-**Status:** Ready for Execution  
+**Status:** Prototype Built (2026-11-27) — Working in `src/lib/plan.ts` (`rebalance()`, `overdue()`) and `PlanDashboard.svelte` on sample data. Remaining: persist rebalanced schedule items to PostgreSQL (blocked on Subphase 1.5 / 3.1).  
 **Prerequisites:** Subphase 3.2  
 **Unlocks:** Subphase 3.4
 

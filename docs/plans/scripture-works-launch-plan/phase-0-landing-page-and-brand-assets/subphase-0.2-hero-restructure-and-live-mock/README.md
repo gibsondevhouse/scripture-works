@@ -1,7 +1,7 @@
 # Subphase 0.2: Hero Restructure & Above-the-Fold Interactive Reader Mock
 
 **Phase:** Phase 0 — Pre-Launch Landing Page Hardening & Brand Asset Completion  
-**Status:** Ready for Execution  
+**Status:** Superseded (2026-11-27) — The static landing page hero mock was superseded by the live Atlas/measurement home page (`src/routes/(site)/+page.svelte`, `src/lib/components/home/Atlas.svelte`).  
 **Prerequisites:** Subphase 0.1  
 **Unlocks:** Subphase 0.3
 

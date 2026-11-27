@@ -1,7 +1,7 @@
 # Subphase 4.1: Origin-to-Echo & Multi-Hop Recursive Lineage API Endpoints
 
 **Phase:** Phase 4 — Scripture Echoes — Gantt Timeline & Family-Tree Node Graph  
-**Status:** Ready for Execution  
+**Status:** Partial (2026-11-27) — `GET /api/echoes?b=&c=&v=` (`getEchoes` in `src/lib/server/bible.ts`) is live for 1-hop `earlier`/`later` echoes. Multi-hop recursive lineage endpoint (`depth > 1`) remains.  
 **Prerequisites:** Phase 1 (Subphase 1.4) and Phase 2 Complete  
 **Unlocks:** Subphase 4.2 and Subphase 4.3
 

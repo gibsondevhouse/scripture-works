@@ -1,7 +1,7 @@
 # Subphase 2.3: Synchronized Multi-Column Reader & Original Language Controls
 
 **Phase:** Phase 2 — 3-Pane Workspace Shell, Command Palette & Multi-Version Reader  
-**Status:** Ready for Execution  
+**Status:** Done (2026-11-27) — Implemented in `Reader.svelte`, `ReaderFlow.svelte`, `src/lib/layout.ts`, `src/lib/hebrew.ts`, and `src/lib/server/bible.ts` (including USFM-driven Read mode layout and `versification_map` alignment). Only `A-`/`A+` font-size buttons remain if desired.  
 **Prerequisites:** Subphase 2.1, Subphase 2.2  
 **Unlocks:** Subphase 2.4
 

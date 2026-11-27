@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { bible, bookByAbbrev } from '#lib/bible.js';
+	import SignInPrompt from '#lib/components/account/SignInPrompt.svelte';
+	import StudyQueue from '#lib/components/study/StudyQueue.svelte';
 	import { NT_CHAPTERS, OT_CHAPTERS, books, divisions } from '#lib/data/canon.js';
 	import {
 		bookProgress,
@@ -12,8 +16,98 @@
 		toggle
 	} from '#lib/plan.js';
 
+	interface LivePlan {
+		id: string;
+		planType: 'canonical' | 'chronological' | 'balanced';
+		startDate: string;
+		targetEndDate: string;
+		dailyChapterTarget: number;
+		completedCount: number;
+		totalCount: number;
+		overdueCount: number;
+		otCompleted: number;
+		ntCompleted: number;
+		bookCounts: Record<string, number>;
+		todayItems: Array<{
+			bookAbbrev: string;
+			chapter: number;
+			scheduledDate: string;
+			completed: boolean;
+		}>;
+	}
+
+	const PLAN_LABELS: Record<LivePlan['planType'], string> = {
+		canonical: 'Canonical plan',
+		chronological: 'Chronological plan',
+		balanced: 'Balanced OT + NT plan'
+	};
+
+	let tab = $state<'plan' | 'study'>('plan');
+	let livePlan = $state<LivePlan | null>(null);
+	let loadingLive = $state(false);
+	let startingPlan = $state(false);
+
 	let plan = $state(samplePlan());
 	let justRebalanced = $state(false);
+
+	async function loadActivePlan() {
+		if (!page.data.user) {
+			livePlan = null;
+			return;
+		}
+		loadingLive = true;
+		try {
+			const res = await fetch('/api/plans/active');
+			if (res.ok) {
+				const data = (await res.json()) as { plan: LivePlan | null };
+				livePlan = data.plan;
+			}
+		} finally {
+			loadingLive = false;
+		}
+	}
+
+	$effect(() => {
+		void page.data.user?.id;
+		void loadActivePlan();
+	});
+
+	async function startNewPlan(planType: LivePlan['planType']) {
+		startingPlan = true;
+		justRebalanced = false;
+		try {
+			const res = await fetch('/api/plans', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ planType })
+			});
+			if (res.ok) {
+				await loadActivePlan();
+			}
+		} finally {
+			startingPlan = false;
+		}
+	}
+
+	async function toggleLiveChapter(bookAbbrev: string, chapter: number, currentCompleted: boolean) {
+		const res = await fetch('/api/progress', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ book: bookAbbrev, chapter, read: !currentCompleted })
+		});
+		if (res.ok) {
+			justRebalanced = false;
+			await loadActivePlan();
+		}
+	}
+
+	async function rebalanceLive() {
+		const res = await fetch('/api/plans/rebalance', { method: 'POST' });
+		if (res.ok) {
+			justRebalanced = true;
+			await loadActivePlan();
+		}
+	}
 
 	const stats = $derived(progress(plan));
 	const late = $derived(overdue(plan).length);
@@ -43,12 +137,140 @@
 	}
 
 	function pct(part: number, whole: number): number {
-		return Math.round((part / whole) * 100);
+		return whole === 0 ? 0 : Math.round((part / whole) * 100);
 	}
 </script>
 
 <section class="plan" aria-label="Reading plan">
-	<header class="hero">
+	{#if page.data.user}
+		<div class="subtabs" role="tablist" aria-label="Plan and study views">
+			<button type="button" role="tab" aria-selected={tab === 'plan'} onclick={() => (tab = 'plan')}>
+				Reading plan
+			</button>
+			<button type="button" role="tab" aria-selected={tab === 'study'} onclick={() => (tab = 'study')}>
+				Study queue &amp; notes
+			</button>
+		</div>
+	{:else}
+		<div class="preview-banner">
+			<SignInPrompt message="Previewing sample plan. Sign in to save your own reading plan and progress." />
+		</div>
+	{/if}
+
+	{#if page.data.user && tab === 'study'}
+		<StudyQueue />
+	{:else if page.data.user && loadingLive && !livePlan}
+		<p class="loading">Loading your reading plan…</p>
+	{:else if page.data.user && !livePlan}
+		<div class="starter">
+			<h2>Start a reading plan</h2>
+			<p>Choose a schedule to read through Scripture at your own pace. You can rebalance anytime without losing history.</p>
+			<div class="tracks-grid">
+				<button type="button" class="track-card" disabled={startingPlan} onclick={() => startNewPlan('canonical')}>
+					<strong>Canonical</strong>
+					<span>Genesis to Revelation in order (1 year)</span>
+				</button>
+				<button type="button" class="track-card" disabled={startingPlan} onclick={() => startNewPlan('chronological')}>
+					<strong>Chronological</strong>
+					<span>Books ordered by historical era (1 year)</span>
+				</button>
+				<button type="button" class="track-card" disabled={startingPlan} onclick={() => startNewPlan('balanced')}>
+					<strong>Balanced OT + NT</strong>
+					<span>Old and New Testaments woven together (1 year)</span>
+				</button>
+			</div>
+		</div>
+	{:else if page.data.user && livePlan}
+		{@const livePct = livePlan.totalCount > 0 ? (livePlan.completedCount / livePlan.totalCount) * 100 : 0}
+		<header class="hero">
+			<div class="figure">
+				<p class="big">{livePct.toFixed(1)}<span>%</span></p>
+				<p class="sub">
+					<b>{PLAN_LABELS[livePlan.planType]}</b> · {livePlan.completedCount.toLocaleString('en-US')} of
+					{livePlan.totalCount.toLocaleString('en-US')} chapters read
+				</p>
+			</div>
+			<dl class="tracks">
+				<div>
+					<dt>Old Testament <b>{livePlan.otCompleted}/{OT_CHAPTERS}</b></dt>
+					<dd><progress max={OT_CHAPTERS} value={livePlan.otCompleted}>{pct(livePlan.otCompleted, OT_CHAPTERS)}%</progress></dd>
+				</div>
+				<div>
+					<dt>New Testament <b>{livePlan.ntCompleted}/{NT_CHAPTERS}</b></dt>
+					<dd><progress max={NT_CHAPTERS} value={livePlan.ntCompleted}>{pct(livePlan.ntCompleted, NT_CHAPTERS)}%</progress></dd>
+				</div>
+				<p class="finish">Target finish <b>{livePlan.targetEndDate}</b> at {livePlan.dailyChapterTarget} chapters a day.</p>
+			</dl>
+		</header>
+
+		<div class="notice" aria-live="polite">
+			{#if livePlan.overdueCount > 0}
+				<p>Behind by {livePlan.overdueCount} {livePlan.overdueCount === 1 ? 'chapter' : 'chapters'}.</p>
+				<button type="button" class="action" onclick={rebalanceLive}>Rebalance plan</button>
+			{:else if justRebalanced}
+				<p class="calm">Plan rebalanced. Nothing is late, and your reading history is untouched.</p>
+			{:else}
+				<p class="calm">You are on schedule.</p>
+			{/if}
+		</div>
+
+		<div class="body">
+			<div class="today">
+				<h3>Today</h3>
+				<ul>
+					{#each livePlan.todayItems as item (`${item.bookAbbrev}-${item.chapter}`)}
+						{@const b = bookByAbbrev(item.bookAbbrev)}
+						<li class:done={item.completed}>
+							<button
+								type="button"
+								role="checkbox"
+								aria-checked={item.completed}
+								aria-label="Mark {b ? b.name : item.bookAbbrev} {item.chapter} as read"
+								onclick={() => toggleLiveChapter(item.bookAbbrev, item.chapter, item.completed)}
+							>
+								<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+									<path
+										d="m4.500 8.250 2.250 2.250 4.750-5"
+										stroke="currentColor"
+										stroke-width="1.75"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+								</svg>
+							</button>
+							<span class="what">{b ? b.name : item.bookAbbrev} {item.chapter}</span>
+							<span class="meta">{item.scheduledDate}</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+
+			<div class="matrix">
+				<h3>All 66 books</h3>
+				{#each groups as group (group.name)}
+					<div class="division">
+						<p>{group.name}</p>
+						<ul>
+							{#each group.books as book (book.name)}
+								{@const abbrev = books.indexOf(book)}
+								{@const bObj = abbrev >= 0 ? bible[abbrev] : undefined}
+								{@const read = (bObj && livePlan.bookCounts[bObj.abbrev]) || 0}
+								<li
+									class:full={read === book.chapters}
+									class:some={read > 0 && read < book.chapters}
+									title="{book.name}: {read} of {book.chapters} chapters"
+								>
+									<span>{book.short}</span>
+									<progress max={book.chapters} value={read}>{read} of {book.chapters}</progress>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{:else}
+		<header class="hero">
 		<div class="figure">
 			<p class="big">{stats.percent.toFixed(1)}<span>%</span></p>
 			<p class="sub"><b>Sample plan</b> · {stats.total.toLocaleString('en-US')} of 1,189 chapters read</p>
@@ -134,9 +356,82 @@
 			{/each}
 		</div>
 	</div>
+	{/if}
 </section>
 
 <style>
+	.subtabs {
+		display: flex;
+		gap: 0.25rem;
+		padding: 0.75rem 1.5rem 0;
+		border-bottom: 1px solid var(--border-subtle);
+	}
+	.subtabs button {
+		padding: 0.5rem 0.875rem;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		background: none;
+		color: var(--text-secondary);
+		font-family: var(--sans);
+		font-size: 0.8125rem;
+		cursor: pointer;
+	}
+	.subtabs button[aria-selected='true'] {
+		color: var(--text-primary);
+		border-bottom-color: var(--accent-gold);
+	}
+	.preview-banner,
+	.loading {
+		padding: 0.75rem 1.5rem 0;
+		margin: 0;
+		font-size: 0.875rem;
+		color: var(--text-secondary);
+	}
+	.starter {
+		padding: 2rem 1.5rem;
+		display: grid;
+		gap: 1rem;
+		max-width: 48rem;
+	}
+	.starter h2 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: 1.5rem;
+		color: var(--text-primary);
+	}
+	.starter p {
+		margin: 0;
+		font-size: 0.9375rem;
+		color: var(--text-secondary);
+	}
+	.tracks-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 0.75rem;
+	}
+	.track-card {
+		display: grid;
+		gap: 0.375rem;
+		padding: 1rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 8px;
+		background: var(--bg-surface);
+		color: var(--text-primary);
+		text-align: left;
+		cursor: pointer;
+	}
+	.track-card:hover {
+		border-color: var(--gold-line);
+	}
+	.track-card strong {
+		font-size: 0.9375rem;
+		color: var(--gold-pale);
+	}
+	.track-card span {
+		font-size: 0.8125rem;
+		color: var(--text-secondary);
+	}
 	.plan {
 		display: flex;
 		flex-direction: column;

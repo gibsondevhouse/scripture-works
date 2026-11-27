@@ -22,3 +22,18 @@ Before declaring `scripture.works` v1 officially launched, the Project Manager c
 - [ ] Every core workflow (jumping via `⌘K`, comparing 3 columns, toggling Hebrew *niqqud*, inspecting word diffs, completing a reading plan chapter, running Zero-Guilt Rebalance, tagging a study passage, exploring the Echoes Gantt/Family-Tree, and querying Gemini BYOK) works seamlessly without touching the mouse.
 - [ ] The 60-second operational demo and launch documents are uploaded to the Google Drive `01 - Product & Strategy` and `04 - Pitch & Outreach` folders.
 - [ ] Visiting `https://scripture.works` loads over secure HTTPS with all 10 translations, cross-reference echoes, brand SVGs, and the 1200×630 Open Graph preview image live.
+
+---
+
+## 3. Build Status (2026-11-27)
+
+**Done ahead of schedule (security, quality & error-handling foundations):**
+- **Strict CSP (`PS-8`):** `vite.config.ts` configures SvelteKit nonce-based CSP (`default-src 'self'`, `script-src 'self'`, `font-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, announcer hash only), verified by `src/lib/csp/csp.spec.ts`.
+- **Security Headers & Rate Limiting (`PS-9`, `PS-16`):** `src/hooks.server.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy`, `Strict-Transport-Security` (in prod), and rate-limits `/api/*` via `src/lib/server/rate-limit.ts`.
+- **Least-Privilege DB Roles (`PS-20`):** `db/migrations/002_roles.sql` creates `sw_app_read` and `sw_app_write` and revokes `schema_migrations` access, verified by `src/lib/server/db-roles.spec.ts` and `db-write.spec.ts`.
+- **Calm Error Page & Tooling:** `src/routes/+error.svelte`, Prettier, ESLint, `svelte-check`, and 77 Vitest unit tests are in place and passing.
+
+**Remaining in Phase 6:**
+- **6.1:** Full E2E keyboard-only QA and accessibility certification once Phases 1.5–5 are complete.
+- **6.2:** 60-second operational demo capture and Google Drive collateral population.
+- **6.3:** Production Render/PostgreSQL provisioning, production seeding, DNS, and SSL cutover.

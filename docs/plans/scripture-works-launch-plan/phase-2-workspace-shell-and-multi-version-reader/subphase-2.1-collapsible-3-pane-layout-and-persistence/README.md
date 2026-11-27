@@ -1,7 +1,7 @@
 # Subphase 2.1: Collapsible 3-Pane Workspace Shell, Focus Mode & State Persistence
 
 **Phase:** Phase 2 — 3-Pane Workspace Shell, Command Palette & Multi-Version Reader  
-**Status:** Ready for Execution  
+**Status:** Done — Diverged UX (2026-11-27). Implemented in `src/lib/components/app/AppWorkspace.svelte`, `BookRail.svelte`, `CompareDrawer.svelte`, `ChapterTurn.svelte`, `src/lib/prefs.ts`, and `src/routes/(app)/app/`. Uses **Read** vs **Study** modes instead of `F` Focus Mode / `]` drawer toggle, and a `Compare` drawer (`CompareStack` + `EchoList`) instead of the 3-tab Gemini/Diff/Notes drawer. `AccountControl` waits on Subphase 1.5.  
 **Prerequisites:** Phase 1 Complete  
 **Unlocks:** Subphase 2.2, Subphase 2.3, Subphase 2.4
 

@@ -20,9 +20,9 @@ Phase 1 builds the engine room of `scripture.works`. Before we can build the 3-p
 ## 2. Phase 1 Exit Gate (PM Sign-Off Checklist)
 
 Before moving from Phase 1 to Phase 2, the Project Manager can verify:
-- [ ] The application starts up cleanly on a local development URL (`http://localhost:5173`) and continues to serve the polished landing page while exposing the `/app` workspace route.
-- [ ] The database seeding command finishes in under 10 seconds and reports that **all 10 approved Bible translations** (and zero unauthorized files) are loaded.
-- [ ] A quick test query returns Genesis 1:1 and John 3:16 across English, Hebrew, and Greek, confirms that Hebrew chapter/verse differences (like Malachi 3 vs. 4) are mapped accurately, and shows thousands of cross-reference echoes ready for visualization.
+- [x] The application starts up cleanly on a local development URL (`http://localhost:5173`) and serves the Atlas home page at `/` while exposing the live `/app` workspace route.
+- [x] The database seeding command finishes in under 10 seconds and reports that **all 10 approved Bible translations** (and zero unauthorized files) are loaded.
+- [x] A quick test query returns Genesis 1:1 and John 3:16 across English, Hebrew, and Greek, confirms that Hebrew chapter/verse differences (like Malachi 3 vs. 4) are mapped accurately, and shows thousands of cross-reference echoes ready for visualization.
 - [ ] Signing in works both with Google and with an emailed one-time code; two different accounts show two separate, empty workspaces, and the account isolation tests from Subphase 1.5 pass.
 - [ ] A test value encrypted in the browser and saved cannot be found by searching the raw database, unlocks with the passphrase on a second device, and the encryption tests from Subphase 1.6 pass.
 
@@ -60,6 +60,6 @@ The app project now exists. It was started ahead of the database work because th
 - *Resolved:* `en_web.json` carries 39 footnote fragments (`God " (Elohim).`) and spaces before nearly every punctuation mark; `en_bsb.json` has 59 stray `[’’]` marks; KJV, ASV, YLT and Darby have stray spaces. The seeder removes all of these. The words supplied in brackets in YLT (`[is]`) are part of that translation and are kept.
 - **Open — the Hebrew text is missing Joel chapter 4.** `he_wlc.json` stops at Hebrew Joel 3 (21 verses short of the standard Westminster Leningrad Codex count of 23,213). In the reader, English Joel 3 will have no Hebrew beside it. The seeder reports the gap on every run. Fixing it needs a second public-domain WLC source for that chapter. *PM to decide whether to source it before launch.*
 - **Open — the Douay-Rheims uses different numbering.** It follows the Latin Vulgate: its Psalm 22 is everyone else's Psalm 23, and 214 chapters have different verse counts. Side by side with other translations it will be misaligned until a Vulgate-to-English map is built (not in any subphase). *PM to decide: build the map, or leave DRA out of side-by-side reading in v1.*
-- **Open — the cross-references need a credit line.** The OpenBible.info dataset is licensed CC BY, so the site must credit it (for example on an "About the texts" or credits page). The plan called these references public domain; they are not.
+- **Open — the cross-references need a credit line.** The OpenBible.info dataset is licensed CC BY, so the site must credit it (for example on an "About the texts" or credits page). The plan called these references public domain; they are not. The same page must also credit Theographic Bible Metadata (Robert Rouse, CC BY-SA 4.0), the source of the Chronological reading plan's order (Subphase 3.1), naming the chronologies it follows (Floyd Nolen Jones; Ussher, via Torrey's Treasury of Scripture Knowledge).
 - *Note:* the 1.4 checklist lists Acts 8:32–35 under Isaiah 53:5. Acts 8:32–33 quotes Isaiah 53:7–8, so those edges are stored on 53:7 and 53:8.
 - *Note for Phase 2:* if Gemini vectors are used for search, every visitor's search words would have to be sent to Google to be compared. The offline vectors keep search on `scripture.works` (PS-7). The choice should be made before the `⌘K` search is built.

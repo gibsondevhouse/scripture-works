@@ -1,7 +1,7 @@
 # Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Tailwind Design Token Scaffold
 
 **Phase:** Phase 1 — Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline  
-**Status:** Ready for Execution  
+**Status:** Done (2026-11-27) — SvelteKit, Svelte 5 runes, TypeScript, Tailwind CSS 4, Node adapter, Vitest, Prettier, ESLint, self-hosted fonts (`static/fonts/`), and token stylesheets (`src/lib/styles/foundation.css`, `site.css`, `app.css`) are in place.  
 **Prerequisites:** Phase 0 Complete  
 **Unlocks:** Subphase 1.2 and Phase 2 Workspace Shell
 

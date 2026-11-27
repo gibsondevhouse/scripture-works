@@ -17,6 +17,7 @@
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
 		"data:fetch": "node scripts/fetch-data.ts",
+		"data:chronology": "node scripts/derive-chronology.ts",
 		"db:up": "docker compose up -d --wait",
 		"db:migrate": "node scripts/migrate.ts",
 		"db:seed:corpus": "node scripts/seed-bible.ts",
@@ -50,6 +51,7 @@
 		"vitest": "^5.1.0"
 	},
 	"dependencies": {
+		"better-auth": "^1.7.28",
 		"pg": "^8.23.1"
 	}
 }

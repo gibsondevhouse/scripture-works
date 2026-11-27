@@ -31,7 +31,7 @@ export default defineConfig({
 					'frame-ancestors': ['none'],
 					'base-uri': ['self'],
 					'object-src': ['none'],
-					'form-action': ['self']
+					'form-action': ['self', 'https://accounts.google.com']
 				}
 			}
 		})

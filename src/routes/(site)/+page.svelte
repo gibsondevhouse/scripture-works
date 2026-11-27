@@ -140,6 +140,7 @@
 		<p>
 			<span>© {year} scripture.works</span>
 			<span>This site loads no trackers and nothing from other companies.</span>
+			<span><a href="/privacy">Privacy</a></span>
 		</p>
 		<p>
 			<span>Figures are counted from the Berean Standard Bible.</span>

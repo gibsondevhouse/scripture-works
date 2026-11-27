@@ -1,7 +1,7 @@
 # Subphase 0.4: Echoes 4-Lane Figure Upgrade & Brand Token Alignment
 
 **Phase:** Phase 0 — Pre-Launch Landing Page Hardening & Brand Asset Completion  
-**Status:** Ready for Execution  
+**Status:** Superseded (2026-11-27) — Brand tokens are live in `src/lib/styles/foundation.css`; the static Echoes figure was superseded by the live Atlas (`Atlas.svelte`) and `EchoesTimeline.svelte`.  
 **Prerequisites:** Subphases 0.1, 0.2, 0.3  
 **Unlocks:** Phase 0 Exit Gate & Phase 1
 

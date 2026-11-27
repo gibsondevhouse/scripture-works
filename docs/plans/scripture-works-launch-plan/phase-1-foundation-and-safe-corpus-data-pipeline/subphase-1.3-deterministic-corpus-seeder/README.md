@@ -1,7 +1,7 @@
 # Subphase 1.3: Deterministic 10-File Safe Corpus Seeder & Versification Map
 
 **Phase:** Phase 1 — Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline  
-**Status:** Built 2026-11-25 — awaiting PM sign-off (see the Phase 1 build status)  
+**Status:** Done (2026-11-27) — `scripts/fetch-data.ts`, `scripts/seed-bible.ts`, `scripts/seed-layout.ts`, `src/lib/server/corpus-allowlist.ts`, `corpus-text.ts`, `usfm.ts`, and `versification.ts` are implemented and tested.  
 **Prerequisites:** Subphase 1.2  
 **Unlocks:** Subphase 1.4 and Phase 2 Multi-Version Reader
 

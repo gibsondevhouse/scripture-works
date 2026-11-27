@@ -1,7 +1,7 @@
 # Subphase 1.4: Cross-Reference (`scripture_echoes`) & Vector RAG Embedding Pipeline
 
 **Phase:** Phase 1 — Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline  
-**Status:** Built 2026-11-25 — awaiting PM sign-off (see the Phase 1 build status)  
+**Status:** Done (2026-11-27) — `scripts/seed-echoes.ts`, `scripts/seed-embeddings.ts`, `src/lib/server/crossrefs.ts`, and `embeddings.ts` are implemented and tested.  
 **Prerequisites:** Subphase 1.3  
 **Unlocks:** Phase 2 (`⌘K` Hybrid Search), Phase 4 (Scripture Echoes), and Phase 5 (Grounded RAG AI)
 

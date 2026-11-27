@@ -26,3 +26,9 @@ Before moving from Phase 5 to Phase 6, the Project Manager can verify:
 - [ ] In the Gemini tab, the **Active Context Pill Bar** shows the currently open passage and translations, and clicking `✦ Why do these translations differ?` streams a grounded explanation comparing the active English and Hebrew/Greek texts.
 - [ ] Every Bible verse mentioned in the AI response renders as a gold pill that previews the verse text on hover and navigates the reader on click.
 - [ ] Clicking `[ ✦ Save Insight to Passage Notes ]` appends the insight to the passage's Markdown note, and the footer displays live token and estimated dollar cost telemetry.
+
+---
+
+## 3. Build Status (2026-11-27)
+
+**Not Started.** `vite.config.ts` already notes that Phase 5 will add `https://generativelanguage.googleapis.com` to the CSP `connect-src` directive when BYOK Gemini support is built. Note saving (5.3) also depends on Subphase 1.6 (encrypted notes).
