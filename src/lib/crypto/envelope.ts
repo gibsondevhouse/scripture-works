@@ -24,11 +24,7 @@ export function buildAad(ctx: EnvelopeContext): Uint8Array<ArrayBuffer> {
 	return new Uint8Array(buf);
 }
 
-export async function encryptField(
-	key: CryptoKey,
-	plaintext: string,
-	ctx: EnvelopeContext
-): Promise<string> {
+export async function encryptField(key: CryptoKey, plaintext: string, ctx: EnvelopeContext): Promise<string> {
 	const ivBuf = new ArrayBuffer(12);
 	const iv = new Uint8Array(ivBuf);
 	crypto.getRandomValues(iv);
@@ -47,11 +43,7 @@ export async function encryptField(
 	return `sw1.${toBase64Url(iv)}.${toBase64Url(new Uint8Array(ciphertext))}`;
 }
 
-export async function decryptField(
-	key: CryptoKey,
-	envelope: string,
-	ctx: EnvelopeContext
-): Promise<string> {
+export async function decryptField(key: CryptoKey, envelope: string, ctx: EnvelopeContext): Promise<string> {
 	if (!isEnvelope(envelope)) {
 		throw new Error('Invalid encrypted envelope format.');
 	}

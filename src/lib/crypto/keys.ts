@@ -120,10 +120,7 @@ async function unwrapDataKey(
 
 async function toNonExtractable(extractableKey: CryptoKey): Promise<CryptoKey> {
 	const raw = await crypto.subtle.exportKey('raw', extractableKey);
-	return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, false, [
-		'encrypt',
-		'decrypt'
-	]);
+	return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
 export async function createVaultBundle(
@@ -138,11 +135,10 @@ export async function createVaultBundle(
 		throw new Error(`Passphrase must be at least ${MIN_PASSPHRASE_LENGTH} characters.`);
 	}
 
-	const extractableDataKey = await crypto.subtle.generateKey(
-		{ name: 'AES-GCM', length: 256 },
-		true,
-		['encrypt', 'decrypt']
-	);
+	const extractableDataKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, [
+		'encrypt',
+		'decrypt'
+	]);
 
 	const kdfSalt = randomBytes(16);
 	const recoverySalt = randomBytes(16);

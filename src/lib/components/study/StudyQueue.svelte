@@ -76,14 +76,9 @@
 		};
 	});
 
-	const filtered = $derived(
-		statusFilter === 'all' ? items : items.filter((i) => i.status === statusFilter)
-	);
+	const filtered = $derived(statusFilter === 'all' ? items : items.filter((i) => i.status === statusFilter));
 
-	async function updateItem(
-		item: TrackingItem,
-		patch: Partial<Pick<TrackingItem, 'status' | 'priority'>>
-	) {
+	async function updateItem(item: TrackingItem, patch: Partial<Pick<TrackingItem, 'status' | 'priority'>>) {
 		const next = { ...item, ...patch };
 		items = items.map((i) => (i.id === item.id ? next : i));
 		await fetch('/api/tracking', {
@@ -106,7 +101,9 @@
 		for (const n of notes) {
 			if (n.body === null) continue;
 			const book = bookByAbbrev(n.bookAbbrev);
-			const label = book ? `${book.name} ${n.chapter}:${n.verseStart}` : `${n.bookAbbrev} ${n.chapter}:${n.verseStart}`;
+			const label = book
+				? `${book.name} ${n.chapter}:${n.verseStart}`
+				: `${n.bookAbbrev} ${n.chapter}:${n.verseStart}`;
 			lines.push(`## ${label}`, '', n.body, '');
 		}
 		const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
@@ -148,8 +145,13 @@
 				{#each filtered as item (item.id)}
 					{@const b = bookByAbbrev(item.bookAbbrev)}
 					<li class="row">
-						<a href={b ? placeHref({ book: b, chapter: item.chapter, verse: item.verseStart || undefined }) : '/app'}>
-							{b ? b.name : item.bookAbbrev} {item.chapter}{#if item.verseStart > 0}:{item.verseStart}{/if}
+						<a
+							href={b
+								? placeHref({ book: b, chapter: item.chapter, verse: item.verseStart || undefined })
+								: '/app'}
+						>
+							{b ? b.name : item.bookAbbrev}
+							{item.chapter}{#if item.verseStart > 0}:{item.verseStart}{/if}
 						</a>
 						<select
 							aria-label="Status"
@@ -165,7 +167,8 @@
 						<select
 							aria-label="Priority"
 							value={item.priority}
-							onchange={(e) => updateItem(item, { priority: e.currentTarget.value as TrackingItem['priority'] })}
+							onchange={(e) =>
+								updateItem(item, { priority: e.currentTarget.value as TrackingItem['priority'] })}
 						>
 							<option value="none">No priority</option>
 							<option value="low">Low</option>
@@ -186,7 +189,8 @@
 						{@const b = bookByAbbrev(n.bookAbbrev)}
 						<li>
 							<a href={b ? placeHref({ book: b, chapter: n.chapter, verse: n.verseStart }) : '/app'}>
-								{b ? b.name : n.bookAbbrev} {n.chapter}:{n.verseStart}
+								{b ? b.name : n.bookAbbrev}
+								{n.chapter}:{n.verseStart}
 							</a>
 							{#if n.body !== null}
 								<p>{n.body}</p>

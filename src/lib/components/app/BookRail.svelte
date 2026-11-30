@@ -4,8 +4,10 @@
 	import Mark from '#lib/components/Mark.svelte';
 	import AccountControl from '#lib/components/account/AccountControl.svelte';
 	import { bible, placeHref, type BibleBook } from '#lib/bible.js';
+	import { ECHOES_PATH, plansHref, type WorkspaceView } from '#lib/plans/nav.js';
+	import { plansNav, type PlansSection } from '#lib/stores/plans.svelte.js';
 
-	type View = 'reader' | 'plan' | 'echoes';
+	type View = WorkspaceView;
 
 	let {
 		view,
@@ -13,16 +15,18 @@
 		chapter,
 		readChapters = new Set<number>(),
 		bookProgress = {},
-		onview,
+		readerHref,
 		ongoto,
 		oncollapse
 	}: {
 		view: View;
-		book: BibleBook;
+		/** The book being read, or last read; null before this browser has read anything. */
+		book: BibleBook | null;
 		chapter: number;
 		readChapters?: Set<number>;
 		bookProgress?: Record<string, number>;
-		onview: (view: View) => void;
+		/** Where Reader goes: the chapter being read, or the one last read. */
+		readerHref: string;
 		ongoto: () => void;
 		oncollapse?: () => void;
 	} = $props();
@@ -32,7 +36,7 @@
 	let open = $derived.by<BibleBook | null>(() => (void book, null));
 	let list = $state<HTMLElement>();
 	// The testament whose books are listed: the current book's, until the visitor switches.
-	let testament = $derived<'OT' | 'NT'>(book.testament);
+	let testament = $derived<'OT' | 'NT'>(book?.testament ?? 'OT');
 	const shown = $derived(open);
 	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -55,6 +59,13 @@
 		}
 		return groups;
 	});
+
+	const planLinks: { label: string; section: PlansSection; match: PlansSection['kind'][] }[] = [
+		{ label: 'Your plans', section: { kind: 'yours' }, match: ['yours', 'plan'] },
+		{ label: 'Discover', section: { kind: 'discover', shelf: 'all' }, match: ['discover', 'template'] },
+		{ label: 'Create a plan', section: { kind: 'create' }, match: ['create'] },
+		{ label: 'Study queue', section: { kind: 'study' }, match: ['study'] }
+	];
 
 	function switchTestament(next: 'OT' | 'NT') {
 		testament = next;
@@ -99,11 +110,7 @@
 
 	<ul class="views">
 		<li>
-			<button
-				type="button"
-				aria-current={view === 'reader' ? 'page' : undefined}
-				onclick={() => onview('reader')}
-			>
+			<a class="v" href={readerHref} aria-current={view === 'reader' ? 'page' : undefined}>
 				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<path
 						d="M2.5 3.5 8 5l5.5-1.5v8.5L8 13.5 2.5 12Z M8 5v8.5"
@@ -113,14 +120,10 @@
 					/>
 				</svg>
 				Reader
-			</button>
+			</a>
 		</li>
 		<li>
-			<button
-				type="button"
-				aria-current={view === 'plan' ? 'page' : undefined}
-				onclick={() => onview('plan')}
-			>
+			<a class="v" href={plansNav.href} aria-current={view === 'plan' ? 'page' : undefined}>
 				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<rect
 						x="2.5"
@@ -137,16 +140,29 @@
 						stroke-linecap="round"
 					/>
 				</svg>
-				Reading plan
-				<small>Sample</small>
-			</button>
+				Plans
+				{#if plansNav.active.length > 0}
+					<small aria-label="{plansNav.active.length} active">{plansNav.active.length}</small>
+				{/if}
+			</a>
+			{#if view === 'plan'}
+				<ul class="sub" aria-label="Plans">
+					{#each planLinks as l (l.label)}
+						<li>
+							<a
+								class="v"
+								href={plansHref(l.section)}
+								aria-current={l.match.includes(plansNav.section.kind) ? 'page' : undefined}
+							>
+								{l.label}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		</li>
 		<li>
-			<button
-				type="button"
-				aria-current={view === 'echoes' ? 'page' : undefined}
-				onclick={() => onview('echoes')}
-			>
+			<a class="v" href={ECHOES_PATH} aria-current={view === 'echoes' ? 'page' : undefined}>
 				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<circle cx="3.5" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" /><circle
 						cx="12.5"
@@ -161,11 +177,11 @@
 					/>
 				</svg>
 				Echoes timeline
-			</button>
+			</a>
 		</li>
 	</ul>
 
-	<div class="canon">
+	<div class="canon" hidden={view === 'plan'}>
 		<div class="testaments" role="group" aria-label="Testament">
 			<button type="button" aria-pressed={testament === 'OT'} onclick={() => switchTestament('OT')}>
 				Old
@@ -190,7 +206,6 @@
 									data-here={isHere ? '' : undefined}
 									href={placeHref({ book: b, chapter: 1 })}
 									aria-current={isHere && view === 'reader' ? 'page' : undefined}
-									onclick={() => onview('reader')}
 								>
 									<span class="book-title">
 										<i class="dot" aria-hidden="true"></i>
@@ -250,7 +265,6 @@
 												href={placeHref({ book: b, chapter: n })}
 												aria-current={isHere && n === chapter && view === 'reader' ? 'page' : undefined}
 												aria-label="{b.name} {n}{isHere && readChapters.has(n) ? ' (read)' : ''}"
-												onclick={() => onview('reader')}
 											>
 												{n}
 											</a>
@@ -265,7 +279,7 @@
 		</div>
 	</div>
 
-	<AccountControl user={page.data.user ?? null} next={placeHref({ book, chapter })} />
+	<AccountControl user={page.data.user ?? null} next={page.url.pathname} />
 </nav>
 
 <style>
@@ -370,7 +384,7 @@
 		padding: 0;
 		list-style: none;
 	}
-	.views button,
+	.views .v,
 	.book {
 		display: flex;
 		align-items: center;
@@ -384,20 +398,21 @@
 		letter-spacing: -0.005em;
 		color: var(--text-secondary);
 		text-align: start;
+		text-decoration: none;
 		transition:
 			color 0.15s var(--ease-out),
 			background-color 0.15s var(--ease-out);
 	}
-	.views button:hover,
+	.views .v:hover,
 	.book:hover {
 		color: var(--text-primary);
 		background: var(--bg-hover);
 	}
-	.views button:active,
+	.views .v:active,
 	.book:active {
 		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 	}
-	.views button[aria-current] {
+	.views .v[aria-current] {
 		color: var(--text-primary);
 		background: var(--bg-hover);
 		box-shadow: inset 0 1px 0 var(--edge-light);
@@ -407,7 +422,7 @@
 		width: 1rem;
 		height: 1rem;
 	}
-	.views button[aria-current] svg {
+	.views .v[aria-current] svg {
 		color: var(--accent-gold);
 	}
 	.views small {
@@ -417,6 +432,34 @@
 		color: var(--text-secondary);
 	}
 
+	.sub {
+		margin: 1px 0 0.25rem;
+		padding-left: 1.5rem;
+	}
+	.sub .v {
+		display: flex;
+		align-items: center;
+		width: 100%;
+		min-height: 1.875rem;
+		padding: 0 0.5rem;
+		border-radius: 6px;
+		font-size: 0.8125rem;
+		color: var(--text-secondary);
+		text-align: start;
+		transition:
+			color 0.15s var(--ease-out),
+			background-color 0.15s var(--ease-out);
+	}
+	.sub .v:hover {
+		color: var(--text-primary);
+		background: var(--bg-hover);
+	}
+	.sub .v[aria-current] {
+		color: var(--gold-pale);
+	}
+	.canon[hidden] {
+		display: none;
+	}
 	.canon {
 		display: flex;
 		flex-direction: column;
@@ -618,7 +661,7 @@
 		stroke: #3ecf8e;
 	}
 	@media (pointer: coarse) {
-		.views button,
+		.views .v,
 		.book,
 		.goto,
 		.brand {

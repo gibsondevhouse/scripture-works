@@ -65,9 +65,7 @@ export async function setChapterRead(
 			await client.query(
 				`UPDATE reading_plan_items
 				    SET completed_at = NOW()
-				  WHERE plan_id IN (
-				          SELECT id FROM reading_plans WHERE user_id = $1 AND is_active = TRUE
-				        )
+				  WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
 				    AND book_abbrev = $2
 				    AND chapter = $3
 				    AND completed_at IS NULL`,
@@ -87,9 +85,7 @@ export async function setChapterRead(
 			await client.query(
 				`UPDATE reading_plan_items
 				    SET completed_at = NULL
-				  WHERE plan_id IN (
-				          SELECT id FROM reading_plans WHERE user_id = $1 AND is_active = TRUE
-				        )
+				  WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
 				    AND book_abbrev = $2
 				    AND chapter = $3`,
 				[userId, bookAbbrev, chapter]

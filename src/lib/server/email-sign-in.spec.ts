@@ -54,8 +54,8 @@ describe.skipIf(!mailpitUp)('email OTP sign-in (needs `npm run db:up`)', () => {
 		for (const email of createdEmails) {
 			await pool.query('DELETE FROM "user" WHERE email = $1', [email]);
 			await pool.query('DELETE FROM "verification" WHERE identifier LIKE $1', [`%${email}%`]);
-			const found = (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`).then((r) =>
-				r.json()
+			const found = (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`).then(
+				(r) => r.json()
 			)) as { messages?: Array<{ ID: string }> };
 			const IDs = (found.messages ?? []).map((m) => m.ID);
 			if (IDs.length) {

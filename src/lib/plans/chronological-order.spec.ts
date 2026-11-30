@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { bible, bookByAbbrev } from '#lib/bible.js';
-import { CHRONOLOGICAL_RUNS, CHRONOLOGY_SOURCE } from './chronological-order.js';
-import { chronologicalChapters, generatePlanSchedule } from './plans.js';
+import { CHRONOLOGICAL_RUNS, CHRONOLOGY_SOURCE } from '#lib/data/chronological-order.js';
+import { buildSchedule, orderedChapters } from './schedule.js';
 
-const order = chronologicalChapters();
+const order = orderedChapters(
+	bible.map((b) => b.abbrev),
+	'chronological'
+);
 const position = new Map(order.map((c, i) => [`${c.bookAbbrev} ${c.chapter}`, i]));
 const at = (abbrev: string, chapter: number) => {
 	const i = position.get(`${abbrev} ${chapter}`);
@@ -74,11 +77,17 @@ describe('chronological reading order', () => {
 		expect(CHRONOLOGY_SOURCE).toMatchObject({ license: 'CC BY-SA 4.0', author: 'Robert Rouse' });
 	});
 
-	it('feeds the chronological plan without touching the database', async () => {
-		const { items, dailyTarget } = await generatePlanSchedule('chronological', '2027-01-01', '2027-12-31');
+	it('feeds the chronological plan', () => {
+		const schedule = buildSchedule({
+			chapters: order,
+			startDate: '2027-01-01',
+			pace: { kind: 'end', endDate: '2027-12-31' },
+			readDays: 127
+		});
+		const { items, dailyTarget } = schedule!;
 		expect(items).toHaveLength(1189);
 		expect(items[0]).toMatchObject({ scheduledDate: '2027-01-01', bookAbbrev: 'gn', chapter: 1 });
 		expect(items.at(-1)).toMatchObject({ scheduledDate: '2027-12-31', bookAbbrev: 'ap', chapter: 22 });
-		expect(dailyTarget).toBe(3);
+		expect(dailyTarget).toBe(4);
 	});
 });

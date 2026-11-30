@@ -6,7 +6,6 @@ import {
 	createVaultBundle,
 	rewrapWithNewPassphrase,
 	unlockWithPassphrase,
-	unlockWithRecoveryCode,
 	type VaultRecord
 } from '#lib/crypto/keys.js';
 

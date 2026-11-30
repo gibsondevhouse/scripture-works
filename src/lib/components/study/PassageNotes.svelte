@@ -143,8 +143,7 @@
 				bind:value={draft}
 				rows={3}
 				placeholder="Write a private note on verse {verse}…"
-				aria-label="Note for verse {verse}"
-			></textarea>
+				aria-label="Note for verse {verse}"></textarea>
 			{#if errorMsg}
 				<p class="error" role="alert">{errorMsg}</p>
 			{/if}

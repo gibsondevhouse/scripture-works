@@ -1,8 +1,15 @@
 import { error, json } from '@sveltejs/kit';
-import { isValidPlanType, startPlan } from '#lib/server/plans.js';
+import { createPlan, listPlans, parseNewPlan, resolveToday } from '#lib/server/plans.js';
 import { allow } from '#lib/server/rate-limit.js';
 import { requireUser } from '#lib/server/require-user.js';
 import type { RequestHandler } from './$types';
+
+/** The signed-in visitor's plans. `?today=YYYY-MM-DD` is the browser's date (see resolveToday). */
+export const GET: RequestHandler = async ({ locals, url }) => {
+	const user = requireUser(locals);
+	const plans = await listPlans(user.id, resolveToday(url.searchParams.get('today')));
+	return json({ plans });
+};
 
 export const POST: RequestHandler = async ({ locals, request }) => {
 	const user = requireUser(locals);
@@ -17,23 +24,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		throw error(400, 'Invalid JSON.');
 	}
 
-	if (!body || typeof body !== 'object') {
-		throw error(400, 'Invalid request body.');
-	}
-	const { planType, startDate, targetEndDate } = body as Record<string, unknown>;
-	if (!isValidPlanType(planType)) {
-		throw error(400, 'Invalid planType.');
-	}
-	if (startDate !== undefined && (typeof startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(startDate))) {
-		throw error(400, 'Invalid startDate.');
-	}
-	if (
-		targetEndDate !== undefined &&
-		(typeof targetEndDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(targetEndDate))
-	) {
-		throw error(400, 'Invalid targetEndDate.');
-	}
+	const today = resolveToday((body as { today?: unknown } | null)?.today);
+	const plan = parseNewPlan(body, today);
+	if (typeof plan === 'string') throw error(400, plan);
 
-	const created = await startPlan(user.id, planType, startDate, targetEndDate);
+	const created = await createPlan(user.id, plan);
+	if (typeof created === 'string') throw error(400, created);
 	return json(created, { status: 201 });
 };

@@ -1,5 +1,5 @@
 // Derives the chronological reading order (all 1,189 chapters) from Theographic Bible Metadata
-// and writes it to src/lib/server/chronological-order.ts.
+// and writes it to src/lib/data/chronological-order.ts.
 //
 //   npm run data:chronology
 //
@@ -60,7 +60,7 @@ const SOURCE = {
 } as const;
 
 const CACHE_DIR = 'data/theographic';
-const OUT = 'src/lib/server/chronological-order.ts';
+const OUT = 'src/lib/data/chronological-order.ts';
 
 /** Books with no dated verse in the source, dated from their own opening verse. */
 const BOOK_YEAR_OVERRIDES: Record<string, number> = {

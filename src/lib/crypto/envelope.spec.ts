@@ -33,7 +33,9 @@ describe('field envelope encryption (PS-26)', () => {
 		const key = await testKey();
 		const env = await encryptField(key, 'secret', baseCtx);
 
-		await expect(decryptField(key, env, { ...baseCtx, rowId: '22222222-2222-4222-8222-222222222222' })).rejects.toThrow();
+		await expect(
+			decryptField(key, env, { ...baseCtx, rowId: '22222222-2222-4222-8222-222222222222' })
+		).rejects.toThrow();
 		await expect(decryptField(key, env, { ...baseCtx, field: 'tags_enc' })).rejects.toThrow();
 		await expect(decryptField(key, env, { ...baseCtx, userId: 'user-2' })).rejects.toThrow();
 	});

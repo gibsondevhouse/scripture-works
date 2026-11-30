@@ -7,25 +7,34 @@
 		next,
 		isRead = false,
 		showSignInPrompt = false,
-		ontoggleRead
+		ontoggleRead,
+		onreachedend
 	}: {
 		prev?: Place | null;
 		next?: Place | null;
 		isRead?: boolean;
 		showSignInPrompt?: boolean;
 		ontoggleRead?: () => void;
+		/** Called once the mark button, which sits after the last verse, has come into view. */
+		onreachedend?: () => void;
 	} = $props();
+
+	let row = $state<HTMLElement>();
+
+	$effect(() => {
+		if (!row || !onreachedend) return;
+		const reached = onreachedend;
+		const watcher = new IntersectionObserver(([entry]) => {
+			if (entry.isIntersecting) reached();
+		});
+		watcher.observe(row);
+		return () => watcher.disconnect();
+	});
 </script>
 
 {#if ontoggleRead}
-	<div class="mark-row">
-		<button
-			type="button"
-			class="mark-btn"
-			class:read={isRead}
-			aria-pressed={isRead}
-			onclick={ontoggleRead}
-		>
+	<div class="mark-row" bind:this={row}>
+		<button type="button" class="mark-btn" class:read={isRead} aria-pressed={isRead} onclick={ontoggleRead}>
 			<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
 				<path
 					d="M3.5 8.25 6.5 11.25 12.5 5"

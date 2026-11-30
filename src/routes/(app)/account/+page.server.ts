@@ -26,7 +26,9 @@ export const actions: Actions = {
 		}
 
 		// Sign out first to clear the session cookie, then delete the user row (cascades to all data).
-		await getAuth().api.signOut({ headers: request.headers }).catch(() => {});
+		await getAuth()
+			.api.signOut({ headers: request.headers })
+			.catch(() => {});
 		await deleteUserAccount(user.id);
 
 		throw redirect(303, '/');

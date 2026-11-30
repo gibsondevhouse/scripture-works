@@ -33,11 +33,15 @@ Before moving from Phase 3 to Phase 4, the Project Manager can verify:
 
 ## 3. Build Status (2026-11-27)
 
-**Prototype built (in-memory sample data only, no DB persistence yet):**
-- **3.1–3.3 Plan Engine, Dashboard & Rebalance:** `src/lib/plan.ts` (+ `src/lib/plan.spec.ts`) and `src/lib/components/plans/PlanDashboard.svelte` implement the Hero Progress Strip, Today's Queue checkboxes, 66-Book Progress Matrix, and one-click Zero-Guilt Rebalance (`rebalance()`).
+**Plans library and builder built (2026-11-27), modelled on the layout of bible.com/reading-plans:**
+- **Plans workspace** (`src/lib/components/plans/PlansWorkspace.svelte`): the sidebar's "Plans" entry (no longer marked "Sample") shows the number of active plans and, while open, its sections: *Your plans*, *Discover*, *Create a plan*, *Study queue*. Narrow screens get the same sections as tabs.
+- **Your plans** (`YourPlans.svelte`): a Today card for every active plan, with its chapters to tick off; paused and finished plans below. Several plans can run at once.
+- **Discover** (`Discover.svelte`, `src/lib/plans/catalog.ts`): 14 library plans on shelves (Whole Bible, New Testament, Old Testament, Under a month) with filter chips and typographic covers (`PlanCover.svelte`). Every plan is generated from the canon itself; those using the chronological order credit Theographic.
+- **Plan page** (`TemplatePage.svelte`): description, length, chapters, time a day, a preview of the first days, and a start date and reading days before **Start plan**.
+- **Create a plan** (`PlanBuilder.svelte`): any books (with quick picks such as Gospels or Letters), an order (book order, as it happened, Old and New together), a pace (number of days, finish by a date, or chapters a day), reading days of the week, and a start date. A private name is encrypted in the browser (Subphase 1.6); without an unlocked vault the plan is named by its books.
+- **A plan** (`PlanView.svelte`, replacing `PlanDashboard.svelte`): progress, Today, Coming up, the books in that plan, Rebalance, Pause/Resume, Rename and Delete.
+- **Server and data:** migration `006_plan_library.sql` (status `active`/`paused` replaces the one-active-plan rule; `template_id`; `read_days` weekday mask; `position` so a day's chapters keep plan order). Scheduling is shared by browser and server in `src/lib/plans/schedule.ts`. API: `GET/POST /api/plans`, `GET/PATCH/DELETE /api/plans/[id]`, `POST /api/plans/[id]/rebalance`; every query is scoped by `user_id` (ownership tests in `src/lib/server/ownership.spec.ts`). Marking a chapter read counts in every plan that schedules it.
 
 **Remaining in Phase 3:**
-- PostgreSQL persistence and per-user scoping (blocked on Subphase 1.5).
-- The 4 schedule track generators (Canonical, Chronological, Balanced OT+NT, Custom Pace) and plan creation UI (3.1).
 - Automatic chapter completion from the reader and `C` hotkey (3.2).
 - **3.4 Study Queue, Priority/Status Taxonomy, Hotkeys (`S`, `P`, `N`) & Encrypted Markdown Notes** (not started; notes depend on Subphase 1.6).

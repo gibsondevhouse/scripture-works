@@ -113,11 +113,23 @@
 				</label>
 				<label class="field">
 					<span>New passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</span>
-					<input type="password" bind:value={newPass} minlength={MIN_PASSPHRASE_LENGTH} required autocomplete="new-password" />
+					<input
+						type="password"
+						bind:value={newPass}
+						minlength={MIN_PASSPHRASE_LENGTH}
+						required
+						autocomplete="new-password"
+					/>
 				</label>
 				<label class="field">
 					<span>Confirm new passphrase</span>
-					<input type="password" bind:value={confirmNewPass} minlength={MIN_PASSPHRASE_LENGTH} required autocomplete="new-password" />
+					<input
+						type="password"
+						bind:value={confirmNewPass}
+						minlength={MIN_PASSPHRASE_LENGTH}
+						required
+						autocomplete="new-password"
+					/>
 				</label>
 				{#if passErr}
 					<p class="error" role="alert">{passErr}</p>
@@ -160,8 +172,8 @@
 	<section class="panel danger">
 		<h2>Delete my account</h2>
 		<p>
-			Deleting your account permanently removes your sign-in record, active sessions, reading plans,
-			reading progress, and encrypted notes. This cannot be undone.
+			Deleting your account permanently removes your sign-in record, active sessions, reading plans, reading
+			progress, and encrypted notes. This cannot be undone.
 		</p>
 
 		{#if !confirmingDelete}
@@ -169,12 +181,7 @@
 				Delete my account
 			</button>
 		{:else}
-			<form
-				method="POST"
-				action="?/deleteAccount"
-				class="confirm-box"
-				onsubmit={() => void clearDeviceKey()}
-			>
+			<form method="POST" action="?/deleteAccount" class="confirm-box" onsubmit={() => void clearDeviceKey()}>
 				<label class="check">
 					<input type="checkbox" name="confirm" value="yes" required />
 					<span>I understand this permanently deletes my account and all saved data.</span>

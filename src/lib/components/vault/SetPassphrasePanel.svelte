@@ -46,18 +46,30 @@
 		<h3>Set a notes passphrase</h3>
 		<p class="warn">
 			Everything you write is encrypted in your browser before it is saved.
-			<strong>There is no reset or recovery by us:</strong> if you forget your passphrase and lose your
-			recovery code, your encrypted notes cannot be recovered by anyone.
+			<strong>There is no reset or recovery by us:</strong> if you forget your passphrase and lose your recovery
+			code, your encrypted notes cannot be recovered by anyone.
 		</p>
 
 		<form {onsubmit} class="stack">
 			<label class="field">
 				<span>Passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</span>
-				<input type="password" bind:value={passphrase} minlength={MIN_PASSPHRASE_LENGTH} required autocomplete="new-password" />
+				<input
+					type="password"
+					bind:value={passphrase}
+					minlength={MIN_PASSPHRASE_LENGTH}
+					required
+					autocomplete="new-password"
+				/>
 			</label>
 			<label class="field">
 				<span>Confirm passphrase</span>
-				<input type="password" bind:value={confirm} minlength={MIN_PASSPHRASE_LENGTH} required autocomplete="new-password" />
+				<input
+					type="password"
+					bind:value={confirm}
+					minlength={MIN_PASSPHRASE_LENGTH}
+					required
+					autocomplete="new-password"
+				/>
 			</label>
 			{#if errorMsg}
 				<p class="error" role="alert">{errorMsg}</p>
@@ -69,8 +81,8 @@
 	{:else}
 		<h3>Save your recovery code</h3>
 		<p class="warn">
-			This code is shown <strong>once</strong>. Keep it somewhere safe—it is the only way to regain access
-			to your notes if you forget your passphrase.
+			This code is shown <strong>once</strong>. Keep it somewhere safe—it is the only way to regain access to
+			your notes if you forget your passphrase.
 		</p>
 		<pre class="code">{recoveryCode}</pre>
 		<label class="check">

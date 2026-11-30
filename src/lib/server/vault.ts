@@ -11,7 +11,11 @@ export function validateVaultRecord(input: unknown): VaultRecord | null {
 	if (!input || typeof input !== 'object') return null;
 	const r = input as Record<string, unknown>;
 	if (r.kdfAlgorithm !== 'PBKDF2-HMAC-SHA-256') return null;
-	if (typeof r.kdfIterations !== 'number' || !Number.isInteger(r.kdfIterations) || r.kdfIterations < 600_000) {
+	if (
+		typeof r.kdfIterations !== 'number' ||
+		!Number.isInteger(r.kdfIterations) ||
+		r.kdfIterations < 600_000
+	) {
 		return null;
 	}
 	if (typeof r.kdfSalt !== 'string' || !B64U_RE.test(r.kdfSalt)) return null;

@@ -41,121 +41,121 @@ let _auth: ReturnType<typeof createAuth> | undefined;
 
 function createAuth() {
 	return betterAuth({
-	database: writer(),
-	secret: authSecret(),
-	...(process.env.BETTER_AUTH_URL ? { baseURL: process.env.BETTER_AUTH_URL } : {}),
-	emailAndPassword: {
-		enabled: false
-	},
-	socialProviders: googleEnabled
-		? {
-				google: {
-					clientId: process.env.GOOGLE_CLIENT_ID!,
-					clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-					accessType: 'online'
-				}
-			}
-		: {},
-	account: {
-		accountLinking: {
-			enabled: true,
-			trustedProviders: ['google', 'email-otp'],
-			requireLocalEmailVerified: true
-		}
-	},
-	session: {
-		cookieCache: {
+		database: writer(),
+		secret: authSecret(),
+		...(process.env.BETTER_AUTH_URL ? { baseURL: process.env.BETTER_AUTH_URL } : {}),
+		emailAndPassword: {
 			enabled: false
-		}
-	},
-	user: {
-		deleteUser: {
-			enabled: true
-		}
-	},
-	advanced: {
-		ipAddress: {
-			disableIpTracking: true
 		},
-		useSecureCookies: process.env.NODE_ENV === 'production'
-	},
-	databaseHooks: {
-		user: {
-			create: {
-				before: async (user, ctx) => {
-					// PS-17: refuse Google sign-in if email is not verified.
-					if (ctx?.path?.includes('/callback/google') && !user.emailVerified) {
-						throw APIError.fromStatus('FORBIDDEN', {
-							message: 'Your Google email address must be verified.'
-						});
+		socialProviders: googleEnabled
+			? {
+					google: {
+						clientId: process.env.GOOGLE_CLIENT_ID!,
+						clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+						accessType: 'online'
 					}
-					return {
-						data: {
-							...user,
-							email: normalizeEmail(user.email)
-						}
-					};
 				}
+			: {},
+		account: {
+			accountLinking: {
+				enabled: true,
+				trustedProviders: ['google', 'email-otp'],
+				requireLocalEmailVerified: true
 			}
 		},
 		session: {
-			create: {
-				before: async (session) => ({
-					data: {
-						...session,
-						ipAddress: null,
-						userAgent: null
-					}
-				})
+			cookieCache: {
+				enabled: false
 			}
 		},
-		account: {
-			create: {
-				before: async (account) => ({
-					data: {
-						...account,
-						accessToken: null,
-						refreshToken: null,
-						idToken: null,
-						accessTokenExpiresAt: null,
-						refreshTokenExpiresAt: null
-					}
-				})
+		user: {
+			deleteUser: {
+				enabled: true
+			}
+		},
+		advanced: {
+			ipAddress: {
+				disableIpTracking: true
 			},
-			update: {
-				before: async (account) => ({
-					data: {
-						...account,
-						accessToken: null,
-						refreshToken: null,
-						idToken: null,
-						accessTokenExpiresAt: null,
-						refreshTokenExpiresAt: null
+			useSecureCookies: process.env.NODE_ENV === 'production'
+		},
+		databaseHooks: {
+			user: {
+				create: {
+					before: async (user, ctx) => {
+						// PS-17: refuse Google sign-in if email is not verified.
+						if (ctx?.path?.includes('/callback/google') && !user.emailVerified) {
+							throw APIError.fromStatus('FORBIDDEN', {
+								message: 'Your Google email address must be verified.'
+							});
+						}
+						return {
+							data: {
+								...user,
+								email: normalizeEmail(user.email)
+							}
+						};
 					}
-				})
+				}
+			},
+			session: {
+				create: {
+					before: async (session) => ({
+						data: {
+							...session,
+							ipAddress: null,
+							userAgent: null
+						}
+					})
+				}
+			},
+			account: {
+				create: {
+					before: async (account) => ({
+						data: {
+							...account,
+							accessToken: null,
+							refreshToken: null,
+							idToken: null,
+							accessTokenExpiresAt: null,
+							refreshTokenExpiresAt: null
+						}
+					})
+				},
+				update: {
+					before: async (account) => ({
+						data: {
+							...account,
+							accessToken: null,
+							refreshToken: null,
+							idToken: null,
+							accessTokenExpiresAt: null,
+							refreshTokenExpiresAt: null
+						}
+					})
+				}
 			}
-		}
-	},
-	plugins: [
-		emailOTP({
-			otpLength: 6,
-			expiresIn: 600,
-			allowedAttempts: 5,
-			storeOTP: 'hashed',
-			disableSignUp: false,
-			async sendVerificationOTP({ email, otp, type }) {
-				if (type !== 'sign-in') return;
-				const template = signInCodeEmail(otp, 10);
-				await sendEmail({
-					to: normalizeEmail(email),
-					subject: template.subject,
-					text: template.text,
-					html: template.html
-				});
-			}
-		}),
-		sveltekitCookies(getRequestEvent)
-	]
+		},
+		plugins: [
+			emailOTP({
+				otpLength: 6,
+				expiresIn: 600,
+				allowedAttempts: 5,
+				storeOTP: 'hashed',
+				disableSignUp: false,
+				async sendVerificationOTP({ email, otp, type }) {
+					if (type !== 'sign-in') return;
+					const template = signInCodeEmail(otp, 10);
+					await sendEmail({
+						to: normalizeEmail(email),
+						subject: template.subject,
+						text: template.text,
+						html: template.html
+					});
+				}
+			}),
+			sveltekitCookies(getRequestEvent)
+		]
 	});
 }
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AppWorkspace from '#lib/components/app/AppWorkspace.svelte';
+	import ReaderPage from '#lib/components/app/ReaderPage.svelte';
 	import { bookBySlug, placeLabel } from '#lib/bible.js';
 	import type { PageProps } from './$types';
 
@@ -22,7 +22,7 @@
 	<link rel="canonical" href="https://scripture.works/app/{data.slug}/{data.chapter}" />
 </svelte:head>
 
-<AppWorkspace
+<ReaderPage
 	{book}
 	chapter={data.chapter}
 	verse={data.verse}

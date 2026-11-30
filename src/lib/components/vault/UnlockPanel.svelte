@@ -83,7 +83,13 @@
 			</label>
 			<label class="field">
 				<span>New passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</span>
-				<input type="password" bind:value={newPassphrase} minlength={MIN_PASSPHRASE_LENGTH} required autocomplete="new-password" />
+				<input
+					type="password"
+					bind:value={newPassphrase}
+					minlength={MIN_PASSPHRASE_LENGTH}
+					required
+					autocomplete="new-password"
+				/>
 			</label>
 			{#if errorMsg}
 				<p class="error" role="alert">{errorMsg}</p>

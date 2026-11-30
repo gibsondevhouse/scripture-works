@@ -1,157 +1,207 @@
-// Per-visitor reading plan generator and active plan queries (Subphase 1.5, Step 6; PS-2, PS-24).
-// Plan titles stay NULL until Subphase 1.6 adds client-side encryption; UI derives the label from plan_type.
+// Per-visitor reading plans: several at once, from the library or built by hand (Phase 3;
+// PS-2, PS-10, PS-24). Every query is scoped by user_id; a plan id alone never reaches a row.
+// Titles arrive and leave as sw1. envelopes (title_enc); the server never sees them in clear.
 
-import { bible } from '#lib/bible.js';
-import { CHRONOLOGICAL_RUNS } from './chronological-order.js';
+import { bible, bookByAbbrev } from '#lib/bible.js';
+import { templateById } from '#lib/plans/catalog.js';
+import {
+	EVERY_DAY,
+	MAX_PER_DAY,
+	MAX_READING_DAYS,
+	buildSchedule,
+	daysBetween,
+	isIsoDate,
+	isValidPlanOrder,
+	isValidReadDays,
+	orderedChapters,
+	readingDates,
+	rebalanceDates,
+	spread,
+	type Pace,
+	type PlanOrder
+} from '#lib/plans/schedule.js';
+import {
+	TODAY_LIMIT,
+	type PlanDetail,
+	type PlanItem,
+	type PlanSchedule,
+	type PlanStatus,
+	type PlanSummary
+} from '#lib/plans/types.js';
 import { transaction, writer } from './db-write.js';
+import { validateEncryptedEnvelope } from './vault.js';
 
-export type PlanType = 'canonical' | 'chronological' | 'balanced';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export interface ScheduledChapter {
-	scheduledDate: string;
-	bookAbbrev: string;
-	chapter: number;
+export function isValidPlanId(value: unknown): value is string {
+	return typeof value === 'string' && UUID_RE.test(value);
 }
 
-export interface ActivePlanSummary {
+/** The server's date, unless the browser's own date is within a day of it (time zones). */
+export function resolveToday(clientToday: unknown, now = new Date()): string {
+	const server = now.toISOString().slice(0, 10);
+	if (isIsoDate(clientToday) && Math.abs(daysBetween(server, clientToday)) <= 1) return clientToday;
+	return server;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Creating a plan
+// ---------------------------------------------------------------------------------------------
+
+export interface NewPlan {
 	id: string;
-	planType: PlanType;
+	templateId: string | null;
+	books: string[];
+	order: PlanOrder;
 	startDate: string;
-	targetEndDate: string;
-	dailyChapterTarget: number;
-	completedCount: number;
-	totalCount: number;
-	overdueCount: number;
-	otCompleted: number;
-	ntCompleted: number;
-	bookCounts: Record<string, number>;
-	todayItems: Array<{
-		bookAbbrev: string;
-		chapter: number;
-		scheduledDate: string;
-		completed: boolean;
-	}>;
+	pace: Pace;
+	readDays: number;
+	titleEnc: string | null;
+	/** Leave chapters read before the plan unread in it, instead of counting them (the default). */
+	fresh: boolean;
 }
 
-const VALID_PLAN_TYPES = new Set<PlanType>(['canonical', 'chronological', 'balanced']);
-
-export function isValidPlanType(value: unknown): value is PlanType {
-	return typeof value === 'string' && VALID_PLAN_TYPES.has(value as PlanType);
-}
-
-function isoDate(d: Date): string {
-	return d.toISOString().slice(0, 10);
-}
-
-function addDays(base: Date, days: number): Date {
-	const d = new Date(base.getTime());
-	d.setUTCDate(d.getUTCDate() + days);
-	return d;
-}
-
-/** All 1,189 chapters in historical order (Theographic, CC BY-SA 4.0; see chronological-order.ts). */
-export function chronologicalChapters(): Array<{ bookAbbrev: string; chapter: number }> {
-	const list: Array<{ bookAbbrev: string; chapter: number }> = [];
-	for (const [bookAbbrev, first, last] of CHRONOLOGICAL_RUNS) {
-		for (let chapter = first; chapter <= last; chapter++) list.push({ bookAbbrev, chapter });
+/** Checks a pace from a create request against the plan's start. Returns the pace or a message. */
+function parsePace(value: unknown, startDate: string): Pace | string {
+	const pace = value as Record<string, unknown> | undefined;
+	if (
+		pace?.kind === 'days' &&
+		Number.isInteger(pace.days) &&
+		(pace.days as number) >= 1 &&
+		(pace.days as number) <= MAX_READING_DAYS
+	) {
+		return { kind: 'days', days: pace.days as number };
 	}
-	return list;
+	if (
+		pace?.kind === 'perDay' &&
+		Number.isInteger(pace.perDay) &&
+		(pace.perDay as number) >= 1 &&
+		(pace.perDay as number) <= MAX_PER_DAY
+	) {
+		return { kind: 'perDay', perDay: pace.perDay as number };
+	}
+	if (pace?.kind === 'end' && isIsoDate(pace.endDate)) {
+		const span = daysBetween(startDate, pace.endDate);
+		if (span < 0) return 'The finish date is before the start.';
+		if (span > MAX_READING_DAYS * 2) return 'Choose a finish date within three years.';
+		return { kind: 'end', endDate: pace.endDate };
+	}
+	return 'Invalid pace.';
 }
 
-async function orderedChapters(planType: PlanType): Promise<Array<{ bookAbbrev: string; chapter: number }>> {
-	if (planType === 'canonical') {
-		const list: Array<{ bookAbbrev: string; chapter: number }> = [];
-		for (const book of bible) {
-			for (let ch = 1; ch <= book.chapters; ch++) {
-				list.push({ bookAbbrev: book.abbrev, chapter: ch });
-			}
-		}
-		return list;
+/** Checks a create request. Returns the plan, or a message saying what is wrong. */
+export function parseNewPlan(body: unknown, today: string): NewPlan | string {
+	if (!body || typeof body !== 'object') return 'Invalid request body.';
+	const b = body as Record<string, unknown>;
+
+	if (!isValidPlanId(b.id)) return 'Invalid plan id.';
+	const startDate = b.startDate === undefined ? today : b.startDate;
+	if (!isIsoDate(startDate)) return 'Invalid start date.';
+	if (daysBetween(today, startDate) < -1 || daysBetween(today, startDate) > 366)
+		return 'Start the plan within the next year.';
+	const readDays = b.readDays === undefined ? EVERY_DAY : b.readDays;
+	if (!isValidReadDays(readDays)) return 'Choose at least one reading day.';
+
+	let titleEnc: string | null = null;
+	if (b.titleEnc !== undefined && b.titleEnc !== null) {
+		titleEnc = validateEncryptedEnvelope(b.titleEnc, 4096);
+		if (!titleEnc) return 'Invalid encrypted title.';
 	}
 
-	if (planType === 'chronological') return chronologicalChapters();
+	if (b.fresh !== undefined && typeof b.fresh !== 'boolean') return 'Invalid request body.';
+	const fresh = b.fresh === true;
 
-	// Balanced: interleave OT (929 chapters) and NT (260 chapters) proportionally (~3.57 OT per 1 NT).
-	const ot: Array<{ bookAbbrev: string; chapter: number }> = [];
-	const nt: Array<{ bookAbbrev: string; chapter: number }> = [];
-	for (const book of bible) {
-		const target = book.testament === 'OT' ? ot : nt;
-		for (let ch = 1; ch <= book.chapters; ch++) {
-			target.push({ bookAbbrev: book.abbrev, chapter: ch });
-		}
-	}
-	const list: Array<{ bookAbbrev: string; chapter: number }> = [];
-	let oi = 0;
-	let ni = 0;
-	while (oi < ot.length || ni < nt.length) {
-		for (let k = 0; k < 3 && oi < ot.length; k++) list.push(ot[oi++]);
-		if (ni < nt.length) list.push(nt[ni++]);
-	}
-	return list;
-}
-
-export async function generatePlanSchedule(
-	planType: PlanType,
-	startDateStr: string,
-	targetEndDateStr: string
-): Promise<{ items: ScheduledChapter[]; dailyTarget: number }> {
-	const start = new Date(`${startDateStr}T00:00:00Z`);
-	const end = new Date(`${targetEndDateStr}T00:00:00Z`);
-	const totalDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1);
-	const chapters = await orderedChapters(planType);
-	const items: ScheduledChapter[] = chapters.map((ch, idx) => {
-		const dayOffset = Math.min(totalDays - 1, Math.floor((idx * totalDays) / chapters.length));
+	if (b.templateId !== undefined && b.templateId !== null) {
+		const template = typeof b.templateId === 'string' ? templateById(b.templateId) : undefined;
+		if (!template) return 'Unknown library plan.';
+		// A library plan keeps its books and order; its length can be the reader's own.
+		const pace =
+			b.pace === undefined ? { kind: 'days' as const, days: template.days } : parsePace(b.pace, startDate);
+		if (typeof pace === 'string') return pace;
 		return {
-			scheduledDate: isoDate(addDays(start, dayOffset)),
-			bookAbbrev: ch.bookAbbrev,
-			chapter: ch.chapter
+			id: b.id,
+			templateId: template.id,
+			books: template.books,
+			order: template.order,
+			startDate,
+			pace,
+			readDays,
+			titleEnc,
+			fresh
 		};
-	});
+	}
+
+	if (!Array.isArray(b.books) || b.books.length === 0) return 'Choose at least one book.';
+	if (b.books.length > bible.length || !b.books.every((a) => typeof a === 'string' && bookByAbbrev(a)))
+		return 'Unknown book in plan.';
+	if (!isValidPlanOrder(b.order)) return 'Invalid order.';
+
+	const parsed = parsePace(b.pace, startDate);
+	if (typeof parsed === 'string') return parsed;
+
 	return {
-		items,
-		dailyTarget: Math.max(1, Math.round(chapters.length / totalDays))
+		id: b.id,
+		templateId: null,
+		books: [...new Set(b.books as string[])],
+		order: b.order,
+		startDate,
+		pace: parsed,
+		readDays,
+		titleEnc,
+		fresh
 	};
 }
 
-export async function startPlan(
+export async function createPlan(
 	userId: string,
-	planType: PlanType,
-	startDateStr?: string,
-	targetEndDateStr?: string
-): Promise<{ id: string; totalCount: number }> {
-	const today = new Date();
-	const start = startDateStr && /^\d{4}-\d{2}-\d{2}$/.test(startDateStr) ? startDateStr : isoDate(today);
-	const end =
-		targetEndDateStr && /^\d{4}-\d{2}-\d{2}$/.test(targetEndDateStr)
-			? targetEndDateStr
-			: isoDate(addDays(new Date(`${start}T00:00:00Z`), 364));
-
-	const { items, dailyTarget } = await generatePlanSchedule(planType, start, end);
+	plan: NewPlan
+): Promise<{ id: string; totalCount: number } | string> {
+	const schedule = buildSchedule({
+		chapters: orderedChapters(plan.books, plan.order),
+		startDate: plan.startDate,
+		pace: plan.pace,
+		readDays: plan.readDays
+	});
+	if (!schedule) return 'Those dates leave no reading day.';
 
 	return transaction(async (client) => {
-		await client.query(`UPDATE reading_plans SET is_active = FALSE WHERE user_id = $1 AND is_active = TRUE`, [
-			userId
-		]);
-
-		const planRes = await client.query<{ id: string }>(
-			`INSERT INTO reading_plans (user_id, title_enc, plan_type, start_date, target_end_date, daily_chapter_target, include_apocrypha, is_active)
-			 VALUES ($1, NULL, $2, $3::date, $4::date, $5, FALSE, TRUE)
+		const inserted = await client.query<{ id: string }>(
+			`INSERT INTO reading_plans
+			     (id, user_id, title_enc, plan_type, template_id, start_date, target_end_date,
+			      daily_chapter_target, include_apocrypha, status, read_days)
+			 VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, FALSE, 'active', $9)
+			 ON CONFLICT (id) DO NOTHING
 			 RETURNING id`,
-			[userId, planType, start, end, dailyTarget]
+			[
+				plan.id,
+				userId,
+				plan.titleEnc,
+				plan.order,
+				plan.templateId,
+				schedule.startDate,
+				schedule.endDate,
+				schedule.dailyTarget,
+				plan.readDays
+			]
 		);
-		const planId = planRes.rows[0].id;
+		if (inserted.rowCount === 0) return 'That plan already exists.';
 
-		// Batch insert using unnest for speed and single parameterized query (PS-10).
-		const dates = items.map((i) => i.scheduledDate);
-		const books = items.map((i) => i.bookAbbrev);
-		const chapters = items.map((i) => i.chapter);
 		await client.query(
-			`INSERT INTO reading_plan_items (plan_id, scheduled_date, book_abbrev, chapter)
-			 SELECT $1, d::date, b, c
-			   FROM unnest($2::text[], $3::text[], $4::int[]) AS t(d, b, c)`,
-			[planId, dates, books, chapters]
+			`INSERT INTO reading_plan_items (plan_id, scheduled_date, book_abbrev, chapter, position)
+			 SELECT $1, d::date, b, c, p
+			   FROM unnest($2::text[], $3::text[], $4::int[], $5::int[]) AS t(d, b, c, p)`,
+			[
+				plan.id,
+				schedule.items.map((i) => i.scheduledDate),
+				schedule.items.map((i) => i.bookAbbrev),
+				schedule.items.map((i) => i.chapter),
+				schedule.items.map((_, i) => i)
+			]
 		);
 
+		if (plan.fresh) return { id: plan.id, totalCount: schedule.items.length };
+
+		// Chapters the reader has already marked read count toward the new plan.
 		await client.query(
 			`UPDATE reading_plan_items i
 			    SET completed_at = pt.updated_at
@@ -163,147 +213,375 @@ export async function startPlan(
 			    AND pt.verse_start = 0
 			    AND pt.verse_end = 0
 			    AND pt.status = 'completed'`,
-			[planId, userId]
+			[plan.id, userId]
 		);
 
-		return { id: planId, totalCount: items.length };
+		return { id: plan.id, totalCount: schedule.items.length };
 	});
 }
 
-export async function getActivePlan(userId: string): Promise<ActivePlanSummary | null> {
-	const pool = writer();
-	const planRes = await pool.query<{
-		id: string;
-		plan_type: PlanType;
-		start_date: string;
-		target_end_date: string;
-		daily_chapter_target: number;
-	}>(
-		`SELECT id, plan_type, start_date::text, target_end_date::text, daily_chapter_target
-		   FROM reading_plans
-		  WHERE user_id = $1 AND is_active = TRUE
-		  LIMIT 1`,
-		[userId]
-	);
+// ---------------------------------------------------------------------------------------------
+// Reading plans back
+// ---------------------------------------------------------------------------------------------
 
-	const plan = planRes.rows[0];
-	if (!plan) return null;
+const canonIndex = new Map(bible.map((b, i) => [b.abbrev, i]));
 
-	const countsRes = await pool.query<{
-		total_count: string;
-		completed_count: string;
-		overdue_count: string;
-		ot_completed: string;
-		nt_completed: string;
-	}>(
-		`SELECT COUNT(*)::text AS total_count,
-		        COUNT(i.completed_at)::text AS completed_count,
-		        COUNT(*) FILTER (WHERE i.completed_at IS NULL AND i.scheduled_date < CURRENT_DATE)::text AS overdue_count,
-		        COUNT(*) FILTER (WHERE i.completed_at IS NOT NULL AND b.canon_section = 'OT')::text AS ot_completed,
-		        COUNT(*) FILTER (WHERE i.completed_at IS NOT NULL AND b.canon_section = 'NT')::text AS nt_completed
-		   FROM reading_plan_items i
-		   JOIN books b ON b.abbrev = i.book_abbrev
-		  WHERE i.plan_id = $1`,
-		[plan.id]
-	);
+interface PlanRow {
+	id: string;
+	template_id: string | null;
+	plan_type: PlanOrder;
+	title_enc: string | null;
+	status: PlanStatus;
+	start_date: string;
+	target_end_date: string;
+	read_days: number;
+	daily_chapter_target: number;
+	created_at: Date;
+	total_count: number;
+	completed_count: number;
+	overdue_count: number;
+	total_days: number;
+	days_elapsed: number;
+	next_date: string | null;
+	books: string[];
+}
 
-	const bookCountsRes = await pool.query<{ book_abbrev: string; count: number }>(
-		`SELECT book_abbrev, COUNT(*)::int AS count
-		   FROM reading_plan_items
-		  WHERE plan_id = $1 AND completed_at IS NOT NULL
-		  GROUP BY book_abbrev`,
-		[plan.id]
-	);
-	const bookCounts: Record<string, number> = {};
-	for (const r of bookCountsRes.rows) bookCounts[r.book_abbrev] = r.count;
+const SUMMARY_SQL = `
+	SELECT p.id, p.template_id, p.plan_type, p.title_enc, p.status,
+	       p.start_date::text, p.target_end_date::text, p.read_days, p.daily_chapter_target, p.created_at,
+	       COUNT(i.id)::int AS total_count,
+	       COUNT(i.completed_at)::int AS completed_count,
+	       COUNT(i.id) FILTER (WHERE i.completed_at IS NULL AND i.scheduled_date < $2::date)::int AS overdue_count,
+	       COUNT(DISTINCT i.scheduled_date)::int AS total_days,
+	       COUNT(DISTINCT i.scheduled_date) FILTER (WHERE i.scheduled_date <= $2::date)::int AS days_elapsed,
+	       (MIN(i.scheduled_date) FILTER (WHERE i.completed_at IS NULL))::text AS next_date,
+	       COALESCE(ARRAY_AGG(DISTINCT i.book_abbrev) FILTER (WHERE i.id IS NOT NULL), '{}') AS books
+	  FROM reading_plans p
+	  LEFT JOIN reading_plan_items i ON i.plan_id = p.id
+	 WHERE p.user_id = $1`;
 
-	const todayRes = await pool.query<{
-		book_abbrev: string;
-		chapter: number;
-		scheduled_date: string;
-		completed: boolean;
-	}>(
-		`SELECT book_abbrev,
-		        chapter,
-		        scheduled_date::text,
-		        (completed_at IS NOT NULL) AS completed
-		   FROM reading_plan_items
-		  WHERE plan_id = $1
-		    AND (scheduled_date = CURRENT_DATE OR (scheduled_date < CURRENT_DATE AND completed_at IS NULL))
-		  ORDER BY scheduled_date, id
-		  LIMIT 25`,
-		[plan.id]
-	);
+interface TodayList {
+	items: PlanItem[];
+	more: number;
+}
+const NOTHING_TODAY: TodayList = { items: [], more: 0 };
 
+function toSummary(row: PlanRow, today: TodayList): PlanSummary {
 	return {
-		id: plan.id,
-		planType: plan.plan_type,
-		startDate: plan.start_date,
-		targetEndDate: plan.target_end_date,
-		dailyChapterTarget: plan.daily_chapter_target,
-		completedCount: Number(countsRes.rows[0]?.completed_count ?? 0),
-		totalCount: Number(countsRes.rows[0]?.total_count ?? 0),
-		overdueCount: Number(countsRes.rows[0]?.overdue_count ?? 0),
-		otCompleted: Number(countsRes.rows[0]?.ot_completed ?? 0),
-		ntCompleted: Number(countsRes.rows[0]?.nt_completed ?? 0),
-		bookCounts,
-		todayItems: todayRes.rows.map((r) => ({
-			bookAbbrev: r.book_abbrev,
-			chapter: r.chapter,
-			scheduledDate: r.scheduled_date,
-			completed: r.completed
-		}))
+		id: row.id,
+		templateId: row.template_id,
+		order: row.plan_type,
+		titleEnc: row.title_enc,
+		status: row.status,
+		startDate: row.start_date,
+		targetEndDate: row.target_end_date,
+		readDays: row.read_days,
+		dailyChapterTarget: row.daily_chapter_target,
+		totalCount: row.total_count,
+		completedCount: row.completed_count,
+		overdueCount: row.overdue_count,
+		totalDays: row.total_days,
+		daysElapsed: row.days_elapsed,
+		nextDate: row.next_date,
+		books: [...row.books].sort((a, b) => (canonIndex.get(a) ?? 0) - (canonIndex.get(b) ?? 0)),
+		today: today.items,
+		todayMore: today.more,
+		createdAt: row.created_at.toISOString()
+	};
+}
+
+interface ItemRow {
+	plan_id: string;
+	book_abbrev: string;
+	chapter: number;
+	scheduled_date: string;
+	completed: boolean;
+}
+
+function toItem(r: ItemRow): PlanItem {
+	return {
+		bookAbbrev: r.book_abbrev,
+		chapter: r.chapter,
+		scheduledDate: r.scheduled_date,
+		completed: r.completed
 	};
 }
 
 /**
- * Zero-guilt rebalance (Subphase 3.3): redistributes all unread items of the user's active plan
- * evenly from today through target_end_date without altering completed history.
+ * Today's chapters for the given plans: due today, plus anything earlier still unread. A plan far
+ * behind lists its first TODAY_LIMIT and counts the rest, so the screen can say how many it left out.
  */
-export async function rebalancePlan(userId: string): Promise<{ rescheduled: number } | null> {
+async function todayItems(userId: string, planIds: string[], today: string): Promise<Map<string, TodayList>> {
+	const map = new Map<string, PlanItem[]>(planIds.map((id) => [id, []]));
+	const lists = new Map<string, TodayList>();
+	if (planIds.length === 0) return lists;
+	const { rows } = await writer().query<ItemRow>(
+		`SELECT i.plan_id, i.book_abbrev, i.chapter, i.scheduled_date::text, (i.completed_at IS NOT NULL) AS completed
+		   FROM reading_plan_items i
+		   JOIN reading_plans p ON p.id = i.plan_id
+		  WHERE p.user_id = $1
+		    AND i.plan_id = ANY($2::uuid[])
+		    AND (i.scheduled_date = $3::date OR (i.scheduled_date < $3::date AND i.completed_at IS NULL))
+		  ORDER BY i.plan_id, i.position`,
+		[userId, planIds, today]
+	);
+	for (const r of rows) map.get(r.plan_id)?.push(toItem(r));
+	for (const [id, items] of map) {
+		lists.set(id, { items: items.slice(0, TODAY_LIMIT), more: Math.max(0, items.length - TODAY_LIMIT) });
+	}
+	return lists;
+}
+
+export async function listPlans(userId: string, today: string): Promise<PlanSummary[]> {
+	const { rows } = await writer().query<PlanRow>(`${SUMMARY_SQL} GROUP BY p.id ORDER BY p.created_at DESC`, [
+		userId,
+		today
+	]);
+	const active = rows.filter((r) => r.status === 'active').map((r) => r.id);
+	const items = await todayItems(userId, active, today);
+	return rows.map((r) => toSummary(r, items.get(r.id) ?? NOTHING_TODAY));
+}
+
+export async function getPlan(userId: string, planId: string, today: string): Promise<PlanDetail | null> {
+	const { rows } = await writer().query<PlanRow>(`${SUMMARY_SQL} AND p.id = $3 GROUP BY p.id`, [
+		userId,
+		today,
+		planId
+	]);
+	const row = rows[0];
+	if (!row) return null;
+
+	const pool = writer();
+	const [items, counts, upcoming] = await Promise.all([
+		todayItems(userId, [planId], today),
+		pool.query<{ book_abbrev: string; read: number; total: number; first_unread: number | null }>(
+			`SELECT i.book_abbrev, COUNT(i.completed_at)::int AS read, COUNT(*)::int AS total,
+			        MIN(i.chapter) FILTER (WHERE i.completed_at IS NULL) AS first_unread
+			   FROM reading_plan_items i
+			   JOIN reading_plans p ON p.id = i.plan_id
+			  WHERE p.user_id = $1 AND i.plan_id = $2
+			  GROUP BY i.book_abbrev`,
+			[userId, planId]
+		),
+		pool.query<ItemRow>(
+			`SELECT i.plan_id, i.book_abbrev, i.chapter, i.scheduled_date::text, (i.completed_at IS NOT NULL) AS completed
+			   FROM reading_plan_items i
+			   JOIN reading_plans p ON p.id = i.plan_id
+			  WHERE p.user_id = $1 AND i.plan_id = $2
+			    AND i.scheduled_date IN (
+			          SELECT DISTINCT scheduled_date FROM reading_plan_items
+			           WHERE plan_id = $2 AND scheduled_date > $3::date
+			           ORDER BY scheduled_date LIMIT 6)
+			  ORDER BY i.position`,
+			[userId, planId, today]
+		)
+	]);
+
+	const bookCounts: PlanDetail['bookCounts'] = {};
+	for (const r of counts.rows) {
+		bookCounts[r.book_abbrev] = { read: r.read, total: r.total, firstUnread: r.first_unread };
+	}
+	return {
+		...toSummary(row, row.status === 'active' ? (items.get(planId) ?? NOTHING_TODAY) : NOTHING_TODAY),
+		bookCounts,
+		upcoming: upcoming.rows.map(toItem)
+	};
+}
+
+/** Every reading day of the plan, past and to come, with what was read. Null when it is not theirs. */
+export async function getPlanSchedule(userId: string, planId: string): Promise<PlanSchedule | null> {
+	const { rows } = await writer().query<ItemRow>(
+		`SELECT i.plan_id, i.book_abbrev, i.chapter, i.scheduled_date::text, (i.completed_at IS NOT NULL) AS completed
+		   FROM reading_plan_items i
+		   JOIN reading_plans p ON p.id = i.plan_id
+		  WHERE p.user_id = $1 AND i.plan_id = $2
+		  ORDER BY i.scheduled_date, i.position`,
+		[userId, planId]
+	);
+	if (rows.length === 0) {
+		const owned = await writer().query(`SELECT 1 FROM reading_plans WHERE user_id = $1 AND id = $2`, [
+			userId,
+			planId
+		]);
+		return owned.rowCount ? { days: [] } : null;
+	}
+	const days: PlanSchedule['days'] = [];
+	for (const r of rows) {
+		const last = days.at(-1);
+		if (last && last.date === r.scheduled_date) last.items.push(toItem(r));
+		else days.push({ date: r.scheduled_date, items: [toItem(r)] });
+	}
+	return { days };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Changing a plan
+// ---------------------------------------------------------------------------------------------
+
+export interface ScheduleChange {
+	readDays: number;
+	endDate: string;
+}
+
+/** Checks a request to change a plan's reading days and finish date. */
+export function parseScheduleChange(value: unknown, today: string): ScheduleChange | string {
+	if (!value || typeof value !== 'object') return 'Invalid schedule.';
+	const v = value as Record<string, unknown>;
+	if (!isValidReadDays(v.readDays)) return 'Choose at least one reading day.';
+	if (!isIsoDate(v.endDate)) return 'Invalid finish date.';
+	if (daysBetween(today, v.endDate) < 0) return 'Choose a finish date from today on.';
+	if (daysBetween(today, v.endDate) > MAX_READING_DAYS * 2) return 'Choose a finish date within three years.';
+	return { readDays: v.readDays, endDate: v.endDate };
+}
+
+/**
+ * New reading days and finish date. The unread chapters are laid out again, in plan order, from
+ * today (or the start, if that is later) through the finish date; what has been read is untouched.
+ */
+export async function reschedulePlan(
+	userId: string,
+	planId: string,
+	today: string,
+	change: ScheduleChange
+): Promise<{ rescheduled: number; targetEndDate: string } | string | null> {
 	return transaction(async (client) => {
-		const planRes = await client.query<{ id: string; target_end_date: string }>(
-			`SELECT id, target_end_date::text
-			   FROM reading_plans
-			  WHERE user_id = $1 AND is_active = TRUE
-			  LIMIT 1`,
-			[userId]
+		const planRes = await client.query<{ start_date: string }>(
+			`SELECT start_date::text FROM reading_plans WHERE user_id = $1 AND id = $2 FOR UPDATE`,
+			[userId, planId]
 		);
 		const plan = planRes.rows[0];
 		if (!plan) return null;
 
-		const unreadRes = await client.query<{ id: string }>(
-			`SELECT id
-			   FROM reading_plan_items
-			  WHERE plan_id = $1 AND completed_at IS NULL
-			  ORDER BY scheduled_date, id`,
-			[plan.id]
+		const unread = await client.query<{ id: string }>(
+			`SELECT id FROM reading_plan_items WHERE plan_id = $1 AND completed_at IS NULL ORDER BY position`,
+			[planId]
 		);
-		const unread = unreadRes.rows;
-		if (unread.length === 0) return { rescheduled: 0 };
+		const from = plan.start_date > today ? plan.start_date : today;
+		if (change.endDate < from) return 'The finish date is before the plan starts.';
 
-		const today = new Date();
-		const todayStr = isoDate(today);
-		const todayUtc = new Date(`${todayStr}T00:00:00Z`);
-		const endUtc = new Date(`${plan.target_end_date}T00:00:00Z`);
-		const totalDays = Math.max(1, Math.round((endUtc.getTime() - todayUtc.getTime()) / 86_400_000) + 1);
-
-		const ids: string[] = [];
-		const newDates: string[] = [];
-		for (let idx = 0; idx < unread.length; idx++) {
-			const dayOffset = Math.min(totalDays - 1, Math.floor((idx * totalDays) / unread.length));
-			ids.push(unread[idx].id);
-			newDates.push(isoDate(addDays(todayUtc, dayOffset)));
+		if (unread.rows.length === 0) {
+			await client.query(`UPDATE reading_plans SET read_days = $3 WHERE user_id = $1 AND id = $2`, [
+				userId,
+				planId,
+				change.readDays
+			]);
+			return { rescheduled: 0, targetEndDate: change.endDate };
 		}
 
+		const days = readingDates(from, change.readDays, { end: change.endDate });
+		if (days.length === 0) return 'Those dates leave no reading day.';
+		const perDay = Math.ceil(unread.rows.length / days.length);
+		if (perDay > MAX_PER_DAY) {
+			return `That asks for ${perDay} chapters a reading day. Choose a later finish date or more days.`;
+		}
+
+		const dates = spread(unread.rows.length, days);
 		await client.query(
 			`UPDATE reading_plan_items i
 			    SET scheduled_date = t.d::date
 			   FROM unnest($1::uuid[], $2::text[]) AS t(id, d)
 			  WHERE i.id = t.id AND i.plan_id = $3`,
-			[ids, newDates, plan.id]
+			[unread.rows.map((r) => r.id), dates, planId]
 		);
+		const targetEndDate = dates.at(-1)!;
+		await client.query(
+			`UPDATE reading_plans
+			    SET read_days = $3, target_end_date = $4::date, daily_chapter_target = $5
+			  WHERE user_id = $1 AND id = $2`,
+			[userId, planId, change.readDays, targetEndDate, perDay]
+		);
+		return { rescheduled: unread.rows.length, targetEndDate };
+	});
+}
 
-		return { rescheduled: unread.length };
+export function isValidPlanStatus(value: unknown): value is PlanStatus {
+	return value === 'active' || value === 'paused';
+}
+
+export async function setPlanStatus(userId: string, planId: string, status: PlanStatus): Promise<boolean> {
+	const res = await writer().query(`UPDATE reading_plans SET status = $3 WHERE user_id = $1 AND id = $2`, [
+		userId,
+		planId,
+		status
+	]);
+	return (res.rowCount ?? 0) > 0;
+}
+
+export async function setPlanTitle(
+	userId: string,
+	planId: string,
+	titleEnc: string | null
+): Promise<boolean> {
+	const res = await writer().query(`UPDATE reading_plans SET title_enc = $3 WHERE user_id = $1 AND id = $2`, [
+		userId,
+		planId,
+		titleEnc
+	]);
+	return (res.rowCount ?? 0) > 0;
+}
+
+/** Removes the plan and its schedule. Chapters marked read stay read (passage_tracking). */
+export async function deletePlan(userId: string, planId: string): Promise<boolean> {
+	const res = await writer().query(`DELETE FROM reading_plans WHERE user_id = $1 AND id = $2`, [
+		userId,
+		planId
+	]);
+	return (res.rowCount ?? 0) > 0;
+}
+
+/**
+ * Zero-guilt rebalance (Subphase 3.3): spreads the plan's unread chapters from today through its
+ * finish date on its reading days, without touching what has been read.
+ */
+export async function rebalancePlan(
+	userId: string,
+	planId: string,
+	today: string
+): Promise<{ rescheduled: number; targetEndDate: string } | null> {
+	return transaction(async (client) => {
+		const planRes = await client.query<{
+			target_end_date: string;
+			read_days: number;
+			daily_chapter_target: number;
+		}>(
+			`SELECT target_end_date::text, read_days, daily_chapter_target
+			   FROM reading_plans
+			  WHERE user_id = $1 AND id = $2
+			  FOR UPDATE`,
+			[userId, planId]
+		);
+		const plan = planRes.rows[0];
+		if (!plan) return null;
+
+		const unread = await client.query<{ id: string }>(
+			`SELECT id FROM reading_plan_items
+			  WHERE plan_id = $1 AND completed_at IS NULL
+			  ORDER BY position`,
+			[planId]
+		);
+		if (unread.rows.length === 0) return { rescheduled: 0, targetEndDate: plan.target_end_date };
+
+		const dates = rebalanceDates(
+			unread.rows.length,
+			today,
+			plan.target_end_date,
+			plan.read_days,
+			plan.daily_chapter_target
+		);
+		await client.query(
+			`UPDATE reading_plan_items i
+			    SET scheduled_date = t.d::date
+			   FROM unnest($1::uuid[], $2::text[]) AS t(id, d)
+			  WHERE i.id = t.id AND i.plan_id = $3`,
+			[unread.rows.map((r) => r.id), dates, planId]
+		);
+		const end = dates.at(-1)!;
+		const targetEndDate = end > plan.target_end_date ? end : plan.target_end_date;
+		await client.query(`UPDATE reading_plans SET target_end_date = $3::date WHERE user_id = $1 AND id = $2`, [
+			userId,
+			planId,
+			targetEndDate
+		]);
+		return { rescheduled: unread.rows.length, targetEndDate };
 	});
 }

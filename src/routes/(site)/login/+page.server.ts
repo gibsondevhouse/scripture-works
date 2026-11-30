@@ -81,7 +81,11 @@ export const actions: Actions = {
 		const email = normalizeEmail(rawEmail);
 
 		if (!EMAIL_RE.test(email) || email.length > 254) {
-			return fail(400, { step: 'email' as const, email: rawEmail.trim(), error: 'Enter a valid email address.' });
+			return fail(400, {
+				step: 'email' as const,
+				email: rawEmail.trim(),
+				error: 'Enter a valid email address.'
+			});
 		}
 
 		const ip = clientIp(getClientAddress);
