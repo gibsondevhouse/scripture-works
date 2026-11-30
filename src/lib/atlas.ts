@@ -171,16 +171,6 @@ export function chapterAtWord(spans: ChapterSpan[], word: number): ChapterSpan {
 	return spans[lo];
 }
 
-/** Where a book sits along the canon, 0 to 1, at the centre of its column. */
-export function columnCentre(index: number, count: number): number {
-	return (index + 0.5) / count;
-}
-
-/** The arc joining two columns, hanging below a baseline at y = 0 in a box `width` × `height`. */
-export function arcPath(a: number, b: number, count: number, width: number, height: number): string {
-	return arcBetween(columnCentre(a, count) * count, columnCentre(b, count) * count, count, width, height);
-}
-
 /**
  * Where each arc leaves its two books, in column units (book `i` spans i to i + 1).
  *

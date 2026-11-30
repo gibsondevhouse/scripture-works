@@ -44,17 +44,6 @@
 		inset 0 1px 2px rgba(0, 0, 0, 0.3),
 		0 1px 1px rgba(0, 0, 0, 0.6);
 }
-.site .button.small {
-	min-height: 2.25rem;
-	padding: 0 0.875rem;
-	font-size: 0.8125rem;
-	border-radius: 7px;
-}
-@media (pointer: coarse) {
-	.site .button.small {
-		min-height: 2.75rem;
-	}
-}
 
 /* The wordmark, as the site sets it. */
 .site .lockup {

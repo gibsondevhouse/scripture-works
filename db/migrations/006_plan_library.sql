@@ -12,7 +12,17 @@ ALTER TABLE reading_plans
     ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'paused'));
 
-UPDATE reading_plans SET status = CASE WHEN is_active THEN 'active' ELSE 'paused' END;
+-- Only while is_active still exists, so the file can run again after it has been dropped.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'reading_plans'
+                  AND column_name = 'is_active') THEN
+        UPDATE reading_plans SET status = CASE WHEN is_active THEN 'active' ELSE 'paused' END;
+    END IF;
+END
+$$;
 
 DROP INDEX IF EXISTS uq_reading_plans_one_active_per_user;
 ALTER TABLE reading_plans DROP COLUMN IF EXISTS is_active;

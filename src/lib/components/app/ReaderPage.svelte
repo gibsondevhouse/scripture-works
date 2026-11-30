@@ -175,9 +175,10 @@
 		reader?.reveal(v);
 	}
 
+	// The sign-in note under the mark button belongs to the chapter it was asked from.
 	let showSignInForMark = $state(false);
 	$effect(() => {
-		void book;
+		void place;
 		showSignInForMark = false;
 	});
 
@@ -201,6 +202,17 @@
 		void workspace.toggleRead({ book, chapter });
 	}
 
+	// The arrow keys turn the chapter only from the page itself: not while Go to is open or Compare
+	// is open on a chosen verse (Esc lets it go), and not from a button in the reader's tools or in
+	// Compare. The chapter title and steps leave them working.
+	function arrowsTurn(target: HTMLElement): boolean {
+		if (selected !== null || document.querySelector('dialog[open]')) return false;
+		if (target.closest('aside.drawer, section.sheet')) return false;
+		return !target
+			.closest('button')
+			?.closest('[role="toolbar"], [role="group"], [role="radiogroup"], .tools');
+	}
+
 	// The reader's own keys; Go to, / and [ belong to the shell and work on every page.
 	function onkeydown(event: KeyboardEvent) {
 		if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
@@ -210,9 +222,11 @@
 			event.preventDefault();
 			release();
 		} else if (event.key === 'ArrowLeft' && prev) {
+			if (!arrowsTurn(target)) return;
 			event.preventDefault();
 			navigate(prev);
 		} else if (event.key === 'ArrowRight' && next) {
+			if (!arrowsTurn(target)) return;
 			event.preventDefault();
 			navigate(next);
 		} else if (event.key === 'j' || event.key === 'k') {
@@ -282,28 +296,6 @@
 		{/snippet}
 		{#snippet heading()}
 			<div class="where">
-				{#if !workspace.prefs.rail}
-					<button
-						type="button"
-						class="step expand-rail"
-						onclick={() => (workspace.prefs.rail = true)}
-						aria-label="Show sidebar"
-						title="Show sidebar ([)"
-					>
-						<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-							<rect
-								x="2"
-								y="2.5"
-								width="12"
-								height="11"
-								rx="1.75"
-								stroke="currentColor"
-								stroke-width="1.25"
-							/>
-							<path d="M6 2.5v11" stroke="currentColor" stroke-width="1.25" />
-						</svg>
-					</button>
-				{/if}
 				<a
 					class="step"
 					href={prev ? placeHref(prev) : undefined}
@@ -582,11 +574,8 @@
 	.title:hover {
 		background: var(--bg-hover);
 	}
-	.title:hover svg,
-	.chapter:hover::after {
-		color: var(--accent-gold);
-	}
 	.title:hover svg {
+		color: var(--accent-gold);
 		transform: translateY(1px);
 	}
 	.title:active {
@@ -673,12 +662,6 @@
 		height: 3px;
 		border-radius: 50%;
 		background: var(--metadata);
-	}
-
-	@container workspace (max-width: 62rem) {
-		.expand-rail {
-			display: none;
-		}
 	}
 	/* A phone's bar has room for the name or its chevron, not both. */
 	@container workspace (max-width: 30rem) {

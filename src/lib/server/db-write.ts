@@ -9,20 +9,28 @@
 // drop tables (PS-20; roles are set up in db/migrations/002_roles.sql). Set APP_WRITE_DATABASE_URL
 // to that role's address. In development it falls back to DATABASE_URL.
 
-import { existsSync } from 'node:fs';
 import pg from 'pg';
 import { DatabaseUnavailable } from './db.js';
+import { loadLocalEnv } from './env.js';
 
 let pool: pg.Pool | undefined;
 
 function connectionString(): string | undefined {
-	if (!process.env.APP_WRITE_DATABASE_URL && !process.env.DATABASE_URL && existsSync('.env')) {
-		process.loadEnvFile('.env');
-	}
+	loadLocalEnv();
 	if (process.env.APP_WRITE_DATABASE_URL) return process.env.APP_WRITE_DATABASE_URL;
 	// Never fall back to the migration role's address in production.
 	if (process.env.NODE_ENV === 'production') return undefined;
 	return process.env.DATABASE_URL;
+}
+
+/**
+ * Sign-in session checks share this pool with every save and every signed-in read, so it needs
+ * more room than the reader's. APP_WRITE_POOL_MAX overrides it; keep the total of both pools
+ * within the database plan's connection limit.
+ */
+function poolMax(): number {
+	const max = Number(process.env.APP_WRITE_POOL_MAX);
+	return Number.isInteger(max) && max >= 1 && max <= 100 ? max : 12;
 }
 
 export function writer(): pg.Pool {
@@ -31,7 +39,7 @@ export function writer(): pg.Pool {
 	if (!url) throw new DatabaseUnavailable('No database address for saving is configured.');
 	pool = new pg.Pool({
 		connectionString: url,
-		max: 4,
+		max: poolMax(),
 		idleTimeoutMillis: 30_000,
 		connectionTimeoutMillis: 4_000,
 		statement_timeout: 4_000

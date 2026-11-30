@@ -23,12 +23,16 @@
 			crossorigin
 		/>
 		<!-- Marks a reader who left in Study, so the page waits for their layout instead of showing Read
-		     first. Reads one key from this browser's storage; sends nothing anywhere (PS-1). -->
+		     first, and one who left the sidebar open, so it is drawn open from the first paint. Reads one
+		     key from this browser's storage; sends nothing anywhere (PS-1). -->
 		<script nonce="%sveltekit.nonce%">
 			try {
 				var p = JSON.parse(localStorage.getItem('scripture.works:reader:v1') || 'null');
-				if (p && p.mode === 'study' && location.pathname.indexOf('/app') === 0)
-					document.documentElement.dataset.reader = 'study';
+				if (p && location.pathname.indexOf('/app') === 0) {
+					if (p.mode === 'study') document.documentElement.dataset.reader = 'study';
+					if (p.rail === true && (p.mode === 'read' || p.mode === 'study'))
+						document.documentElement.dataset.rail = 'open';
+				}
 			} catch (e) {}
 		</script>
 		%sveltekit.head%

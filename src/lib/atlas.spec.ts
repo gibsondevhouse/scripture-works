@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bible } from './bible';
 import {
+	arcBetween,
 	arcEnds,
-	arcPath,
 	blockAfter,
 	chapterAtWord,
 	chapterSpans,
@@ -74,7 +74,8 @@ describe('home page figures', () => {
 	});
 
 	it('hangs each arc below the baseline, as deep as it is wide', () => {
-		expect(arcPath(0, 65, 66, 660, 100)).toBe('M5.00 0A325.00 98.48 0 0 0 655.00 0');
+		// From the centre of the first column to the centre of the last.
+		expect(arcBetween(0.5, 65.5, 66, 660, 100)).toBe('M5.00 0A325.00 98.48 0 0 0 655.00 0');
 	});
 
 	it('spreads arcs across their book so the ones it shares nest instead of crossing', () => {

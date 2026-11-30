@@ -48,18 +48,34 @@ describe('login ?next= sanitization', () => {
 	});
 });
 
+// Skipping quietly is fine on a laptop without Docker, never in CI.
+it.runIf(process.env.CI === 'true')('has the local inbox in CI', () => {
+	expect(mailpitUp).toBe(true);
+});
+
 describe.skipIf(!mailpitUp)('email OTP sign-in (needs `npm run db:up`)', () => {
 	afterAll(async () => {
+		// Database rows first and in one go, so a Mailpit hiccup can never leave them behind.
 		const pool = writer();
-		for (const email of createdEmails) {
-			await pool.query('DELETE FROM "user" WHERE email = $1', [email]);
-			await pool.query('DELETE FROM "verification" WHERE identifier LIKE $1', [`%${email}%`]);
-			const found = (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`).then(
-				(r) => r.json()
-			)) as { messages?: Array<{ ID: string }> };
-			const IDs = (found.messages ?? []).map((m) => m.ID);
-			if (IDs.length) {
-				await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE', body: JSON.stringify({ IDs }) });
+		try {
+			await pool.query('DELETE FROM "user" WHERE email = ANY($1::text[])', [createdEmails]);
+			await pool.query(
+				`DELETE FROM "verification" WHERE identifier LIKE ANY (SELECT '%' || e || '%' FROM unnest($1::text[]) AS e)`,
+				[createdEmails]
+			);
+		} finally {
+			for (const email of createdEmails) {
+				try {
+					const found = (await fetch(
+						`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`
+					).then((r) => r.json())) as { messages?: Array<{ ID: string }> };
+					const IDs = (found.messages ?? []).map((m) => m.ID);
+					if (IDs.length) {
+						await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE', body: JSON.stringify({ IDs }) });
+					}
+				} catch {
+					// Mailpit is a local catcher; a message left there is harmless.
+				}
 			}
 		}
 	});
@@ -125,15 +141,21 @@ describe.skipIf(!mailpitUp)('email OTP sign-in (needs `npm run db:up`)', () => {
 	});
 
 	it('returns identical responses for known and unknown addresses', async () => {
-		const unknownEmail = testEmail('unknown');
 		const knownEmail = testEmail('known');
+		const unknownEmail = testEmail('unknown');
 
-		const r1 = await getAuth().api.sendVerificationOTP({ body: { email: unknownEmail, type: 'sign-in' } });
-		const otp = await latestOtpFor(unknownEmail);
-		await getAuth().api.signInEmailOTP({ body: { email: unknownEmail, otp } });
+		// Make knownEmail a real account first.
+		await getAuth().api.sendVerificationOTP({ body: { email: knownEmail, type: 'sign-in' } });
+		const otp = await latestOtpFor(knownEmail);
+		await getAuth().api.signInEmailOTP({ body: { email: knownEmail, otp } });
+		const known = await writer().query('SELECT 1 FROM "user" WHERE email = $1', [knownEmail]);
+		expect(known.rowCount).toBe(1);
 
-		const r2 = await getAuth().api.sendVerificationOTP({ body: { email: knownEmail, type: 'sign-in' } });
-		expect(r1).toEqual({ success: true });
-		expect(r2).toEqual({ success: true });
+		const toKnown = await getAuth().api.sendVerificationOTP({ body: { email: knownEmail, type: 'sign-in' } });
+		const toUnknown = await getAuth().api.sendVerificationOTP({
+			body: { email: unknownEmail, type: 'sign-in' }
+		});
+		expect(toKnown).toEqual({ success: true });
+		expect(toUnknown).toEqual(toKnown);
 	});
 });

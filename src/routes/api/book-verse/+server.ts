@@ -13,13 +13,14 @@ export const GET: RequestHandler = async ({ url, setHeaders }) => {
 	const book = bookBySlug(url.searchParams.get('book') ?? '');
 	if (!book) error(400, 'Unknown book.');
 
+	let verse: Awaited<ReturnType<typeof getBookVerse>>;
 	try {
-		const verse = await getBookVerse(book.index);
-		if (!verse) error(404, 'No verse found.');
-		setHeaders({ 'cache-control': 'public, max-age=3600' });
-		return json(verse);
+		verse = await getBookVerse(book.index);
 	} catch {
 		console.error('book-verse: query failed');
 		error(503, 'The library is not reachable right now.');
 	}
+	if (!verse) error(404, 'No verse found.');
+	setHeaders({ 'cache-control': 'public, max-age=3600' });
+	return json(verse);
 };

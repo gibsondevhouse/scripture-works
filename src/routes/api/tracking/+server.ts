@@ -1,5 +1,11 @@
 import { error, json } from '@sveltejs/kit';
-import { listTracking, upsertTracking } from '#lib/server/notes.js';
+import {
+	isValidPriority,
+	isValidStatus,
+	isValidUuid,
+	listTracking,
+	upsertTracking
+} from '#lib/server/notes.js';
 import { allow } from '#lib/server/rate-limit.js';
 import { requireUser } from '#lib/server/require-user.js';
 import type { RequestHandler } from './$types';
@@ -34,22 +40,28 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		typeof bookAbbrev !== 'string' ||
 		typeof chapter !== 'number' ||
 		typeof verseStart !== 'number' ||
-		typeof verseEnd !== 'number' ||
-		typeof status !== 'string' ||
-		typeof priority !== 'string'
+		typeof verseEnd !== 'number'
 	) {
 		throw error(400, 'Missing required tracking fields.');
 	}
+	if (!isValidStatus(status)) throw error(400, 'Invalid status.');
+	if (!isValidPriority(priority)) throw error(400, 'Invalid priority.');
+	// Rows are keyed by passage and their ids are the server's; an id sent along (as the study
+	// queue does) is checked for shape and otherwise ignored.
+	if (id !== undefined && !isValidUuid(id)) throw error(400, 'Invalid id.');
+	// Left out keeps the stored tags; null clears them.
+	if (tagsEnc !== undefined && tagsEnc !== null && typeof tagsEnc !== 'string') {
+		throw error(400, 'Invalid tags.');
+	}
 
 	const saved = await upsertTracking(user.id, {
-		id: typeof id === 'string' ? id : undefined,
 		bookAbbrev,
 		chapter,
 		verseStart,
 		verseEnd,
-		status: status as never,
-		priority: priority as never,
-		tagsEnc: typeof tagsEnc === 'string' ? tagsEnc : null
+		status,
+		priority,
+		tagsEnc
 	});
 	if (!saved) {
 		throw error(400, 'Invalid tracking payload.');

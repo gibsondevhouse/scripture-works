@@ -20,6 +20,13 @@
 
 {#if vault.status === 'unlocked'}
 	{@render children()}
+{:else if vault.status === 'error'}
+	<div class="gate">
+		<p role="alert">
+			Your notes key could not be checked right now.
+			<button type="button" class="plink" onclick={() => vault.retry()}>Try again</button>
+		</p>
+	</div>
 {:else if vault.status === 'locked' || vault.status === 'no-key'}
 	<div class="gate">
 		<p>

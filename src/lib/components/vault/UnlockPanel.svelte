@@ -47,7 +47,7 @@
 	}
 </script>
 
-<div class="unlock-panel">
+<div class="vault-form">
 	{#if mode === 'passphrase'}
 		<h3>Unlock your notes</h3>
 		<form onsubmit={onUnlock} class="stack">
@@ -114,66 +114,11 @@
 </div>
 
 <style>
-	.unlock-panel {
-		display: grid;
-		gap: 0.75rem;
-		padding: 1rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: 8px;
-		background: var(--bg-surface);
-	}
-	h3 {
-		margin: 0;
-		font-family: var(--serif);
-		font-size: 1.125rem;
-		font-weight: 400;
-		color: var(--text-primary);
-	}
-	.stack {
-		display: grid;
-		gap: 0.625rem;
-	}
-	.field {
-		display: grid;
-		gap: 0.25rem;
-		font-size: 0.75rem;
-		color: var(--text-secondary);
-	}
-	.field input {
-		padding: 0.5rem 0.625rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: 6px;
-		background: var(--bg-input);
-		color: var(--text-primary);
-		font-family: var(--sans);
-		font-size: 0.875rem;
-	}
 	.row {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-	}
-	.error {
-		margin: 0;
-		font-size: 0.8125rem;
-		color: #e58b8b;
-	}
-	.btn {
-		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--border-strong);
-		border-radius: 6px;
-		background: var(--bg-hover);
-		color: var(--text-primary);
-		font-family: var(--sans);
-		font-size: 0.8125rem;
-		cursor: pointer;
-	}
-	.btn.primary {
-		background: var(--accent-gold);
-		color: #14120e;
-		border-color: var(--accent-gold);
-		font-weight: 600;
 	}
 	.link-btn {
 		background: none;

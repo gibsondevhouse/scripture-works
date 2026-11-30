@@ -48,10 +48,3 @@ export function diffWords(base: string, other: string): DiffToken[] {
 	// Punctuation-only tokens are never marked on their own.
 	return bWords.map((text, index) => ({ text, changed: !shared[index] && b[index] !== '' }));
 }
-
-/** Share of words in `other` that differ from `base`, from 0 to 1. */
-export function difference(base: string, other: string): number {
-	const tokens = diffWords(base, other);
-	if (tokens.length === 0) return 0;
-	return tokens.filter((t) => t.changed).length / tokens.length;
-}

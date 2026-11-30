@@ -23,7 +23,7 @@ import {
 } from '../src/lib/server/crossrefs.ts';
 import { loadTranslation, sha256 } from './lib/corpus.ts';
 import { ALLOWED_TRANSLATIONS } from '../src/lib/server/corpus-allowlist.ts';
-import { createPool, describeTarget } from './lib/db.ts';
+import { createPool, describeTarget, withTransaction } from './lib/db.ts';
 
 const FILE = 'data/crossrefs/cross_references.txt';
 const SOURCE_OPENBIBLE = 'openbible_cc_by';
@@ -58,7 +58,7 @@ let unparsed = 0;
 let missingVerse = 0;
 
 const raw = readFileSync(FILE);
-for (const line of raw.toString('utf8').split('\n').slice(1)) {
+for (const line of raw.toString('utf8').split(/\r?\n/).slice(1)) {
 	if (!line.trim()) continue;
 	lines++;
 	const [fromS, toS, votesS] = line.split('\t');
@@ -110,37 +110,36 @@ const rows = [...edges.values()].map((e) => {
 });
 
 const pool = createPool();
-const db = await pool.connect();
 console.log(`Seeding echoes into ${describeTarget()}`);
 try {
-	await db.query('BEGIN');
-	await db.query(`
+	const removed = await withTransaction(pool, async (db) => {
+		await db.query(`
 		CREATE TEMP TABLE incoming (
 			ob VARCHAR(8), oc INT, ov INT, eb VARCHAR(8), ec INT, ev INT,
 			rel VARCHAR(24), conf REAL, source VARCHAR(32)
 		) ON COMMIT DROP`);
 
-	const BATCH = 5000;
-	for (let i = 0; i < rows.length; i += BATCH) {
-		const b = rows.slice(i, i + BATCH);
-		await db.query(
-			`INSERT INTO incoming SELECT * FROM unnest($1::text[], $2::int[], $3::int[], $4::text[], $5::int[], $6::int[], $7::text[], $8::real[], $9::text[])`,
-			[
-				b.map((r) => r.origin.book),
-				b.map((r) => r.origin.chapter),
-				b.map((r) => r.origin.verse),
-				b.map((r) => r.echo.book),
-				b.map((r) => r.echo.chapter),
-				b.map((r) => r.echo.verse),
-				b.map((r) => r.rel),
-				b.map((r) => r.confidence),
-				b.map((r) => r.source)
-			]
-		);
-	}
+		const BATCH = 5000;
+		for (let i = 0; i < rows.length; i += BATCH) {
+			const b = rows.slice(i, i + BATCH);
+			await db.query(
+				`INSERT INTO incoming SELECT * FROM unnest($1::text[], $2::int[], $3::int[], $4::text[], $5::int[], $6::int[], $7::text[], $8::real[], $9::text[])`,
+				[
+					b.map((r) => r.origin.book),
+					b.map((r) => r.origin.chapter),
+					b.map((r) => r.origin.verse),
+					b.map((r) => r.echo.book),
+					b.map((r) => r.echo.chapter),
+					b.map((r) => r.echo.verse),
+					b.map((r) => r.rel),
+					b.map((r) => r.confidence),
+					b.map((r) => r.source)
+				]
+			);
+		}
 
-	// Upsert, keeping any ai_summary a later enrichment pass has written.
-	await db.query(`
+		// Upsert, keeping any ai_summary a later enrichment pass has written.
+		await db.query(`
 		INSERT INTO scripture_echoes (origin_book_abbrev, origin_chapter, origin_verse, echo_book_abbrev, echo_chapter, echo_verse,
 		                              relationship_type, confidence_score, source)
 		SELECT ob, oc, ov, eb, ec, ev, rel, conf, source FROM incoming
@@ -150,14 +149,14 @@ try {
 		WHERE (scripture_echoes.relationship_type, scripture_echoes.confidence_score, scripture_echoes.source)
 		      IS DISTINCT FROM (EXCLUDED.relationship_type, EXCLUDED.confidence_score, EXCLUDED.source)`);
 
-	// Drop seeded edges that the current data no longer produces (for example after a vote change).
-	const removed = await db.query(
-		`DELETE FROM scripture_echoes s WHERE s.source IN ($1, $2)
+		// Drop seeded edges that the current data no longer produces (for example after a vote change).
+		return db.query(
+			`DELETE FROM scripture_echoes s WHERE s.source IN ($1, $2)
 		 AND NOT EXISTS (SELECT 1 FROM incoming i WHERE i.ob = s.origin_book_abbrev AND i.oc = s.origin_chapter AND i.ov = s.origin_verse
 		                 AND i.eb = s.echo_book_abbrev AND i.ec = s.echo_chapter AND i.ev = s.echo_verse)`,
-		[SOURCE_OPENBIBLE, SOURCE_CURATED]
-	);
-	await db.query('COMMIT');
+			[SOURCE_OPENBIBLE, SOURCE_CURATED]
+		);
+	});
 
 	const { rows: counts } = await pool.query<{ relationship_type: string; count: string }>(
 		`SELECT relationship_type, COUNT(*) FROM scripture_echoes GROUP BY 1 ORDER BY 2 DESC`
@@ -190,10 +189,8 @@ try {
 	}
 	console.log(`Done in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
 } catch (err) {
-	await db.query('ROLLBACK');
-	console.error(`Echo seeding failed and was rolled back: ${(err as Error).message}`);
+	console.error(`Echo seeding failed: ${(err as Error).message}`);
 	process.exitCode = 1;
 } finally {
-	db.release();
 	await pool.end();
 }

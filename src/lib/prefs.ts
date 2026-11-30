@@ -6,6 +6,9 @@ import type { TextId } from '#lib/data/passages.js';
 
 const KEY = 'scripture.works:reader:v1';
 
+// The longest chapter (Psalm 119) has 176 verses; anything past that is not a place in the text.
+const MAX_VERSE = 176;
+
 /** Read: one column of running text, study tools away until asked for. Study: the full desk. */
 export type ReaderMode = 'read' | 'study';
 
@@ -24,7 +27,7 @@ export interface ReaderPrefs {
 	last?: { slug: string; chapter: number; verse?: number };
 }
 
-export const defaultPrefs: ReaderPrefs = {
+export const defaultPrefs: Readonly<ReaderPrefs> = {
 	mode: 'read',
 	columns: ['bsb'],
 	original: true,
@@ -36,29 +39,29 @@ export const defaultPrefs: ReaderPrefs = {
 export function loadPrefs(): ReaderPrefs {
 	try {
 		const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-		if (!raw || typeof raw !== 'object') return { ...defaultPrefs };
+		if (!raw || typeof raw !== 'object') return freshDefaults();
 		const columns: TextId[] = Array.isArray(raw.columns)
 			? (raw.columns as unknown[])
 					.filter((id): id is TextId => readerEnglish.includes(id as TextId))
 					.slice(0, 3)
 			: [];
-		const last =
-			raw.last && typeof raw.last.slug === 'string' && bookBySlug(raw.last.slug)
-				? {
-						slug: raw.last.slug,
-						chapter: Math.max(
-							1,
-							Math.min(Number(raw.last.chapter) || 1, bookBySlug(raw.last.slug)!.chapters)
-						),
-						verse: Number(raw.last.verse) > 1 ? Math.floor(Number(raw.last.verse)) : undefined
-					}
-				: undefined;
+		const lastBook = raw.last && typeof raw.last.slug === 'string' ? bookBySlug(raw.last.slug) : undefined;
+		const chapter = Math.floor(Number(raw.last?.chapter));
+		const verse = Math.floor(Number(raw.last?.verse));
+		const last = lastBook
+			? {
+					slug: lastBook.slug,
+					chapter: Number.isFinite(chapter) ? Math.max(1, Math.min(chapter, lastBook.chapters)) : 1,
+					// Verse 1 is the chapter's top, kept as no verse at all.
+					verse: Number.isFinite(verse) && verse > 1 && verse <= MAX_VERSE ? verse : undefined
+				}
+			: undefined;
 		// Preferences saved before Read mode existed (no `mode`) open in Read mode with the rail folded,
 		// the way a first visit does; the columns chosen then are kept for Study.
 		const fromBefore = raw.mode !== 'read' && raw.mode !== 'study';
 		return {
 			mode: raw.mode === 'study' ? 'study' : 'read',
-			columns: columns.length ? [...new Set(columns)] : defaultPrefs.columns,
+			columns: columns.length ? [...new Set(columns)] : [...defaultPrefs.columns],
 			original: raw.original !== false,
 			points: raw.points !== false,
 			accents: raw.accents !== false,
@@ -66,8 +69,13 @@ export function loadPrefs(): ReaderPrefs {
 			last
 		};
 	} catch {
-		return { ...defaultPrefs };
+		return freshDefaults();
 	}
+}
+
+/** A copy of the defaults the caller may change, sharing nothing (not even the columns) with them. */
+export function freshDefaults(): ReaderPrefs {
+	return { ...defaultPrefs, columns: [...defaultPrefs.columns] };
 }
 
 export function savePrefs(prefs: ReaderPrefs): void {

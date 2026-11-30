@@ -2,23 +2,22 @@
 // Two sign-in methods only: Google (redirect, verified email) and 6-digit email OTP (hashed).
 // No passwords. Database-backed sessions. Minimal data persisted.
 
-import { existsSync } from 'node:fs';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
-import { writer } from './db-write.js';
+import { transaction, writer } from './db-write.js';
 import { sendEmail } from './email.js';
+import { loadLocalEnv } from './env.js';
 import { signInCodeEmail } from './email-templates/sign-in-code.js';
 
-if (process.env.NODE_ENV !== 'production' && existsSync('.env')) {
-	process.loadEnvFile('.env');
-}
+loadLocalEnv();
 
 const DEV_FALLBACK_SECRET = 'dev-only-insecure-secret-do-not-use-in-production-0000';
 
-function authSecret(): string {
+/** The server secret. Also keys the login page's same-browser OTP binding (PS-31). */
+export function authSecret(): string {
 	const secret = process.env.BETTER_AUTH_SECRET;
 	if (secret && secret.length >= 32) return secret;
 	if (process.env.NODE_ENV === 'production') {
@@ -31,8 +30,41 @@ export function normalizeEmail(raw: string): string {
 	return raw.trim().toLowerCase();
 }
 
+/**
+ * The public origin Better Auth builds callback URLs from and trusts for requests. It is never
+ * inferred from the incoming Host header in production (CC-001-06). `ORIGIN` is the adapter-node
+ * setting for the same value, so either one configures it.
+ */
+function authBaseURL(): string | undefined {
+	const configured = process.env.BETTER_AUTH_URL || process.env.ORIGIN;
+	if (configured) return new URL(configured).origin;
+	if (process.env.NODE_ENV === 'production') {
+		throw new Error('BETTER_AUTH_URL (or ORIGIN) must be set to the public site origin in production.');
+	}
+	return undefined;
+}
+
+// Better Auth's email-OTP plugin keys pending codes as `<type>-otp-<email>` in "verification".
+const OTP_TYPES = ['sign-in', 'email-verification', 'forget-password'] as const;
+
+/**
+ * Deletes the account and everything keyed to it (PS-14). Rows owned by the user cascade from
+ * "user"; pending sign-in codes in "verification" are keyed by email, not user id, so they are
+ * removed here in the same transaction.
+ */
 export async function deleteUserAccount(userId: string): Promise<void> {
-	await writer().query('DELETE FROM "user" WHERE id = $1', [userId]);
+	await transaction(async (client) => {
+		const found = await client.query<{ email: string }>('SELECT email FROM "user" WHERE id = $1', [userId]);
+		const email = found.rows[0]?.email;
+		if (email) {
+			const identifiers = OTP_TYPES.map((type) => `${type}-otp-${normalizeEmail(email)}`);
+			await client.query(
+				`DELETE FROM "verification" WHERE identifier = ANY($1::text[]) OR starts_with(identifier, $2)`,
+				[identifiers, `change-email-otp-${userId}:`]
+			);
+		}
+		await client.query('DELETE FROM "user" WHERE id = $1', [userId]);
+	});
 }
 
 export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -40,10 +72,11 @@ export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env
 let _auth: ReturnType<typeof createAuth> | undefined;
 
 function createAuth() {
+	const baseURL = authBaseURL();
 	return betterAuth({
 		database: writer(),
 		secret: authSecret(),
-		...(process.env.BETTER_AUTH_URL ? { baseURL: process.env.BETTER_AUTH_URL } : {}),
+		...(baseURL ? { baseURL, trustedOrigins: [baseURL] } : {}),
 		emailAndPassword: {
 			enabled: false
 		},
@@ -69,8 +102,9 @@ function createAuth() {
 			}
 		},
 		user: {
+			// Accounts are deleted by the /account form action (deleteUserAccount), never over HTTP.
 			deleteUser: {
-				enabled: true
+				enabled: false
 			}
 		},
 		advanced: {

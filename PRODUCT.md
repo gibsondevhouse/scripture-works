@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-SvelteKit (Svelte 5 runes) with TypeScript and Tailwind CSS, served by a Node server, with PostgreSQL 16 and pgvector for the corpus. Stated in the owner's architecture and UI/UX specifications and confirmed by the owner on 2026-11-25 ("Build the real app").
+SvelteKit (Svelte 5 runes) with TypeScript and scoped component CSS over shared design tokens, served by a Node server, with PostgreSQL 16 and pgvector for the corpus. Stated in the owner's architecture and UI/UX specifications and confirmed by the owner on 2026-11-25 ("Build the real app"). The specifications named Tailwind CSS; the owner dropped it on 2026-11-30 in favour of plain CSS tokens (Course Correction 001).
 
 ## Users
 

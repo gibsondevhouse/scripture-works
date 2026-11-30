@@ -143,6 +143,8 @@ export function readingDates(
 	limit: { count: number } | { end: string }
 ): string[] {
 	const dates: string[] = [];
+	// No weekday chosen: no date can match, so don't walk the calendar looking for one.
+	if ((readDays & EVERY_DAY) === 0) return dates;
 	const max = 'count' in limit ? Math.min(limit.count, MAX_READING_DAYS) : MAX_READING_DAYS;
 	for (
 		let d = start, guard = 0;
@@ -186,6 +188,8 @@ export function buildSchedule(input: {
 }): Schedule | null {
 	const { chapters, startDate, pace, readDays } = input;
 	if (chapters.length === 0) return null;
+	// No chapters a day is no pace at all (dividing by it would read one a day instead).
+	if (pace.kind === 'perDay' && !(pace.perDay > 0)) return null;
 	let dates: string[];
 	if (pace.kind === 'end') {
 		dates = readingDates(startDate, readDays, { end: pace.endDate });

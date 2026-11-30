@@ -72,7 +72,7 @@
 	<div class="panel">
 		<div class="ease" use:ease>
 			<div>
-				<CompareStack {passage} verse={verse.verse} english={readerEnglish} heading={false} measured />
+				<CompareStack {passage} verse={verse.verse} english={readerEnglish} measured />
 			</div>
 		</div>
 	</div>

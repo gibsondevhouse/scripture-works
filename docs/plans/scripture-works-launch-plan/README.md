@@ -108,7 +108,7 @@ flowchart TD
     Embedder --> VectorTable
     EchoSeeder --> EchoTable
 
-    subgraph App["Phases 0, 2, 3, 4, 5: SvelteKit 5 (Runes) + Tailwind CSS"]
+    subgraph App["Phases 0, 2, 3, 4, 5: SvelteKit 5 (Runes) + CSS design tokens"]
         Landing["Phase 0: Hardened Landing Page & Brand Assets"]
         LeftRail["Phase 2: Left Rail (240px) — Today, Plans, Study Queue, Echo Map, Canon Tree"]
         CenterCanvas["Phases 2–4: Center Canvas — 1-3 Pane Synced Reader / Plan Matrix / Gantt & Family-Tree"]
@@ -142,7 +142,7 @@ flowchart TD
 
 ### [Phase 1: Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline](./phase-1-foundation-and-safe-corpus-data-pipeline/README.md) — **1.1–1.4 & 1.6 Done · 1.5 Built (Live Env Pending)**
 *Builds the web application foundation, loads the 10 legally safe, public-domain Bible translations and cross-references into the database, gives each visitor a private account, and encrypts what they write so that only they can read it.*
-- **[Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Tailwind Design Token Scaffold](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.1-sveltekit-5-and-tailwind-scaffold/README.md)** — **Done**
+- **[Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Design Token Scaffold](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.1-sveltekit-5-and-tailwind-scaffold/README.md)** — **Done**
 - **[Subphase 1.2: PostgreSQL 16 + `pgvector` Full 10-Table Schema Migration](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.2-postgresql-16-and-pgvector-schema/README.md)** — **Done** (`001`–`003` migrations)
 - **[Subphase 1.3: Deterministic 10-File Safe Corpus Seeder & Versification Map](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.3-deterministic-corpus-seeder/README.md)** — **Done** (includes BSB USFM layout)
 - **[Subphase 1.4: Cross-Reference (`scripture_echoes`) & Vector RAG Embedding Pipeline](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.4-cross-reference-and-vector-seeding/README.md)** — **Done**

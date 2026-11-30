@@ -9,7 +9,6 @@
 		base = 'bsb',
 		omit = [],
 		english = englishTexts,
-		heading = true,
 		measured = false
 	}: {
 		passage: Passage;
@@ -19,8 +18,6 @@
 		omit?: TextId[];
 		/** English texts to compare. */
 		english?: TextId[];
-		/** Show the verse reference above the stack. */
-		heading?: boolean;
 		/**
 		 * Measure each text against the base: a figure and bar on every row, the rows ordered from
 		 * closest to freest, and a scale above placing each text by how far it reads from the base.
@@ -51,8 +48,9 @@
 	const rows = $derived(
 		others.map((id) => {
 			const text = passage.text[id]?.[index] ?? '';
+			const diff = diffWords(baseText, text);
 			const runs: { text: string; changed: boolean; step: number }[] = [];
-			for (const token of diffWords(baseText, text)) {
+			for (const token of diff) {
 				const last = runs.at(-1);
 				if (last && last.changed === token.changed) last.text += ` ${token.text}`;
 				else runs.push({ text: token.text, changed: token.changed, step: 0 });
@@ -61,7 +59,7 @@
 			const stride = marked.length > 1 ? Math.min(STEPS / (marked.length - 1), 2) : 0;
 			marked.forEach((run, place) => (run.step = Math.round(place * stride)));
 			// Words, not punctuation: how many there are, and how many have no counterpart in the base.
-			const tokens = diffWords(baseText, text).filter((t) => /[\p{L}\p{N}]/u.test(t.text));
+			const tokens = diff.filter((t) => /[\p{L}\p{N}]/u.test(t.text));
 			const changed = tokens.filter((t) => t.changed).length;
 			const same = wordsOf(text) === wordsOf(baseText);
 			return {
@@ -129,10 +127,6 @@
 </script>
 
 <div class="stack" class:draw-in={drawIn}>
-	{#if heading && omit.length === 0}
-		<p class="where">{passage.book} {passage.chapter}:{verse}</p>
-	{/if}
-
 	{#if measured}
 		<!-- A pointer view of the figures on each row; they carry the same numbers for every reader. -->
 		<div class="scale" aria-hidden="true" bind:clientWidth={sw}>
@@ -267,13 +261,6 @@
 </div>
 
 <style>
-	.where {
-		margin: 0 0 0.125rem;
-		font-family: var(--serif);
-		font-size: 1.0625rem;
-		font-weight: 500;
-		color: var(--text-primary);
-	}
 	dl {
 		margin: 0;
 	}
@@ -285,9 +272,6 @@
 	.base > div {
 		padding-top: 0.125rem;
 		border-top: 0;
-	}
-	.where + .base > div {
-		padding-top: 0.5rem;
 	}
 	dt {
 		display: flex;

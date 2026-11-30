@@ -10,15 +10,24 @@ interface Entry {
 	local: number;
 }
 
+/** Throws unless `length` bytes from `start` lie inside the archive. */
+function within(zip: Buffer, start: number, length: number, what: string): void {
+	if (start < 0 || length < 0 || start + length > zip.length)
+		throw new Error(`corrupt zip: ${what} out of bounds`);
+}
+
 function entries(zip: Buffer): Entry[] {
 	const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
 	if (eocd < 0) throw new Error('not a zip archive');
+	within(zip, eocd, 22, 'end of central directory');
 	const count = zip.readUInt16LE(eocd + 10);
 	let p = zip.readUInt32LE(eocd + 16);
 	const list: Entry[] = [];
 	for (let i = 0; i < count; i++) {
+		within(zip, p, 46, 'central directory entry');
 		if (zip.readUInt32LE(p) !== 0x02014b50) throw new Error('corrupt zip directory');
 		const nameLen = zip.readUInt16LE(p + 28);
+		within(zip, p + 46, nameLen, 'file name');
 		list.push({
 			method: zip.readUInt16LE(p + 10),
 			compressed: zip.readUInt32LE(p + 20),
@@ -31,7 +40,11 @@ function entries(zip: Buffer): Entry[] {
 }
 
 function read(zip: Buffer, e: Entry): Buffer {
+	within(zip, e.local, 30, `local header of ${e.name}`);
+	if (zip.readUInt32LE(e.local) !== 0x04034b50)
+		throw new Error(`corrupt zip: bad local header for ${e.name}`);
 	const start = e.local + 30 + zip.readUInt16LE(e.local + 26) + zip.readUInt16LE(e.local + 28);
+	within(zip, start, e.compressed, `data of ${e.name}`);
 	const body = zip.subarray(start, start + e.compressed);
 	if (e.method === 0) return Buffer.from(body);
 	if (e.method === 8) return inflateRawSync(body);

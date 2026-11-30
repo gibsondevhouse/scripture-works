@@ -82,6 +82,11 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.5
+  code:
+    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.5
 rounded:
   mark: "2px"
   focus: "4px"
@@ -227,6 +232,7 @@ Near-black neutrals with a cool tint, lit by one warm gold.
 **Interface Font:** Inter (with the system sans-serif)
 **Hebrew Font:** Frank Ruhl Libre (with SBL Hebrew, Ezra SIL)
 **Greek Font:** Gentium Plus, for Greek letters only, so punctuation falls through to Newsreader
+**Code Font:** JetBrains Mono (with the system monospace), only for things typed or copied character by character: sign-in code digits, the vault recovery code, keyboard shortcut keys. Token `--mono`.
 
 **Character:** A bookish serif for anything that is Scripture or speaks about it, and a small, even sans-serif for anything you click. All fonts are served from the site itself.
 
@@ -260,13 +266,13 @@ Near-black neutrals with a cool tint, lit by one warm gold.
 
 The reader has two modes, remembered in the browser. **Read** (the default, and what the server renders) is one English text set as running text in a 38rem column, with the rail folded away and no Compare drawer. **Study** (one "Study" switch at the end of the top bar) brings back the three-pane workspace: a 13.5rem rail on the left (when unfolded with `[`), the reading area in the middle as a grid of one, two or three equal columns in which each verse lines up across every version, and a 21rem Compare drawer on the right (20rem in the landing page's sample workspace). The workspace keeps three grid tracks at all times; a folded rail or a closed drawer is a track of no width, so opening one is a 0.38s slide, and the drawer's panel keeps its width while its track opens so it slides in whole instead of reflowing.
 
-Components size themselves by the space they are given, not by the screen, so the same workspace works full-screen in the app and inside a frame on the landing page. As its container narrows, the rail folds into a compact switcher with a passage menu and the drawer narrows to 18rem (below 62rem), the Compare drawer is removed and Compare rises as a sheet from below when a verse is chosen (below 44rem), and side-by-side columns become stacked verses (below 40rem). The reading plan drops to one column below 46rem; the Echoes chart becomes a plain list below 44rem.
+Components size themselves by the space they are given, not by the screen, so the same workspace works full-screen in the app and inside a frame on the landing page. As its container narrows, the rail gives way to the workspace top bar and the drawer narrows to 19rem (below 62rem), the Compare drawer is removed and Compare rises as a sheet from below when a verse is chosen (below 44rem), and side-by-side columns become stacked verses (below 40rem). The reading plan drops to one column below 46rem; the Echoes chart becomes a plain list below 44rem.
 
 The landing page uses a 68rem text column and an 80rem column for the hero workspace, both with 1.5rem side gutters (1rem on phones). Sections are separated by 6rem of space and a single hairline (4rem on smaller screens). Section headings sit in two equal columns, heading on the left and paragraph on the right, bottom-aligned; they stack below 52rem. The hero is centred on wide screens and left-aligned on phones.
 
 Inside panes, the rhythm is tight and even: 1.25rem side padding in the reader, 1.5rem in the plan and Echoes, 3rem bars at the top of each pane, 0.375rem between sibling chips.
 
-On a phone the live reader's top bar is one row (steps, title, Study, and the column switch in Study); the texts being read and the Hebrew mark chips are listed once under the chapter opening and scroll away with it. Wherever the compact brand-and-views bar is shown (below 62rem), it steps aside while the reader reads down the page (collapsing over 0.3s once the text has scrolled past 96px) and returns as soon as they scroll back up, or when anything in it takes keyboard focus; the chapter bar stays.
+On a phone the live reader's top bar is one row (steps, title, Study, and the column switch in Study); the texts being read and the Hebrew mark chips are listed once under the chapter opening and scroll away with it. Wherever the workspace top bar is shown, it steps aside while the reader reads down the page (collapsing over 0.3s once the text has scrolled past 96px) and returns as soon as they scroll back up, or when anything in it takes keyboard focus; the chapter bar stays.
 
 On touch screens every control grows to at least 2.75rem (44px) tall, including the small header button, the landing section links, Echoes nodes and the reading plan's tick circle (2.75rem square).
 
@@ -331,8 +337,10 @@ Controls are small, precise and quiet until chosen.
 - **Focus:** a 2px gold outline set 2px away from the element, on everything.
 
 ### Navigation
-- **Left rail:** Slate Surface, 13.5rem wide. Items are 2rem tall with 6px corners, Quiet Ink text and a 1rem line icon. The current item is Lifted Slate with Ink White text, a top highlight, and a gold icon.
-- **Landing header:** sticky, 3.5rem tall, see-through Obsidian with a background blur and a hairline beneath. Links are Quiet Ink, 2.25rem tall (2.75rem on touch screens), and turn Ink White on hover. The links hide below 52rem, leaving the lockup and the small gold button.
+- **Left rail:** Slate Surface, 13.5rem wide. Items are 2rem tall with 6px corners, Quiet Ink text and a 1rem line icon. The current item is Lifted Slate with Ink White text, a top highlight, and a gold icon. It slides in and out whole (0.38s), clipped by its opening track; a rail left open is drawn open from the first paint (marked in `app.html`), never slid in on load. Views are named Reader, Plans and Echoes everywhere; the Plans screens are Your plans, Discover, Create a plan and Study queue (`src/lib/plans/nav.ts`).
+- **Workspace top bar:** shown whenever the rail is not (folded on a wide screen, or below 62rem), so every view, Go to and the account are always one press away. Obsidian with a hairline beneath on wide screens, Slate Surface on narrow ones. Left: the show-sidebar key (wide only) and the lockup (the mark alone below 62rem). Centre: the views as a segmented switch. Right: the sunken "Go to" field with its keycap (a raised search key below 62rem) and the account key. It steps aside while the reader reads down the page, at every width, and returns on the way up or on keyboard focus. A "Skip to content" key is the workspace's first stop.
+- **Account menu:** one menu for the rail and the bar. In the rail it is a row at the foot (a round initial, the email, "Account"); signed out, the row reads "Sign in · No account needed to read" and goes straight to sign-in. In the bar it is a raised key with the initial (a person icon when signed out). The menu is Slate Surface, 10px corners, top light and a soft drop shadow, set against its trigger; it lists the email, Account, Privacy and Sign out, which locks the notes key before leaving. No gold except the Sign in link in the signed-out menu.
+- **Site header:** one header for Home, Privacy and Account: sticky, 3.5rem tall, see-through Obsidian with a background blur and a hairline beneath, an 80rem column. The lockup goes home; the doors on the right are "Sign in" (or "Account" for someone signed in) and the small gold "Open the reader" button. Home adds its section links, Quiet Ink, which hide below 52rem. Below 24rem the wordmark steps aside so both doors stay. The sign-in page and the error page keep their own centred single-purpose layouts.
 
 ### Synchronized reader
 **Read mode:** Scripture is set the way a printed Bible sets it, from the Berean Standard Bible's own structure. Prose runs in paragraphs with no space between them, each opened by a 1.5em first-line indent, except the first of the chapter and the first under a heading or title, which start flush. Poetry is set line by line: a poem stands 1.5rem in from the prose, its verse numerals hang in that gutter so every line starts on one edge, second-level lines step in 1.25em, a line that wraps turns over 2em deeper than its start, and a blank line of about 0.875em falls between stanzas. "Selah" and refrains such as "declares the LORD" sit at the end of their line. Section headings and psalm titles are set as in the type list. Every word is still the corpus verse text: a verse set over several lines is cut where its lines begin, and each piece carries its verse, so hovering or choosing any line of a verse lights all of its lines together. Another English text keeps the BSB's paragraphs, poetry lines and stanza breaks where they start at a verse, without its headings, titles or breaks inside a verse; the Hebrew and Greek run on as one paragraph. Each verse is led by its small Quiet Ink numeral. Tapping a verse's words or its numeral chooses it; a drag that selects words is left alone, so Scripture can be selected and copied. The chosen verse is washed in gold at about 10% with its numeral in gold, and nothing else in the text is gold. Choosing the chosen verse again, Esc, or the drawer's close key lets it go. The text being read is named once under the chapter opening as a quiet two-weight menu, and the top bar has no hairline: the gold progress line is its only edge.

@@ -1,6 +1,6 @@
 import { error, json } from '@sveltejs/kit';
 import { bookByAbbrev } from '#lib/bible.js';
-import { deleteNote, isValidUuid, listNotes, upsertNote } from '#lib/server/notes.js';
+import { deleteNote, isValidAiModel, isValidUuid, listNotes, upsertNote } from '#lib/server/notes.js';
 import { allow } from '#lib/server/rate-limit.js';
 import { requireUser } from '#lib/server/require-user.js';
 import type { RequestHandler } from './$types';
@@ -10,7 +10,11 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	const book = url.searchParams.get('book');
 	const chapterRaw = url.searchParams.get('chapter');
 
-	if (book && chapterRaw) {
+	// Both or neither: a book without a chapter must not quietly return every note.
+	if ((book === null) !== (chapterRaw === null)) {
+		throw error(400, 'Give both book and chapter, or neither.');
+	}
+	if (book !== null && chapterRaw !== null) {
 		const b = bookByAbbrev(book);
 		const chapter = Number(chapterRaw);
 		if (!b || !Number.isInteger(chapter) || chapter < 1 || chapter > b.chapters) {
@@ -54,7 +58,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	) {
 		throw error(400, 'Missing required note fields.');
 	}
-	if (sourceAiModel !== undefined && sourceAiModel !== null && typeof sourceAiModel !== 'string') {
+	if (sourceAiModel !== undefined && sourceAiModel !== null && !isValidAiModel(sourceAiModel)) {
 		throw error(400, 'Invalid sourceAiModel.');
 	}
 

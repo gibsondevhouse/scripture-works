@@ -66,9 +66,12 @@ export function setView(next: { book?: number | null; show?: Show; pace?: Pace; 
 	write(url, 'verse', verse);
 	if (url.href === address().href) return;
 	pending = url;
-	goto(url, { shallow: true }).finally(() => {
-		if (pending === url) pending = null;
-	});
+	// A navigation that is cancelled or fails leaves the view where it was; nothing to report.
+	goto(url, { shallow: true })
+		.catch(() => {})
+		.finally(() => {
+			if (pending === url) pending = null;
+		});
 }
 
 function write(url: URL, key: string, value: string | null) {

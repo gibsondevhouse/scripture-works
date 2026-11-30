@@ -22,12 +22,8 @@ export const texts: Record<TextId, TextInfo> = {
 	tr: { id: 'tr', code: 'Greek', name: 'Textus Receptus', kind: 'Original', lang: 'grc', dir: 'ltr' }
 };
 
-/** The English texts in the sample passages (landing page). The live reader's list is in src/lib/bible.ts. */
+/** English texts a reader component offers when its caller names none. The live reader's list is in src/lib/bible.ts. */
 export const englishTexts: TextId[] = ['bsb', 'kjv', 'ylt'];
-
-export function isEnglish(id: TextId): boolean {
-	return texts[id].lang === 'en';
-}
 
 /** The original-language text that exists for a testament. */
 export function originalFor(testament: 'OT' | 'NT'): TextId {

@@ -2,12 +2,11 @@
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
-	import AccountControl from '#lib/components/account/AccountControl.svelte';
+	import AccountMenu from '#lib/components/account/AccountMenu.svelte';
 	import { bible, placeHref, type BibleBook } from '#lib/bible.js';
-	import { ECHOES_PATH, plansHref, type WorkspaceView } from '#lib/plans/nav.js';
-	import { plansNav, type PlansSection } from '#lib/stores/plans.svelte.js';
-
-	type View = WorkspaceView;
+	import { ECHOES_PATH, PLAN_SECTIONS, VIEW_LABELS, plansHref, type WorkspaceView } from '#lib/plans/nav.js';
+	import { plansNav } from '#lib/stores/plans.svelte.js';
+	import GoToField from './GoToField.svelte';
 
 	let {
 		view,
@@ -19,7 +18,7 @@
 		ongoto,
 		oncollapse
 	}: {
-		view: View;
+		view: WorkspaceView;
 		/** The book being read, or last read; null before this browser has read anything. */
 		book: BibleBook | null;
 		chapter: number;
@@ -37,15 +36,21 @@
 	let list = $state<HTMLElement>();
 	// The testament whose books are listed: the current book's, until the visitor switches.
 	let testament = $derived<'OT' | 'NT'>(book?.testament ?? 'OT');
-	const shown = $derived(open);
-	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-
-	// Opening a chapter elsewhere (the palette, a link, the arrow keys) brings its book into view here.
+	// Opening a chapter elsewhere (the palette, a link, the arrow keys) brings its book into view here,
+	// never under its division's sticky label (CC-002-08): near the start of its division, the division
+	// itself scrolls to the top; further down, the book sits a third of the way down the list.
 	$effect(() => {
 		void book;
 		tick().then(() => {
 			const here = list?.querySelector<HTMLElement>('[data-here]');
-			if (here && list) list.scrollTop = Math.max(0, here.offsetTop - 44);
+			if (!here || !list) return;
+			const group = here.closest('ul')?.previousElementSibling as HTMLElement | null;
+			const top = group ? group.offsetTop : 0;
+			const fromGroup = here.offsetTop - top;
+			list.scrollTop =
+				fromGroup < list.clientHeight * 0.6
+					? top
+					: Math.max(0, here.offsetTop - Math.round(list.clientHeight / 3));
 		});
 	});
 
@@ -59,13 +64,6 @@
 		}
 		return groups;
 	});
-
-	const planLinks: { label: string; section: PlansSection; match: PlansSection['kind'][] }[] = [
-		{ label: 'Your plans', section: { kind: 'yours' }, match: ['yours', 'plan'] },
-		{ label: 'Discover', section: { kind: 'discover', shelf: 'all' }, match: ['discover', 'template'] },
-		{ label: 'Create a plan', section: { kind: 'create' }, match: ['create'] },
-		{ label: 'Study queue', section: { kind: 'study' }, match: ['study'] }
-	];
 
 	function switchTestament(next: 'OT' | 'NT') {
 		testament = next;
@@ -83,6 +81,7 @@
 			<button
 				type="button"
 				class="collapse"
+				data-rail-collapse
 				onclick={oncollapse}
 				aria-label="Collapse sidebar"
 				title="Collapse sidebar ([)"
@@ -95,18 +94,7 @@
 		{/if}
 	</div>
 
-	<button type="button" class="goto" onclick={ongoto}>
-		<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-			<circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path
-				d="m10.25 10.25 3 3"
-				stroke="currentColor"
-				stroke-width="1.25"
-				stroke-linecap="round"
-			/>
-		</svg>
-		<span>Go to</span>
-		<kbd aria-hidden="true">{mac ? '⌘' : 'Ctrl'} K</kbd>
-	</button>
+	<div class="goto"><GoToField onopen={ongoto} /></div>
 
 	<ul class="views">
 		<li>
@@ -119,7 +107,7 @@
 						stroke-linejoin="round"
 					/>
 				</svg>
-				Reader
+				{VIEW_LABELS.reader}
 			</a>
 		</li>
 		<li>
@@ -140,14 +128,14 @@
 						stroke-linecap="round"
 					/>
 				</svg>
-				Plans
+				{VIEW_LABELS.plan}
 				{#if plansNav.active.length > 0}
 					<small aria-label="{plansNav.active.length} active">{plansNav.active.length}</small>
 				{/if}
 			</a>
 			{#if view === 'plan'}
 				<ul class="sub" aria-label="Plans">
-					{#each planLinks as l (l.label)}
+					{#each PLAN_SECTIONS as l (l.label)}
 						<li>
 							<a
 								class="v"
@@ -176,7 +164,7 @@
 						stroke-width="1.25"
 					/>
 				</svg>
-				Echoes timeline
+				{VIEW_LABELS.echoes}
 			</a>
 		</li>
 	</ul>
@@ -196,7 +184,7 @@
 				<p class="label">{group.name}</p>
 				<ul>
 					{#each group.books as b (b.slug)}
-						{@const expanded = shown === b}
+						{@const expanded = open === b}
 						{@const isHere = b === book}
 						<li>
 							{#if b.chapters === 1}
@@ -220,7 +208,7 @@
 									class:here={isHere}
 									data-here={isHere ? '' : undefined}
 									aria-expanded={expanded}
-									aria-controls="chapters-{b.slug}"
+									aria-controls={expanded ? `chapters-${b.slug}` : undefined}
 									onclick={() => (open = expanded ? null : b)}
 								>
 									<span class="book-title">
@@ -279,7 +267,9 @@
 		</div>
 	</div>
 
-	<AccountControl user={page.data.user ?? null} next={page.url.pathname} />
+	<div class="account">
+		<AccountMenu variant="row" user={page.data.user ?? null} next={page.url.pathname} />
+	</div>
 </nav>
 
 <style>
@@ -340,42 +330,12 @@
 		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 	}
 	.goto {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 2rem;
 		margin-bottom: 0.75rem;
-		padding: 0 0.375rem 0 0.5rem;
-		border: 1px solid var(--border-strong);
-		border-radius: 7px;
-		background: var(--bg-input);
-		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
-		font-size: 0.8125rem;
-		color: var(--text-secondary);
-		transition:
-			border-color 0.15s var(--ease-out),
-			color 0.15s var(--ease-out);
 	}
-	.goto:hover {
-		border-color: var(--border-active);
-		color: var(--text-primary);
-	}
-	.goto:active {
-		box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55);
-	}
-	.goto span {
-		flex: 1;
-		text-align: start;
-	}
-	kbd {
-		padding: 0.0625rem 0.3125rem;
-		border: 1px solid var(--border-strong);
-		border-radius: 4px;
-		background: var(--bg-raised);
-		box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
-		font: inherit;
-		font-size: 0.6875rem;
-		color: var(--text-secondary);
+	.account {
+		margin-top: auto;
+		padding-top: 0.5rem;
+		border-top: 1px solid var(--border-subtle);
 	}
 	ul {
 		display: grid;
@@ -663,7 +623,6 @@
 	@media (pointer: coarse) {
 		.views .v,
 		.book,
-		.goto,
 		.brand {
 			min-height: 2.75rem;
 		}

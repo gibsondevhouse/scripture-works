@@ -64,6 +64,17 @@
 		};
 	});
 
+	// Cancel (or Esc) closes the editor; the plan view returns focus to the button that opened it.
+	function cancel() {
+		oncancel();
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || saving) return;
+		event.preventDefault();
+		cancel();
+	}
+
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
 		if (saving || preview.kind !== 'ok') return;
@@ -88,7 +99,8 @@
 	}
 </script>
 
-<form class="editor" aria-labelledby="schedule-editor-title" onsubmit={save} bind:this={form}>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (Esc closes the editor from any of its fields) -->
+<form class="editor" aria-labelledby="schedule-editor-title" onsubmit={save} {onkeydown} bind:this={form}>
 	<h3 id="schedule-editor-title" tabindex="-1">Change schedule</h3>
 
 	<div class="field">
@@ -130,7 +142,7 @@
 		<button type="submit" class="pbtn primary small" disabled={!changed || saving || preview.kind !== 'ok'}>
 			{saving ? 'Saving…' : 'Save schedule'}
 		</button>
-		<button type="button" class="plink" onclick={oncancel}>Cancel</button>
+		<button type="button" class="plink" onclick={cancel}>Cancel</button>
 	</div>
 </form>
 

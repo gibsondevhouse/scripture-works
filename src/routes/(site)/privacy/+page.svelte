@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Mark from '#lib/components/Mark.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -9,12 +9,9 @@
 	<title>Privacy — scripture.works</title>
 </svelte:head>
 
-<main class="privacy">
-	<header class="top">
-		<a class="lockup" href="/"><Mark size={24} /><span>scripture<b>.works</b></span></a>
-		<a class="back" href="/"><span aria-hidden="true">←</span> Home</a>
-	</header>
+<SiteHeader signedIn={data.signedIn} />
 
+<main class="privacy" id="main">
 	<article class="doc">
 		<h1>Privacy</h1>
 		<p class="lead">
@@ -127,22 +124,8 @@
 	.privacy {
 		max-width: 44rem;
 		margin: 0 auto;
-		padding: 2.5rem 1.25rem 5rem;
+		padding: 3.5rem 1.25rem 5rem;
 		color: var(--text-body);
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: 3rem;
-	}
-	.back {
-		font-size: 0.875rem;
-		color: var(--text-secondary);
-		text-decoration: none;
-	}
-	.back:hover {
-		color: var(--text-primary);
 	}
 	.doc {
 		display: grid;
@@ -191,7 +174,7 @@
 		font-weight: 500;
 	}
 	a {
-		color: var(--gold);
+		color: var(--accent-gold);
 	}
 	code {
 		font-family: var(--mono);

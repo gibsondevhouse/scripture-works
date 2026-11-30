@@ -31,61 +31,80 @@
 	let items = $state<TrackingItem[]>([]);
 	let notes = $state<Array<NoteExportItem & { body: string | null }>>([]);
 	let statusFilter = $state<string>('all');
+	let loadState = $state<'loading' | 'ready' | 'failed'>('loading');
+	// The last change that couldn't be saved, said above the list.
+	let failure = $state('');
+	// Bumped by Try again, so the load below runs once more.
+	let attempt = $state(0);
+
+	const json = (r: Response) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))));
 
 	$effect(() => {
 		const user = page.data.user;
 		const key = vault.key;
 		const vStatus = vault.status;
+		void attempt;
 		if (!user) {
 			items = [];
 			notes = [];
 			return;
 		}
-		let cancelled = false;
-		Promise.all([
-			fetch('/api/tracking').then((r) => (r.ok ? r.json() : null)),
-			fetch('/api/notes').then((r) => (r.ok ? r.json() : null))
-		])
-			.then(async ([tData, nData]) => {
-				if (cancelled) return;
-				if (tData?.items) items = tData.items;
-				if (nData?.notes) {
-					const out: Array<NoteExportItem & { body: string | null }> = [];
-					for (const n of nData.notes as NoteExportItem[]) {
-						let body: string | null = null;
-						if (vStatus === 'unlocked' && key) {
-							try {
-								body = await decryptField(key, n.bodyEnc, {
-									userId: user.id,
-									table: 'study_notes',
-									rowId: n.id,
-									field: 'body_enc'
-								});
-							} catch {
-								body = null;
-							}
+		const controller = new AbortController();
+		const { signal } = controller;
+		loadState = 'loading';
+		Promise.all([fetch('/api/tracking', { signal }).then(json), fetch('/api/notes', { signal }).then(json)])
+			.then(async ([tData, nData]: [{ items?: TrackingItem[] }, { notes?: NoteExportItem[] }]) => {
+				if (signal.aborted) return;
+				const out: Array<NoteExportItem & { body: string | null }> = [];
+				for (const n of nData.notes ?? []) {
+					let body: string | null = null;
+					if (vStatus === 'unlocked' && key) {
+						try {
+							body = await decryptField(key, n.bodyEnc, {
+								userId: user.id,
+								table: 'study_notes',
+								rowId: n.id,
+								field: 'body_enc'
+							});
+						} catch {
+							body = null;
 						}
-						out.push({ ...n, body });
 					}
-					if (!cancelled) notes = out;
+					out.push({ ...n, body });
 				}
+				if (signal.aborted) return;
+				items = tData.items ?? [];
+				notes = out;
+				loadState = 'ready';
 			})
-			.catch(() => {});
-		return () => {
-			cancelled = true;
-		};
+			.catch(() => {
+				if (!signal.aborted) loadState = 'failed';
+			});
+		return () => controller.abort();
 	});
 
 	const filtered = $derived(statusFilter === 'all' ? items : items.filter((i) => i.status === statusFilter));
 
+	/** A passage's name, for its link and for the controls on its row. */
+	function passageLabel(item: { bookAbbrev: string; chapter: number; verseStart: number }): string {
+		const name = bookByAbbrev(item.bookAbbrev)?.name ?? item.bookAbbrev;
+		return item.verseStart > 0 ? `${name} ${item.chapter}:${item.verseStart}` : `${name} ${item.chapter}`;
+	}
+
+	// Rows being saved, so a second change to a row waits for the first instead of racing it.
+	let saving = $state<Record<string, boolean>>({});
+
 	async function updateItem(item: TrackingItem, patch: Partial<Pick<TrackingItem, 'status' | 'priority'>>) {
+		if (saving[item.id]) return;
+		const before = item;
 		const next = { ...item, ...patch };
 		items = items.map((i) => (i.id === item.id ? next : i));
-		await fetch('/api/tracking', {
+		failure = '';
+		saving = { ...saving, [item.id]: true };
+		const res = await fetch('/api/tracking', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
-				id: next.id,
 				bookAbbrev: next.bookAbbrev,
 				chapter: next.chapter,
 				verseStart: next.verseStart,
@@ -93,7 +112,14 @@
 				status: next.status,
 				priority: next.priority
 			})
-		});
+		}).catch(() => null);
+		const rest = { ...saving };
+		delete rest[item.id];
+		saving = rest;
+		if (res?.ok) return;
+		// Put the row back as the server still has it.
+		items = items.map((i) => (i.id === item.id ? before : i));
+		failure = `${passageLabel(item)} couldn't be updated. Check your connection and try again.`;
 	}
 
 	function exportMarkdown() {
@@ -117,6 +143,7 @@
 </script>
 
 <div class="queue">
+	<h2 class="sr-only">Study queue</h2>
 	{#if !page.data.user}
 		<SignInPrompt message="Sign in to view your study queue and encrypted notes." />
 	{:else}
@@ -125,6 +152,7 @@
 				<span>Status</span>
 				<select bind:value={statusFilter}>
 					<option value="all">All</option>
+					<option value="unread">Unread</option>
 					<option value="studying">Studying</option>
 					<option value="revisit">Revisit</option>
 					<option value="reading">Reading</option>
@@ -140,21 +168,33 @@
 			<UnlockPanel />
 		{/if}
 
-		{#if filtered.length > 0}
+		{#if failure}
+			<p class="failure" role="alert">{failure}</p>
+		{/if}
+
+		{#if loadState === 'failed'}
+			<p class="failure" role="alert">
+				Your study queue couldn't be loaded.
+				<button type="button" class="plink" onclick={() => attempt++}>Try again</button>
+			</p>
+		{:else if loadState === 'loading' && items.length === 0 && notes.length === 0}
+			<p class="empty" role="status">Loading your study queue…</p>
+		{:else if filtered.length > 0}
 			<ul class="list">
 				{#each filtered as item (item.id)}
 					{@const b = bookByAbbrev(item.bookAbbrev)}
+					{@const label = passageLabel(item)}
 					<li class="row">
 						<a
 							href={b
 								? placeHref({ book: b, chapter: item.chapter, verse: item.verseStart || undefined })
 								: '/app'}
 						>
-							{b ? b.name : item.bookAbbrev}
-							{item.chapter}{#if item.verseStart > 0}:{item.verseStart}{/if}
+							{label}
 						</a>
 						<select
-							aria-label="Status"
+							aria-label="Status of {label}"
+							disabled={saving[item.id]}
 							value={item.status}
 							onchange={(e) => updateItem(item, { status: e.currentTarget.value as TrackingItem['status'] })}
 						>
@@ -165,7 +205,8 @@
 							<option value="completed">Completed</option>
 						</select>
 						<select
-							aria-label="Priority"
+							aria-label="Priority of {label}"
+							disabled={saving[item.id]}
 							value={item.priority}
 							onchange={(e) =>
 								updateItem(item, { priority: e.currentTarget.value as TrackingItem['priority'] })}
@@ -183,7 +224,7 @@
 
 		{#if notes.length > 0}
 			<div class="notes-block">
-				<h4>Recent notes ({notes.length})</h4>
+				<h3>Recent notes ({notes.length})</h3>
 				<ul class="notes-list">
 					{#each notes as n (n.id)}
 						{@const b = bookByAbbrev(n.bookAbbrev)}
@@ -201,7 +242,7 @@
 					{/each}
 				</ul>
 			</div>
-		{:else if filtered.length === 0}
+		{:else if loadState === 'ready' && filtered.length === 0}
 			<p class="empty">No tracked passages or notes yet. Open any verse in the reader to add a note.</p>
 		{/if}
 	{/if}
@@ -270,7 +311,7 @@
 		font-size: 0.875rem;
 		font-weight: 500;
 	}
-	.notes-block h4 {
+	.notes-block h3 {
 		margin: 0 0 0.5rem;
 		font-size: 0.75rem;
 		font-weight: 500;

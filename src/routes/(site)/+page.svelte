@@ -2,7 +2,8 @@
 	// The home page: the Bible seen as a whole, measured from its own text. Every figure on it is
 	// counted from the corpus on this site (src/lib/server/atlas.ts), and every book, verse and
 	// chapter it names opens the reader at that place.
-	import Mark from '#lib/components/Mark.svelte';
+	import ShareMeta from '#lib/components/ShareMeta.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import Atlas from '#lib/components/home/Atlas.svelte';
 	import ReadingTime from '#lib/components/home/ReadingTime.svelte';
 	import Wordings from '#lib/components/home/Wordings.svelte';
@@ -12,55 +13,28 @@
 
 	let { data }: PageProps = $props();
 	const atlas = $derived(data.atlas);
-	const year = 2026;
 
 	const sitting = $derived(atlas ? atlas.books.filter((b) => minutesFor(b.words) < 15).length : 0);
 </script>
 
-<svelte:head>
-	<title>scripture.works — The whole Bible, measured</title>
-	<meta
-		name="description"
-		content="The 66 books of the Bible drawn to scale from their own text: how long each one is, how long it takes to read, how its verses link across Scripture, and how translations word the same verse."
-	/>
-	<link rel="canonical" href="https://scripture.works/" />
-	<meta property="og:title" content="scripture.works — The whole Bible, measured" />
-	<meta
-		property="og:description"
-		content="Sixty-six books drawn to scale from their own text, and every link between them."
-	/>
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content="https://scripture.works" />
-	<meta property="og:image" content="https://scripture.works/brand/og-image.png" />
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="scripture.works — A quiet workspace for deep Bible study." />
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content="scripture.works — The whole Bible, measured" />
-	<meta
-		name="twitter:description"
-		content="Sixty-six books drawn to scale from their own text, and every link between them."
-	/>
-	<meta name="twitter:image" content="https://scripture.works/brand/og-image.png" />
-</svelte:head>
+<ShareMeta
+	title="The whole Bible, measured"
+	fullTitle="scripture.works — The whole Bible, measured"
+	description="The 66 books of the Bible drawn to scale from their own text: how long each one is, how long it takes to read, how its verses link across Scripture, and how translations word the same verse."
+	summary="Sixty-six books drawn to scale from their own text, and every link between them."
+	path="/"
+/>
 
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="top">
-	<div class="wide bar">
-		<a class="lockup" href="/"><Mark size={26} /><span>scripture<b>.works</b></span></a>
-		<nav aria-label="Sections">
-			<a href="#shape">The shape</a>
-			<a href="#time">Reading time</a>
-			<a href="#wording">Translations</a>
-			<a href="#facts">Facts</a>
-		</nav>
-		<div class="doors">
-			<a class="signin" href="/login">Sign in</a>
-			<a class="button small" href="/app" data-sveltekit-reload>Open the reader</a>
-		</div>
-	</div>
-</header>
+<SiteHeader signedIn={data.signedIn}>
+	{#snippet links()}
+		<a href="#shape">The shape</a>
+		<a href="#time">Reading time</a>
+		<a href="#wording">Translations</a>
+		<a href="#facts">Facts</a>
+	{/snippet}
+</SiteHeader>
 
 <main id="main">
 	<section class="hero" id="shape" aria-labelledby="hero-title">
@@ -138,7 +112,7 @@
 <footer>
 	<div class="wide">
 		<p>
-			<span>© {year} scripture.works</span>
+			<span>© {data.year} scripture.works</span>
 			<span>This site loads no trackers and nothing from other companies.</span>
 			<span><a href="/privacy">Privacy</a></span>
 		</p>
@@ -177,57 +151,6 @@
 	}
 	.skip:focus {
 		top: 1rem;
-	}
-
-	/* ---------- header ---------- */
-	.top {
-		position: sticky;
-		top: 0;
-		z-index: 10;
-		background: color-mix(in srgb, var(--bg-canvas) 82%, transparent);
-		backdrop-filter: blur(14px) saturate(1.4);
-		border-bottom: 1px solid var(--border-subtle);
-	}
-	.bar {
-		display: flex;
-		align-items: center;
-		gap: 1rem 2rem;
-		min-height: 3.5rem;
-	}
-	nav {
-		display: flex;
-		gap: 1.5rem;
-		margin-inline-start: auto;
-	}
-	nav a,
-	.signin {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.25rem;
-		font-size: 0.8125rem;
-		font-weight: 500;
-		color: var(--text-secondary);
-		text-decoration: none;
-		white-space: nowrap;
-		transition: color 0.15s var(--ease-out);
-	}
-	.signin {
-		color: var(--text-body);
-	}
-	nav a:hover,
-	.signin:hover {
-		color: var(--text-primary);
-	}
-	.doors {
-		display: flex;
-		align-items: center;
-		gap: 1.25rem;
-	}
-	@media (pointer: coarse) {
-		nav a,
-		.signin {
-			min-height: 2.75rem;
-		}
 	}
 
 	/* ---------- the shape ---------- */
@@ -361,12 +284,6 @@
 	}
 
 	@media (max-width: 52rem) {
-		nav {
-			display: none;
-		}
-		.bar {
-			justify-content: space-between;
-		}
 		section {
 			padding: 4rem 0;
 		}
@@ -392,20 +309,11 @@
 		.lede {
 			font-size: 1.1875rem;
 		}
-		.signin {
-			display: none;
-		}
 		footer span {
 			display: block;
 		}
 		footer span + span::before {
 			content: none;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		nav a,
-		.signin {
-			transition: none;
 		}
 	}
 </style>

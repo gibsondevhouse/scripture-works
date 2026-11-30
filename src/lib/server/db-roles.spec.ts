@@ -53,6 +53,11 @@ const newPlan = `WITH u AS (
 	INSERT INTO reading_plans (user_id, plan_type, start_date, target_end_date)
 	SELECT id, 'canonical', CURRENT_DATE, CURRENT_DATE + 365 FROM u`;
 
+// Skipping quietly is fine on a laptop without Docker, never in CI.
+it.runIf(process.env.CI === 'true')('has the database and its roles in CI', () => {
+	expect(reachable).toBe(true);
+});
+
 describe.skipIf(!reachable)('app database roles (needs `npm run db:up` and `npm run db:migrate`)', () => {
 	it('reader role reads the Bible and nothing else', async () => {
 		expect(await allowed('sw_app_read', 'SELECT 1 FROM verses LIMIT 1')).toBe(true);

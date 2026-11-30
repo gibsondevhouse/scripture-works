@@ -3,7 +3,7 @@ import { bookBySlug, parseReference, placeHref } from '#lib/bible.js';
 import { getChapter } from '#lib/server/bible.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, url, setHeaders, isDataRequest }) => {
+export const load: PageServerLoad = async ({ params, url, setHeaders, isDataRequest, locals }) => {
 	const book = bookBySlug(params.book);
 	const chapter = /^\d{1,3}$/.test(params.chapter) ? Number(params.chapter) : NaN;
 
@@ -23,7 +23,10 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, isDataRequ
 		// Only the chapter data fetched when turning pages may be cached. The HTML page is never cached:
 		// it carries a fresh CSP nonce (PS-8) and must match the scripts of the current build, or a
 		// browser holding an old copy fails to start the reader after an update.
-		if (isDataRequest) setHeaders({ 'cache-control': 'public, max-age=300' });
+		// The same data response can carry the (app) layout's signed-in user, so it is cached only for
+		// visitors who are not signed in, and keyed on the cookie so a cached copy is never served
+		// across a sign-in (CC-001-04). hooks.server.ts marks the signed-in response `private, no-store`.
+		if (isDataRequest && !locals.user) setHeaders({ 'cache-control': 'public, max-age=300', vary: 'cookie' });
 		return {
 			slug: book.slug,
 			chapter,
@@ -33,8 +36,8 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, isDataRequ
 			text: data.text,
 			layout: data.layout
 		};
-	} catch {
-		console.error('reader: chapter query failed');
+	} catch (err) {
+		console.error('reader: chapter query failed', err instanceof Error ? err.message : typeof err);
 		error(503, 'The library is not reachable right now.');
 	}
 };

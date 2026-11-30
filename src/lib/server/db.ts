@@ -2,18 +2,19 @@
 //
 // Every connection opens read-only (default_transaction_read_only), so no reading route can change
 // data even by mistake. PS-20 still asks for a separate least-privilege role at deploy time; set
-// APP_DATABASE_URL to that role's address and the app will use it in preference to DATABASE_URL.
+// APP_DATABASE_URL to that role's address. In development it falls back to DATABASE_URL.
 
-import { existsSync } from 'node:fs';
 import pg from 'pg';
+import { loadLocalEnv } from './env.js';
 
 let pool: pg.Pool | undefined;
 
 function connectionString(): string | undefined {
-	if (!process.env.APP_DATABASE_URL && !process.env.DATABASE_URL && existsSync('.env')) {
-		process.loadEnvFile('.env');
-	}
-	return process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
+	loadLocalEnv();
+	if (process.env.APP_DATABASE_URL) return process.env.APP_DATABASE_URL;
+	// Never fall back to the migration role's address in production.
+	if (process.env.NODE_ENV === 'production') return undefined;
+	return process.env.DATABASE_URL;
 }
 
 export class DatabaseUnavailable extends Error {}

@@ -10,21 +10,27 @@
 	let failed = $state(false);
 	let well = $state<HTMLElement>();
 
+	// The request in flight; a newer one (or leaving) cancels it, so an older answer never lands.
+	let loading: AbortController | null = null;
+
 	async function load() {
+		loading?.abort();
+		const controller = new AbortController();
+		loading = controller;
 		failed = false;
-		const res = await fetch(`/api/plans/${planId}/schedule`).catch(() => null);
-		if (!res?.ok) {
-			failed = true;
-			return;
-		}
-		schedule = (await res.json()) as PlanSchedule;
+		const res = await fetch(`/api/plans/${planId}/schedule`, { signal: controller.signal }).catch(() => null);
+		const data = res?.ok ? ((await res.json().catch(() => null)) as PlanSchedule | null) : null;
+		if (controller.signal.aborted) return;
+		loading = null;
+		if (!data) failed = true;
+		else schedule = data;
 	}
 
 	// Reloaded when the plan changes underneath (a chapter marked, a new schedule saved).
 	$effect(() => {
-		void planId;
 		void version;
 		void load();
+		return () => loading?.abort();
 	});
 
 	const months = $derived.by(() => {
@@ -48,6 +54,15 @@
 		if (!row) return;
 		const offset = row.getBoundingClientRect().top - well.getBoundingClientRect().top + well.scrollTop;
 		well.scrollTop = Math.max(0, offset - well.clientHeight / 3);
+	});
+
+	// Another plan starts empty and opens at its own today, not the last plan's.
+	let shownPlan = '';
+	$effect.pre(() => {
+		if (planId === shownPlan) return;
+		shownPlan = planId;
+		schedule = null;
+		placed = false;
 	});
 
 	function asDate(iso: string): Date {
@@ -222,13 +237,5 @@
 	.state svg {
 		width: 0.875rem;
 		height: 0.875rem;
-	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

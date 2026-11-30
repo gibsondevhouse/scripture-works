@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { ALLOWED_TRANSLATIONS, BOOKS, STRUCTURE_SOURCE } from '../src/lib/server/corpus-allowlist.ts';
 import { USFM_BOOKS, parseUsfm, placeBreaks, type BlockStart } from '../src/lib/server/usfm.ts';
 import { STRUCTURE_DIR, loadTranslation, sha256 } from './lib/corpus.ts';
-import { createPool, describeTarget } from './lib/db.ts';
+import { createPool, describeTarget, withTransaction } from './lib/db.ts';
 import { unzipAll } from './lib/zip.ts';
 
 interface Row {
@@ -155,32 +155,28 @@ USFM_BOOKS.forEach((code, i) => {
 
 // 4. Replace the table's rows for this text in one transaction.
 const pool = createPool();
-const db = await pool.connect();
 console.log(`Seeding layout into ${describeTarget()}`);
 console.log(
 	`Structure: ${source.repository} ${source.release} (${source.file}, sha256 ${source.sha256.slice(0, 12)}…)`
 );
 
 try {
-	await db.query('BEGIN');
-	await db.query('DELETE FROM verse_layout WHERE translation_code = $1', [source.translation]);
-	const BATCH = 2000;
-	for (let i = 0; i < rows.length; i += BATCH) {
-		await db.query(
-			`INSERT INTO verse_layout (translation_code, book_abbrev, chapter, verse, block, indent, stanza_break, headings, psalm_title, breaks)
+	await withTransaction(pool, async (db) => {
+		await db.query('DELETE FROM verse_layout WHERE translation_code = $1', [source.translation]);
+		const BATCH = 2000;
+		for (let i = 0; i < rows.length; i += BATCH) {
+			await db.query(
+				`INSERT INTO verse_layout (translation_code, book_abbrev, chapter, verse, block, indent, stanza_break, headings, psalm_title, breaks)
 			 SELECT $1, r.book, r.chapter, r.verse, r.block, r.indent, r.stanza, r.headings, r.title, r.breaks
 			   FROM jsonb_to_recordset($2::jsonb) AS r(book text, chapter int, verse int, block text, indent smallint,
 			        stanza boolean, headings text[], title text, breaks jsonb)`,
-			[source.translation, JSON.stringify(rows.slice(i, i + BATCH))]
-		);
-	}
-	await db.query('COMMIT');
+				[source.translation, JSON.stringify(rows.slice(i, i + BATCH))]
+			);
+		}
+	});
 } catch (err) {
-	await db.query('ROLLBACK');
 	console.error(`Seeding failed and was rolled back: ${(err as Error).message}`);
 	process.exitCode = 1;
-} finally {
-	db.release();
 }
 await pool.end();
 

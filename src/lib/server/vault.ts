@@ -6,6 +6,10 @@ import type { VaultRecord } from '#lib/crypto/keys.js';
 import { transaction, writer } from './db-write.js';
 
 const B64U_RE = /^[A-Za-z0-9_-]{16,128}$/;
+// Upper bounds keep a record inside PostgreSQL's integer range and stop a stored iteration count
+// from freezing the browser that has to derive the key from it.
+const MAX_KDF_ITERATIONS = 5_000_000;
+const MAX_KEY_VERSION = 1_000_000;
 
 export function validateVaultRecord(input: unknown): VaultRecord | null {
 	if (!input || typeof input !== 'object') return null;
@@ -14,7 +18,8 @@ export function validateVaultRecord(input: unknown): VaultRecord | null {
 	if (
 		typeof r.kdfIterations !== 'number' ||
 		!Number.isInteger(r.kdfIterations) ||
-		r.kdfIterations < 600_000
+		r.kdfIterations < 600_000 ||
+		r.kdfIterations > MAX_KDF_ITERATIONS
 	) {
 		return null;
 	}
@@ -22,7 +27,14 @@ export function validateVaultRecord(input: unknown): VaultRecord | null {
 	if (!isEnvelope(r.wrappedKeyPassphrase) || r.wrappedKeyPassphrase.length > 512) return null;
 	if (typeof r.recoverySalt !== 'string' || !B64U_RE.test(r.recoverySalt)) return null;
 	if (!isEnvelope(r.wrappedKeyRecovery) || r.wrappedKeyRecovery.length > 512) return null;
-	if (typeof r.keyVersion !== 'number' || !Number.isInteger(r.keyVersion) || r.keyVersion < 1) return null;
+	if (
+		typeof r.keyVersion !== 'number' ||
+		!Number.isInteger(r.keyVersion) ||
+		r.keyVersion < 1 ||
+		r.keyVersion > MAX_KEY_VERSION
+	) {
+		return null;
+	}
 
 	return {
 		kdfAlgorithm: r.kdfAlgorithm,

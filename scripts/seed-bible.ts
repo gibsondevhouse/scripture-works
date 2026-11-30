@@ -9,7 +9,7 @@
 import { ALLOWED_TRANSLATIONS, BOOKS } from '../src/lib/server/corpus-allowlist.ts';
 import { buildHebrewMap } from '../src/lib/server/versification.ts';
 import { loadAll, rejectedFiles, type LoadedTranslation } from './lib/corpus.ts';
-import { createPool, describeTarget } from './lib/db.ts';
+import { createPool, describeTarget, withTransaction } from './lib/db.ts';
 
 const BATCH = 1000;
 const started = performance.now();
@@ -44,103 +44,97 @@ if (map.problems.length) {
 
 // 4. Write everything in one transaction.
 const pool = createPool();
-const db = await pool.connect();
 console.log(`Seeding ${describeTarget()}`);
 
 try {
-	await db.query('BEGIN');
-
-	for (const t of ALLOWED_TRANSLATIONS) {
-		await db.query(
-			`INSERT INTO translations (code, display_name, short_code, language_code, text_direction, philosophy,
+	await withTransaction(pool, async (db) => {
+		for (const t of ALLOWED_TRANSLATIONS) {
+			await db.query(
+				`INSERT INTO translations (code, display_name, short_code, language_code, text_direction, philosophy,
 			                           testament_scope, license_note, is_default_rag_anchor)
 			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
 			 ON CONFLICT (code) DO UPDATE SET display_name = EXCLUDED.display_name, short_code = EXCLUDED.short_code,
 			   language_code = EXCLUDED.language_code, text_direction = EXCLUDED.text_direction,
 			   philosophy = EXCLUDED.philosophy, testament_scope = EXCLUDED.testament_scope,
 			   license_note = EXCLUDED.license_note, is_default_rag_anchor = EXCLUDED.is_default_rag_anchor`,
-			[
-				t.code,
-				t.displayName,
-				t.shortCode,
-				t.languageCode,
-				t.textDirection,
-				t.philosophy,
-				t.testamentScope,
-				t.licenseNote,
-				t.isDefaultRagAnchor
-			]
-		);
-	}
+				[
+					t.code,
+					t.displayName,
+					t.shortCode,
+					t.languageCode,
+					t.textDirection,
+					t.philosophy,
+					t.testamentScope,
+					t.licenseNote,
+					t.isDefaultRagAnchor
+				]
+			);
+		}
 
-	await db.query(
-		`INSERT INTO books (abbrev, display_name, canon_section, canonical_order, canonical_division, chronological_era, chapter_count)
+		await db.query(
+			`INSERT INTO books (abbrev, display_name, canon_section, canonical_order, canonical_division, chronological_era, chapter_count)
 		 SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::int[], $5::text[], $6::int[], $7::int[])
 		 ON CONFLICT (abbrev) DO UPDATE SET display_name = EXCLUDED.display_name, canon_section = EXCLUDED.canon_section,
 		   canonical_order = EXCLUDED.canonical_order, canonical_division = EXCLUDED.canonical_division,
 		   chronological_era = EXCLUDED.chronological_era, chapter_count = EXCLUDED.chapter_count`,
-		[
-			BOOKS.map((b) => b.abbrev),
-			BOOKS.map((b) => b.displayName),
-			BOOKS.map((b) => b.section),
-			BOOKS.map((b) => b.order),
-			BOOKS.map((b) => b.division),
-			BOOKS.map((b) => b.era),
-			BOOKS.map((b) => b.chapters)
-		]
-	);
+			[
+				BOOKS.map((b) => b.abbrev),
+				BOOKS.map((b) => b.displayName),
+				BOOKS.map((b) => b.section),
+				BOOKS.map((b) => b.order),
+				BOOKS.map((b) => b.division),
+				BOOKS.map((b) => b.era),
+				BOOKS.map((b) => b.chapters)
+			]
+		);
 
-	for (const t of loaded) {
-		const code = t.descriptor.code;
-		for (let i = 0; i < t.verses.length; i += BATCH) {
-			const batch = t.verses.slice(i, i + BATCH);
-			await db.query(
-				`INSERT INTO verses (translation_code, book_abbrev, chapter, verse, text)
+		for (const t of loaded) {
+			const code = t.descriptor.code;
+			for (let i = 0; i < t.verses.length; i += BATCH) {
+				const batch = t.verses.slice(i, i + BATCH);
+				await db.query(
+					`INSERT INTO verses (translation_code, book_abbrev, chapter, verse, text)
 				 SELECT $1, * FROM unnest($2::text[], $3::int[], $4::int[], $5::text[])
 				 ON CONFLICT (translation_code, book_abbrev, chapter, verse)
 				 DO UPDATE SET text = EXCLUDED.text WHERE verses.text IS DISTINCT FROM EXCLUDED.text`,
+					[
+						code,
+						batch.map((v) => v.book),
+						batch.map((v) => v.chapter),
+						batch.map((v) => v.verse),
+						batch.map((v) => v.text)
+					]
+				);
+			}
+			// Remove verses the source no longer has, so the table always equals the files.
+			await db.query(
+				`DELETE FROM verses v WHERE v.translation_code = $1
+			 AND NOT EXISTS (SELECT 1 FROM unnest($2::text[], $3::int[], $4::int[]) AS s(b, c, n)
+			                 WHERE s.b = v.book_abbrev AND s.c = v.chapter AND s.n = v.verse)`,
+				[code, t.verses.map((v) => v.book), t.verses.map((v) => v.chapter), t.verses.map((v) => v.verse)]
+			);
+		}
+
+		await db.query(`DELETE FROM versification_map WHERE source_translation = 'he_wlc'`);
+		for (let i = 0; i < map.rows.length; i += BATCH) {
+			const batch = map.rows.slice(i, i + BATCH);
+			await db.query(
+				`INSERT INTO versification_map (source_translation, source_book, source_chapter, source_verse, target_book, target_chapter, target_verse)
+			 SELECT 'he_wlc', * FROM unnest($1::text[], $2::int[], $3::int[], $4::text[], $5::int[], $6::int[])`,
 				[
-					code,
-					batch.map((v) => v.book),
-					batch.map((v) => v.chapter),
-					batch.map((v) => v.verse),
-					batch.map((v) => v.text)
+					batch.map((r) => r.source.book),
+					batch.map((r) => r.source.chapter),
+					batch.map((r) => r.source.verse),
+					batch.map((r) => r.target.book),
+					batch.map((r) => r.target.chapter),
+					batch.map((r) => r.target.verse)
 				]
 			);
 		}
-		// Remove verses the source no longer has, so the table always equals the files.
-		await db.query(
-			`DELETE FROM verses v WHERE v.translation_code = $1
-			 AND NOT EXISTS (SELECT 1 FROM unnest($2::text[], $3::int[], $4::int[]) AS s(b, c, n)
-			                 WHERE s.b = v.book_abbrev AND s.c = v.chapter AND s.n = v.verse)`,
-			[code, t.verses.map((v) => v.book), t.verses.map((v) => v.chapter), t.verses.map((v) => v.verse)]
-		);
-	}
-
-	await db.query(`DELETE FROM versification_map WHERE source_translation = 'he_wlc'`);
-	for (let i = 0; i < map.rows.length; i += BATCH) {
-		const batch = map.rows.slice(i, i + BATCH);
-		await db.query(
-			`INSERT INTO versification_map (source_translation, source_book, source_chapter, source_verse, target_book, target_chapter, target_verse)
-			 SELECT 'he_wlc', * FROM unnest($1::text[], $2::int[], $3::int[], $4::text[], $5::int[], $6::int[])`,
-			[
-				batch.map((r) => r.source.book),
-				batch.map((r) => r.source.chapter),
-				batch.map((r) => r.source.verse),
-				batch.map((r) => r.target.book),
-				batch.map((r) => r.target.chapter),
-				batch.map((r) => r.target.verse)
-			]
-		);
-	}
-
-	await db.query('COMMIT');
+	});
 } catch (err) {
-	await db.query('ROLLBACK');
 	console.error(`Seeding failed and was rolled back: ${(err as Error).message}`);
 	process.exitCode = 1;
-} finally {
-	db.release();
 }
 
 if (!process.exitCode) {
@@ -192,7 +186,17 @@ function summariseRefs(refs: string[]): string {
 		const [chap, verse] = r.split(':');
 		byChapter.set(chap, [...(byChapter.get(chap) ?? []), Number(verse)]);
 	}
-	return [...byChapter]
-		.map(([c, vs]) => (vs.length === 1 ? `${c}:${vs[0]}` : `${c}:${vs[0]}-${vs.at(-1)}`))
-		.join(', ');
+	return [...byChapter].map(([c, vs]) => `${c}:${verseRanges(vs)}`).join('; ');
+}
+
+/** Sorted verse numbers as contiguous runs: [1, 2, 3, 5, 7, 8] → "1-3, 5, 7-8". */
+function verseRanges(verses: number[]): string {
+	const sorted = [...new Set(verses)].sort((a, b) => a - b);
+	const runs: string[] = [];
+	for (let i = 0; i < sorted.length; i++) {
+		const first = sorted[i];
+		while (sorted[i + 1] === sorted[i] + 1) i++;
+		runs.push(first === sorted[i] ? `${first}` : `${first}-${sorted[i]}`);
+	}
+	return runs.join(', ');
 }

@@ -52,29 +52,48 @@ class PlansStore {
 	async sync(userId: string | null): Promise<void> {
 		if (userId !== this.userId) {
 			this.userId = userId;
+			// Answers still on their way belong to the visitor before; they must not land here.
+			this.refreshing?.abort();
+			this.refreshing = null;
 			this.plans = [];
 			this.titles = {};
 			this.loaded = false;
+			this.loading = false;
+			this.failed = false;
 			this.last = null;
-			this.readCounts = null;
+			this.invalidateReadCounts();
 		}
 		if (!userId) return;
 		await this.refresh();
 	}
 
+	// The list request in flight. A newer one (or a change of visitor) cancels it, so an older answer
+	// never overwrites a newer one.
+	private refreshing: AbortController | null = null;
+
 	async refresh(): Promise<void> {
-		if (!this.userId) return;
+		const userId = this.userId;
+		if (!userId) return;
+		this.refreshing?.abort();
+		const controller = new AbortController();
+		this.refreshing = controller;
 		this.loading = true;
 		try {
-			const res = await fetch(`/api/plans?today=${localToday()}`);
+			const res = await fetch(`/api/plans?today=${localToday()}`, { signal: controller.signal });
 			if (!res.ok) throw new Error(String(res.status));
-			this.plans = ((await res.json()) as { plans: PlanSummary[] }).plans;
+			const plans = ((await res.json()) as { plans: PlanSummary[] }).plans;
+			if (controller.signal.aborted || this.userId !== userId) return;
+			this.plans = plans;
 			this.failed = false;
 		} catch {
+			if (controller.signal.aborted || this.userId !== userId) return;
 			this.failed = true;
 		} finally {
-			this.loading = false;
-			this.loaded = true;
+			if (this.refreshing === controller) {
+				this.refreshing = null;
+				this.loading = false;
+				this.loaded = true;
+			}
 		}
 	}
 
@@ -83,17 +102,23 @@ class PlansStore {
 	 * only when the vault is unlocked. Returns an error message, or null on success.
 	 */
 	async start(body: Record<string, unknown>, title: string, key: CryptoKey | null): Promise<string | null> {
-		if (!this.userId) return 'Sign in to start a plan.';
+		const userId = this.userId;
+		if (!userId) return 'Sign in to start a plan.';
 		const id = crypto.randomUUID();
 		let titleEnc: string | null = null;
 		const clean = title.trim().slice(0, 120);
 		if (clean && key) {
-			titleEnc = await encryptField(key, clean, {
-				userId: this.userId,
-				table: 'reading_plans',
-				rowId: id,
-				field: 'title_enc'
-			});
+			try {
+				titleEnc = await encryptField(key, clean, {
+					userId,
+					table: 'reading_plans',
+					rowId: id,
+					field: 'title_enc'
+				});
+			} catch {
+				return "The plan's name couldn't be encrypted. Try again.";
+			}
+			if (this.userId !== userId) return 'Sign in to start a plan.';
 		}
 		const res = await fetch('/api/plans', {
 			method: 'POST',
@@ -105,6 +130,8 @@ class PlansStore {
 			const data = (await res.json().catch(() => null)) as { message?: string } | null;
 			return data?.message ?? "That plan couldn't be started.";
 		}
+		// Signed out (or in as someone else) while it was saving: nothing here belongs to them.
+		if (this.userId !== userId) return null;
 		if (titleEnc) this.titles = { ...this.titles, [id]: clean };
 		await this.refresh();
 		await this.open({ kind: 'plan', id });
@@ -143,18 +170,33 @@ class PlansStore {
 	/** Loads how many chapters of each book the reader has marked read, once per visit to a form. */
 	async loadReadCounts(): Promise<void> {
 		// page.data, not this.userId: a form can mount before the layout has synced the store.
-		if (!page.data.user || this.countsPending) return;
+		const userId = page.data.user?.id;
+		if (!userId || this.countsPending) return;
 		this.countsPending = true;
 		try {
-			const res = await fetch('/api/progress').catch(() => null);
-			if (!res?.ok) return;
-			const data = (await res.json().catch(() => null)) as { counts?: Record<string, number> } | null;
-			if (data?.counts) this.readCounts = data.counts;
+			// A chapter marked while the counts were on their way makes them stale: ask once more.
+			for (let attempt = 0; attempt < 2; attempt++) {
+				const version = this.countsVersion;
+				const res = await fetch('/api/progress').catch(() => null);
+				if (!res?.ok || page.data.user?.id !== userId) return;
+				const data = (await res.json().catch(() => null)) as { counts?: Record<string, number> } | null;
+				if (page.data.user?.id !== userId) return;
+				if (version !== this.countsVersion) continue;
+				if (data?.counts) this.readCounts = data.counts;
+				return;
+			}
 		} finally {
 			this.countsPending = false;
 		}
 	}
 	private countsPending = false;
+	private countsVersion = 0;
+
+	/** The counts are out of date (a chapter was marked, or the visitor changed). */
+	invalidateReadCounts(): void {
+		this.countsVersion++;
+		this.readCounts = null;
+	}
 
 	/** Chapters of these books already marked read, or null while unknown. */
 	alreadyRead(books: Iterable<string>): number | null {
@@ -179,21 +221,33 @@ class PlansStore {
 	async decryptTitles(key: CryptoKey | null): Promise<void> {
 		if (!key || !this.userId) return;
 		const userId = this.userId;
-		const next: Record<string, string> = { ...this.titles };
+		const found: { id: string; titleEnc: string; title: string }[] = [];
 		for (const plan of this.plans) {
-			if (!plan.titleEnc || next[plan.id] !== undefined) continue;
+			if (!plan.titleEnc || this.titles[plan.id] !== undefined) continue;
 			try {
-				next[plan.id] = await decryptField(key, plan.titleEnc, {
+				const title = await decryptField(key, plan.titleEnc, {
 					userId,
 					table: 'reading_plans',
 					rowId: plan.id,
 					field: 'title_enc'
 				});
+				found.push({ id: plan.id, titleEnc: plan.titleEnc, title });
 			} catch {
 				// Left unnamed; the plan still shows under its books.
 			}
+			if (this.userId !== userId) return;
 		}
-		this.titles = next;
+		// Only fill names still missing, for plans whose encrypted name hasn't changed meanwhile, so a
+		// rename (or a plan just started) made while this ran is kept.
+		const next: Record<string, string> = { ...this.titles };
+		let changed = false;
+		for (const f of found) {
+			if (next[f.id] !== undefined) continue;
+			if (this.plans.find((p) => p.id === f.id)?.titleEnc !== f.titleEnc) continue;
+			next[f.id] = f.title;
+			changed = true;
+		}
+		if (changed) this.titles = next;
 	}
 
 	/** The plan's private title, else its library title, else a name for its books. */

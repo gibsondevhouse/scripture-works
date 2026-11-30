@@ -19,11 +19,13 @@ const GAP = 3;
 const HEADROOM = 12;
 
 let ink: CanvasRenderingContext2D | null = null;
-function measureText(text: string): number {
+/** A text measurer in the page's own font, looked up once per placing rather than once per tag. */
+function textMeasurer(): (text: string) => number {
 	ink ??= document.createElement('canvas').getContext('2d');
-	if (!ink) return text.length * 6.5;
-	ink.font = `500 11px ${getComputedStyle(document.body).fontFamily}`;
-	return ink.measureText(text).width;
+	const context = ink;
+	if (!context) return (text) => text.length * 6.5;
+	context.font = `500 11px ${getComputedStyle(document.body).fontFamily}`;
+	return (text) => context.measureText(text).width;
 }
 
 export function placeShelfTags(
@@ -45,6 +47,7 @@ export function placeShelfTags(
 	// The shown book's own bar is kept clear, so its lit top is never covered.
 	const taken = [{ x: shown * col, y: topOf(shown) - GAP, w: col, h: sh }];
 	const out: ShelfTag[] = [];
+	const measureText = textMeasurer();
 
 	/** The lowest clear place for a tag `w` wide starting at `x`, or null if it would reach the key. */
 	const place = (x: number, w: number, foot: number) => {

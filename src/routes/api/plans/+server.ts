@@ -13,7 +13,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
 export const POST: RequestHandler = async ({ locals, request }) => {
 	const user = requireUser(locals);
-	if (!allow(`plan-write:${user.id}`, 10, 60_000)) {
+	if (!allow(`plan-create:${user.id}`, 10, 60_000)) {
 		throw error(429, 'Too many plan changes. Wait a moment and try again.');
 	}
 

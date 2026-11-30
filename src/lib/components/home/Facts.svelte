@@ -408,7 +408,7 @@
 <div class="ease" use:ease>
 	<div>
 		{#key chosen ?? 'all'}
-			<ul class="facts" class:one={one !== null}>
+			<ul class="facts">
 				{#each facts as f (f.what)}
 					<li class:wide-fact={f.quote}>
 						<p class="what">{f.what}</p>

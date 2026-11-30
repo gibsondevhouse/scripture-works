@@ -119,6 +119,33 @@ describe('reading days and pace', () => {
 		).toBeNull();
 	});
 
+	it('refuses a pace of no chapters a day instead of reading one a day', () => {
+		for (const perDay of [0, -2, Number.NaN]) {
+			expect(
+				buildSchedule({
+					chapters: orderedChapters(['pv'], 'canonical'),
+					startDate: '2027-01-01',
+					pace: { kind: 'perDay', perDay },
+					readDays: EVERY_DAY
+				}),
+				String(perDay)
+			).toBeNull();
+		}
+	});
+
+	it('finds no reading day, at once, when no weekday is chosen', () => {
+		expect(readingDates('2027-01-01', 0, { count: 10 })).toEqual([]);
+		expect(readingDates('2027-01-01', 128, { end: '2099-12-31' })).toEqual([]);
+		expect(
+			buildSchedule({
+				chapters: orderedChapters(['pv'], 'canonical'),
+				startDate: '2027-01-01',
+				pace: { kind: 'days', days: 30 },
+				readDays: 0
+			})
+		).toBeNull();
+	});
+
 	it('rebalances onto the remaining reading days, or runs on at the daily pace', () => {
 		const dates = rebalanceDates(10, '2027-01-01', '2027-01-05', EVERY_DAY, 3);
 		expect(dates[0]).toBe('2027-01-01');

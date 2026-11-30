@@ -27,9 +27,12 @@
 	);
 	const active = $derived(plansNav.active);
 
-	// One plain line under the date: how much of today's reading is left, across every plan.
-	const due = $derived(active.reduce((n, p) => n + p.today.length, 0));
-	const left = $derived(active.reduce((n, p) => n + p.today.filter((i) => !i.completed).length, 0));
+	// One plain line under the date: how much of today's reading is left, across every plan. Chapters
+	// past the listed ones (todayMore) are all unread, so they count as due and left.
+	const due = $derived(active.reduce((n, p) => n + p.today.length + p.todayMore, 0));
+	const left = $derived(
+		active.reduce((n, p) => n + p.today.filter((i) => !i.completed).length + p.todayMore, 0)
+	);
 	const summary = $derived.by(() => {
 		if (active.length === 0) return '';
 		if (due === 0) return 'No reading due today';
@@ -515,22 +518,6 @@
 	.choice .meta {
 		margin-inline-start: 0;
 		margin-inline-end: auto;
-	}
-	.failure {
-		margin: 0;
-		padding: 0.625rem 1rem;
-		border: 1px solid color-mix(in srgb, var(--status-revisit) 45%, transparent);
-		border-radius: 8px;
-		font-size: 0.875rem;
-		color: var(--text-primary);
-	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 	@media (pointer: coarse) {
 		.name {

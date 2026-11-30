@@ -85,6 +85,37 @@
 		}
 	}
 
+	const PACE_KINDS: { id: Pace['kind']; label: string }[] = [
+		{ id: 'days', label: 'Number of days' },
+		{ id: 'end', label: 'Finish by' },
+		{ id: 'perDay', label: 'Chapters a day' }
+	];
+	const ORDER_KEYS = Object.keys(PLAN_ORDERS) as PlanOrder[];
+
+	/**
+	 * Arrow keys (and Home, End) move the choice within a radio group and take focus with it, as
+	 * native radio buttons do; only the chosen radio is in the tab order.
+	 */
+	function radioKey<T>(event: KeyboardEvent, values: readonly T[], current: T, choose: (value: T) => void) {
+		const i = values.indexOf(current);
+		const n = values.length;
+		const to =
+			event.key === 'ArrowRight' || event.key === 'ArrowDown'
+				? (i + 1) % n
+				: event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+					? (i - 1 + n) % n
+					: event.key === 'Home'
+						? 0
+						: event.key === 'End'
+							? n - 1
+							: null;
+		if (to === null) return;
+		event.preventDefault();
+		choose(values[to]);
+		const group = (event.currentTarget as HTMLElement).closest('[role="radiogroup"]');
+		group?.querySelectorAll<HTMLElement>('[role="radio"]')[to]?.focus();
+	}
+
 	function toggleBook(abbrev: string) {
 		if (books.has(abbrev)) books.delete(abbrev);
 		else books.add(abbrev);
@@ -177,7 +208,7 @@
 						{@const state = quickState(q.pick)}
 						<button
 							type="button"
-							aria-pressed={state === 'all'}
+							aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false}
 							class:some={state === 'some'}
 							onclick={() => toggleQuick(q.pick)}
 						>
@@ -214,13 +245,16 @@
 			<section>
 				<h3>Order</h3>
 				<div class="orders" role="radiogroup" aria-label="Order">
-					{#each Object.entries(PLAN_ORDERS) as [key, o] (key)}
+					{#each ORDER_KEYS as key (key)}
+						{@const o = PLAN_ORDERS[key]}
 						<button
 							type="button"
 							role="radio"
 							aria-checked={order === key}
+							tabindex={order === key ? 0 : -1}
 							aria-label="{o.label}: {o.blurb}"
-							onclick={() => (order = key as PlanOrder)}
+							onclick={() => (order = key)}
+							onkeydown={(e) => radioKey(e, ORDER_KEYS, order, (v) => (order = v))}
 						>
 							<strong>{o.label}</strong>
 							<small>{o.blurb}</small>
@@ -232,30 +266,24 @@
 			<section>
 				<h3>Pace</h3>
 				<div class="seg" role="radiogroup" aria-label="Pace">
-					<button
-						type="button"
-						role="radio"
-						aria-checked={paceKind === 'days'}
-						onclick={() => (paceKind = 'days')}
-					>
-						Number of days
-					</button>
-					<button
-						type="button"
-						role="radio"
-						aria-checked={paceKind === 'end'}
-						onclick={() => (paceKind = 'end')}
-					>
-						Finish by
-					</button>
-					<button
-						type="button"
-						role="radio"
-						aria-checked={paceKind === 'perDay'}
-						onclick={() => (paceKind = 'perDay')}
-					>
-						Chapters a day
-					</button>
+					{#each PACE_KINDS as k (k.id)}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={paceKind === k.id}
+							tabindex={paceKind === k.id ? 0 : -1}
+							onclick={() => (paceKind = k.id)}
+							onkeydown={(e) =>
+								radioKey(
+									e,
+									PACE_KINDS.map((p) => p.id),
+									paceKind,
+									(v) => (paceKind = v)
+								)}
+						>
+							{k.label}
+						</button>
+					{/each}
 				</div>
 				<div class="pace">
 					{#if paceKind === 'days'}

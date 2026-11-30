@@ -87,6 +87,9 @@ export async function deriveRecoveryKey(
 	);
 }
 
+// Wrapped keys carry no AES-GCM additionalData, unlike envelope.ts fields. Binding them to the
+// user id and purpose (passphrase / recovery) changes the stored format, so it is deferred to
+// keyVersion 2 (CC-001-22); keyVersion 1 records must keep unwrapping as they are.
 async function wrapDataKey(dataKey: CryptoKey, wrappingKey: CryptoKey): Promise<string> {
 	const iv = randomBytes(12);
 	const wrapped = await crypto.subtle.wrapKey('raw', dataKey, wrappingKey, {

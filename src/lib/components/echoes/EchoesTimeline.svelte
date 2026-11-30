@@ -36,7 +36,9 @@
 
 <section class="echoes" aria-label="Scripture Echoes">
 	<header class="bar">
-		<p class="root"><span>Origin</span> <b>{origin.ref}</b></p>
+		<div class="lead">
+			<p class="root"><span>Origin</span> <b>{origin.ref}</b></p>
+		</div>
 		<div class="filters" role="group" aria-label="Show relationships">
 			{#each relationships as r (r.id)}
 				<button type="button" class="chip {r.id}" aria-pressed={shown[r.id]} onclick={() => toggle(r.id)}>
@@ -50,7 +52,7 @@
 		<div class="row head" role="row">
 			<span class="lane" role="columnheader"><span class="sr-only">Relationship</span></span>
 			{#each echoBooks as book, i (book)}
-				<span class="cell book" class:nt={i >= 2} class:divide={i === 2} role="columnheader">{book}</span>
+				<span class="cell book" class:divide={i === 2} role="columnheader">{book}</span>
 			{/each}
 		</div>
 
@@ -135,6 +137,10 @@
 		--c-parallel: var(--text-secondary);
 		--c-fulfillment: var(--status-done);
 	}
+	/* The page scrolls as a whole: no part of it is squeezed to fit the height (CC-002-11). */
+	.echoes > * {
+		flex: none;
+	}
 	.bar {
 		display: flex;
 		align-items: center;
@@ -143,6 +149,11 @@
 		gap: 0.625rem 1rem;
 		min-height: 3rem;
 		padding: 0.625rem 0;
+	}
+	.lead {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 	}
 	.root {
 		margin: 0;

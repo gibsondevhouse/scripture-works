@@ -1,41 +1,51 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Mark from '#lib/components/Mark.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	let step = $state<'email' | 'code'>('email');
-	let email = $state('');
+	// The forms post without client-side enhancement, so each answer from the server is a fresh page:
+	// the step comes from that answer and is right in the server-rendered HTML (CC-001-10).
+	let chosenEmailStep = $state(false);
+	const step = $derived(!chosenEmailStep && form?.step === 'code' ? 'code' : 'email');
+	// An error belongs to the step that produced it; it is not shown again after "Use a different email".
+	const error = $derived(!chosenEmailStep && form?.step === step ? form?.error : undefined);
+	// Seeded once: every server answer is a new page load, so `form` does not change under this page.
+	let email = $state(untrack(() => form?.email ?? ''));
 	let digits = $state<string[]>(['', '', '', '', '', '']);
 	let inputs = $state<Array<HTMLInputElement | null>>([null, null, null, null, null, null]);
 
-	$effect(() => {
-		if (form?.step === 'code') {
-			step = 'code';
-			if (form.email) email = form.email;
-		} else if (form?.step === 'email') {
-			step = 'email';
-		}
-	});
+	// Each form posts back to /login keeping the address the visitor came to sign in for.
+	const nextQuery = $derived(data.next === '/app' ? '' : `&next=${encodeURIComponent(data.next)}`);
 
 	let fullCode = $derived(digits.join(''));
 
+	function fill(clean: string, from: number) {
+		for (let i = from; i < 6; i++) digits[i] = clean[i - from] ?? '';
+		inputs[Math.min(from + clean.length, 5)]?.focus();
+	}
+
 	function onDigitInput(index: number, e: Event) {
 		const input = e.currentTarget as HTMLInputElement;
-		const clean = input.value.replace(/\D/g, '');
+		const typed = e instanceof InputEvent && e.inputType === 'insertText' ? e.data : null;
+		if (typed !== null) {
+			// One key pressed, even into a box that already holds a digit: that box takes the new digit.
+			const digit = typed.replace(/\D/g, '').slice(-1);
+			digits[index] = digit;
+			input.value = digit;
+			if (digit && index < 5) inputs[index + 1]?.focus();
+			return;
+		}
+		// Several digits at once (the phone's one-time-code autofill): a whole code fills every box.
+		const clean = input.value.replace(/\D/g, '').slice(0, 6);
 		if (clean.length > 1) {
-			const chars = clean.slice(0, 6).split('');
-			for (let i = 0; i < 6; i++) {
-				digits[i] = chars[i] ?? '';
-			}
-			const nextIdx = Math.min(chars.length, 5);
-			inputs[nextIdx]?.focus();
+			fill(clean, clean.length === 6 ? 0 : index);
+			input.value = digits[index];
 			return;
 		}
 		digits[index] = clean;
-		if (clean && index < 5) {
-			inputs[index + 1]?.focus();
-		}
+		input.value = clean;
 	}
 
 	function onDigitKeydown(index: number, e: KeyboardEvent) {
@@ -44,19 +54,15 @@
 		}
 	}
 
-	function onDigitPaste(e: ClipboardEvent) {
-		const text = e.clipboardData?.getData('text') ?? '';
-		const clean = text.replace(/\D/g, '').slice(0, 6);
-		if (!clean) return;
+	function onDigitPaste(index: number, e: ClipboardEvent) {
+		const clean = (e.clipboardData?.getData('text') ?? '').replace(/\D/g, '').slice(0, 6);
 		e.preventDefault();
-		for (let i = 0; i < 6; i++) {
-			digits[i] = clean[i] ?? '';
-		}
-		inputs[Math.min(clean.length, 5)]?.focus();
+		if (!clean) return;
+		fill(clean, clean.length === 6 ? 0 : index);
 	}
 
 	function useDifferentEmail() {
-		step = 'email';
+		chosenEmailStep = true;
 		digits = ['', '', '', '', '', ''];
 	}
 </script>
@@ -75,13 +81,13 @@
 
 		{#if step === 'email'}
 			{#if data.googleEnabled}
-				<form method="POST" action="?/google" class="stack">
+				<form method="POST" action="?/google{nextQuery}" class="stack">
 					<button class="button primary" type="submit">Continue with Google</button>
 				</form>
 				<div class="divider" aria-hidden="true"><span>or</span></div>
 			{/if}
 
-			<form method="POST" action="?/sendCode" class="stack">
+			<form method="POST" action="?/sendCode{nextQuery}" class="stack">
 				<label class="field">
 					<span class="label">Email address</span>
 					<input
@@ -93,8 +99,8 @@
 						placeholder="you@example.com"
 					/>
 				</label>
-				{#if form?.error}
-					<p class="error" role="alert">{form.error}</p>
+				{#if error}
+					<p class="error" role="alert">{error}</p>
 				{/if}
 				<button class="button" class:primary={!data.googleEnabled} type="submit">
 					Email me a sign-in code
@@ -105,7 +111,7 @@
 				If <strong>{email}</strong> can receive mail, a 6-digit code is on its way. It expires in 10 minutes.
 			</p>
 
-			<form method="POST" action="?/verifyCode" class="stack">
+			<form method="POST" action="?/verifyCode{nextQuery}" class="stack">
 				<input type="hidden" name="email" value={email} />
 				<input type="hidden" name="code" value={fullCode} />
 
@@ -116,26 +122,27 @@
 							type="text"
 							inputmode="numeric"
 							pattern="[0-9]*"
-							maxlength={6}
+							maxlength={i === 0 ? 6 : 1}
 							autocomplete={i === 0 ? 'one-time-code' : 'off'}
 							aria-label="Digit {i + 1}"
 							value={digits[i]}
 							oninput={(e) => onDigitInput(i, e)}
 							onkeydown={(e) => onDigitKeydown(i, e)}
-							onpaste={onDigitPaste}
+							onfocus={(e) => e.currentTarget.select()}
+							onpaste={(e) => onDigitPaste(i, e)}
 						/>
 					{/each}
 				</div>
 
-				{#if form?.error}
-					<p class="error" role="alert">{form.error}</p>
+				{#if error}
+					<p class="error" role="alert">{error}</p>
 				{/if}
 
 				<button class="button primary" type="submit" disabled={fullCode.length !== 6}>Sign in</button>
 			</form>
 
 			<div class="code-actions">
-				<form method="POST" action="?/sendCode">
+				<form method="POST" action="?/sendCode{nextQuery}">
 					<input type="hidden" name="email" value={email} />
 					<button class="link-btn" type="submit">Send a new code</button>
 				</form>
@@ -258,14 +265,14 @@
 		box-sizing: border-box;
 	}
 	.field input:focus {
-		outline: 2px solid var(--gold);
+		outline: 2px solid var(--accent-gold);
 		outline-offset: 1px;
 	}
 
-	.sent-note {
-		font-family: var(--sans) !important;
-		font-size: 0.875rem !important;
-		color: var(--text-secondary) !important;
+	.card > .sent-note {
+		font-family: var(--sans);
+		font-size: 0.875rem;
+		color: var(--text-secondary);
 	}
 	.sent-note strong {
 		color: var(--text-primary);
@@ -290,27 +297,34 @@
 		box-sizing: border-box;
 	}
 	.otp-row input:focus {
-		outline: 2px solid var(--gold);
+		outline: 2px solid var(--accent-gold);
 		outline-offset: 1px;
 	}
 
 	.error {
 		margin: 0;
-		font-family: var(--sans) !important;
-		font-size: 0.8125rem !important;
-		color: #e58b8b !important;
+		font-family: var(--sans);
+		font-size: 0.8125rem;
+		color: var(--status-error);
 		text-align: left;
 	}
 
-	.button.primary {
-		background: var(--gold);
-		color: #14120e;
-		border-color: var(--gold);
-		font-weight: 600;
+	/* The gold key (site.css) is the primary action; beside Google, the email key is a quiet one. */
+	.button:not(.primary) {
+		background: var(--bg-raised);
+		color: var(--text-primary);
+		box-shadow:
+			inset 0 1px 0 var(--edge-light),
+			0 0 0 1px var(--border-strong),
+			0 1px 2px rgba(0, 0, 0, 0.6);
+	}
+	.button:not(.primary):hover {
+		background: var(--bg-hover);
 	}
 	.button:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
+		transform: none;
 	}
 
 	.code-actions {

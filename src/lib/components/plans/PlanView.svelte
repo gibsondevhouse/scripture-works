@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { bible, placeHref } from '#lib/bible.js';
 	import { encryptField } from '#lib/crypto/envelope.js';
@@ -24,6 +25,8 @@
 	const today = localToday();
 	let plan = $state<PlanDetail | null>(null);
 	let missing = $state(false);
+	// Why the plan could not be shown, if it could not: signed out, or the request failed (CC-001-12).
+	let loadFailure = $state<'' | 'signin' | 'failed'>('');
 	let justRebalanced = $state(false);
 	let confirmDelete = $state(false);
 	let renaming = $state(false);
@@ -37,22 +40,42 @@
 	// Bumped whenever the plan's items change, so the full schedule reloads with them.
 	let version = $state(0);
 
+	// Each load is numbered so an answer for a plan the reader has already left is dropped.
+	let loads = 0;
 	async function load() {
+		const n = ++loads;
 		const res = await fetch(`/api/plans/${id}?today=${today}`).catch(() => null);
+		if (n !== loads) return;
 		if (res?.status === 404) {
 			missing = true;
 			return;
 		}
-		if (res?.ok) {
-			plan = ((await res.json()) as { plan: PlanDetail }).plan;
-			missing = false;
-			version += 1;
+		if (!res?.ok) {
+			loadFailure = res?.status === 401 ? 'signin' : 'failed';
+			return;
 		}
+		const body = (await res.json().catch(() => null)) as { plan: PlanDetail } | null;
+		if (n !== loads) return;
+		if (!body?.plan) {
+			loadFailure = 'failed';
+			return;
+		}
+		plan = body.plan;
+		missing = false;
+		loadFailure = '';
+		version += 1;
+	}
+
+	function retryLoad() {
+		loadFailure = '';
+		void load();
 	}
 
 	$effect(() => {
 		void id;
 		plan = null;
+		missing = false;
+		loadFailure = '';
 		justRebalanced = false;
 		justRescheduled = false;
 		confirmDelete = false;
@@ -146,37 +169,66 @@
 		}
 	});
 
+	let renameButton = $state<HTMLButtonElement | null>(null);
+	let renameInput = $state<HTMLInputElement | null>(null);
+	let scheduleButton = $state<HTMLButtonElement | null>(null);
+
+	// Focus follows the rename box open, and returns to the button that opened it (CC-001-30).
+	$effect(() => {
+		if (renaming && renameInput) renameInput.focus();
+	});
+
+	async function closeRename() {
+		renaming = false;
+		await tick();
+		renameButton?.focus();
+	}
+
+	async function closeEditor() {
+		editing = false;
+		await tick();
+		scheduleButton?.focus();
+	}
+
 	async function saveTitle(e: SubmitEvent) {
 		e.preventDefault();
 		const user = page.data.user;
-		if (!user || !vault.key || !plan) return;
+		if (busy || !user || !vault.key || !plan) return;
+		busy = true;
+		failure = '';
 		const clean = draftTitle.trim().slice(0, 120);
-		const titleEnc = clean
-			? await encryptField(vault.key, clean, {
-					userId: user.id,
-					table: 'reading_plans',
-					rowId: id,
-					field: 'title_enc'
-				})
-			: null;
-		failure =
-			(await plansNav.send(
-				`/api/plans/${id}`,
-				{ method: 'PATCH', body: JSON.stringify({ titleEnc }) },
-				"The name couldn't be saved. The plan keeps its old one."
-			)) ?? '';
+		try {
+			const titleEnc = clean
+				? await encryptField(vault.key, clean, {
+						userId: user.id,
+						table: 'reading_plans',
+						rowId: id,
+						field: 'title_enc'
+					})
+				: null;
+			failure =
+				(await plansNav.send(
+					`/api/plans/${id}`,
+					{ method: 'PATCH', body: JSON.stringify({ titleEnc }) },
+					"The name couldn't be saved. The plan keeps its old one."
+				)) ?? '';
+		} catch {
+			failure = "The name couldn't be encrypted on this device. The plan keeps its old one.";
+		} finally {
+			busy = false;
+		}
 		if (!failure) {
 			const titles = { ...plansNav.titles };
 			if (clean) titles[id] = clean;
 			else delete titles[id];
 			plansNav.titles = titles;
-			renaming = false;
+			await closeRename();
 			await plansNav.refresh();
 		}
 	}
 
 	async function rescheduled() {
-		editing = false;
+		void closeEditor();
 		justRebalanced = false;
 		justRescheduled = true;
 		await Promise.all([load(), plansNav.refresh()]);
@@ -203,6 +255,19 @@
 
 	{#if missing}
 		<p class="quiet">This plan no longer exists.</p>
+	{:else if loadFailure === 'signin'}
+		<p class="quiet">
+			Your sign-in has ended.
+			<a class="plink" href="/login?next={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload>
+				Sign in again
+			</a>
+			to see this plan.
+		</p>
+	{:else if loadFailure}
+		<p class="failure" role="alert">
+			This plan couldn't be loaded. Check your connection and try again.
+			<button type="button" class="plink" onclick={retryLoad}>Try again</button>
+		</p>
 	{:else if !plan}
 		<p class="quiet">Loading plan…</p>
 	{:else}
@@ -212,17 +277,18 @@
 				<h2>{name}</h2>
 				{#if renaming}
 					<div class="rename-area">
-						<VaultGate oncancel={() => (renaming = false)}>
+						<VaultGate oncancel={closeRename}>
 							<form class="rename" onsubmit={saveTitle}>
 								<input
+									bind:this={renameInput}
 									type="text"
 									bind:value={draftTitle}
 									maxlength="120"
 									aria-label="Plan name"
 									placeholder={template?.title ?? name}
 								/>
-								<button type="submit" class="pbtn primary small">Save</button>
-								<button type="button" class="plink" onclick={() => (renaming = false)}>Cancel</button>
+								<button type="submit" class="pbtn primary small" disabled={busy}>Save</button>
+								<button type="button" class="plink" onclick={closeRename}>Cancel</button>
 							</form>
 							{#snippet locked()}
 								Plan names are private, encrypted with your notes passphrase.
@@ -295,7 +361,7 @@
 		{/if}
 
 		{#if editing}
-			<ScheduleEditor {plan} {today} onsaved={rescheduled} oncancel={() => (editing = false)} />
+			<ScheduleEditor {plan} {today} onsaved={rescheduled} oncancel={closeEditor} />
 		{/if}
 
 		<div class="body">
@@ -378,7 +444,12 @@
 
 		<footer class="actions">
 			{#if !finished && !editing}
-				<button type="button" class="pbtn ghost small" onclick={() => (editing = true)}>
+				<button
+					type="button"
+					class="pbtn ghost small"
+					bind:this={scheduleButton}
+					onclick={() => (editing = true)}
+				>
 					Change schedule
 				</button>
 			{/if}
@@ -386,7 +457,14 @@
 				<button type="button" class="pbtn ghost small" disabled={busy} onclick={pause}> Pause plan </button>
 			{/if}
 			{#if !renaming}
-				<button type="button" class="pbtn ghost small" onclick={() => (renaming = true)}>Rename</button>
+				<button
+					type="button"
+					class="pbtn ghost small"
+					bind:this={renameButton}
+					onclick={() => (renaming = true)}
+				>
+					Rename
+				</button>
 			{/if}
 			{#if confirmDelete}
 				<span class="confirm" role="alert">
@@ -415,25 +493,6 @@
 		padding: 1.25rem 1.5rem 2rem;
 		max-width: 72rem;
 		container: planview / inline-size;
-	}
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		justify-self: start;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-secondary);
-		font-size: 0.8125rem;
-		cursor: pointer;
-	}
-	.back:hover {
-		color: var(--text-primary);
-	}
-	.back svg {
-		width: 0.875rem;
-		height: 0.875rem;
 	}
 	.quiet {
 		margin: 0;
@@ -478,14 +537,6 @@
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
-	}
-	.failure {
-		margin: 0;
-		padding: 0.625rem 1rem;
-		border: 1px solid color-mix(in srgb, var(--status-revisit) 45%, transparent);
-		border-radius: 8px;
-		font-size: 0.875rem;
-		color: var(--text-primary);
 	}
 	.rename {
 		display: flex;

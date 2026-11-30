@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { writer } from './db-write.js';
 import { deleteNote, listNotes, listTracking, upsertNote, upsertTracking } from './notes.js';
 import {
@@ -11,7 +11,7 @@ import {
 	parseScheduleChange,
 	rebalancePlan,
 	reschedulePlan,
-	setPlanStatus
+	updatePlan
 } from './plans.js';
 
 const TODAY = '2026-11-27';
@@ -35,24 +35,31 @@ describe('requireUser (PS-1)', () => {
 	});
 });
 
+// Every test makes its own visitors, so no test depends on what an earlier one left behind.
+const fixtureUsers: string[] = [];
+
+async function visitors(n: number): Promise<string[]> {
+	const ids = Array.from({ length: n }, (_, i) => `test-user-${i}-${crypto.randomUUID()}`);
+	fixtureUsers.push(...ids);
+	await writer().query(
+		`INSERT INTO "user" (id, name, email, "emailVerified")
+		 SELECT id, 'Visitor', id || '@example.test', TRUE FROM unnest($1::text[]) AS id`,
+		[ids]
+	);
+	return ids;
+}
+
+afterAll(async () => {
+	try {
+		await writer().query('DELETE FROM "user" WHERE id = ANY($1::text[])', [fixtureUsers]);
+	} finally {
+		await writer().end();
+	}
+});
+
 describe('per-visitor data isolation (PS-2, PS-3)', () => {
-	const userA = `test-user-a-${crypto.randomUUID()}`;
-	const userB = `test-user-b-${crypto.randomUUID()}`;
-
-	beforeAll(async () => {
-		const pool = writer();
-		await pool.query(
-			`INSERT INTO "user" (id, name, email, "emailVerified")
-			 VALUES ($1, 'Visitor A', $2, TRUE), ($3, 'Visitor B', $4, TRUE)`,
-			[userA, `${userA}@example.test`, userB, `${userB}@example.test`]
-		);
-	});
-
-	afterAll(async () => {
-		await writer().query('DELETE FROM "user" WHERE id = ANY($1::text[])', [[userA, userB]]);
-	});
-
 	it('isolates reading progress and reading plans between visitors', async () => {
+		const [userA, userB] = await visitors(2);
 		await setChapterRead(userA, 'gn', 1, true);
 		const created = await createPlan(userA, newPlan({ templateId: 'bible-in-a-year', startDate: TODAY }));
 		if (typeof created === 'string') throw new Error(created);
@@ -89,7 +96,7 @@ describe('per-visitor data isolation (PS-2, PS-3)', () => {
 
 		// Visitor B cannot read, pause, rebalance or delete visitor A's plan by its id.
 		expect(await getPlan(userB, created.id, TODAY)).toBeNull();
-		expect(await setPlanStatus(userB, created.id, 'paused')).toBe(false);
+		expect(await updatePlan(userB, created.id, TODAY, { status: 'paused' })).toBeNull();
 		expect(await rebalancePlan(userB, created.id, TODAY)).toBeNull();
 		expect(await getPlanSchedule(userB, created.id)).toBeNull();
 		expect(
@@ -101,7 +108,11 @@ describe('per-visitor data isolation (PS-2, PS-3)', () => {
 	});
 
 	it('cascades deletion of visitor A without touching visitor B', async () => {
+		const [userA, userB] = await visitors(2);
+		await setChapterRead(userA, 'gn', 1, true);
+		await createPlan(userA, newPlan({ templateId: 'bible-in-a-year', startDate: TODAY }));
 		await setChapterRead(userB, 'jo', 3, true);
+		expect(await getBookProgress(userA, 'gn')).toEqual([1]);
 		await writer().query('DELETE FROM "user" WHERE id = $1', [userA]);
 
 		expect(await getBookProgress(userA, 'gn')).toEqual([]);
@@ -110,6 +121,8 @@ describe('per-visitor data isolation (PS-2, PS-3)', () => {
 	});
 
 	it('isolates wrapped vault keys per visitor and erases them cleanly', async () => {
+		const [userA, userB] = await visitors(2);
+		await setChapterRead(userB, 'jo', 3, true);
 		const sampleRecord = validateVaultRecord({
 			kdfAlgorithm: 'PBKDF2-HMAC-SHA-256',
 			kdfIterations: 600_000,
@@ -131,6 +144,7 @@ describe('per-visitor data isolation (PS-2, PS-3)', () => {
 	});
 
 	it('isolates encrypted notes, passage tracking, and rebalances plans cleanly', async () => {
+		const [userA, userB] = await visitors(2);
 		const noteId = crypto.randomUUID();
 		const saved = await upsertNote(userB, {
 			id: noteId,
@@ -220,7 +234,7 @@ describe('per-visitor data isolation (PS-2, PS-3)', () => {
 		expect(rescheduled?.readDays).toBe(weekends);
 		expect(rescheduled?.bookCounts.sl).toEqual({ read: 0, total: 150, firstUnread: 1 });
 
-		expect(await setPlanStatus(userB, second.id, 'paused')).toBe(true);
+		expect(await updatePlan(userB, second.id, TODAY, { status: 'paused' })).toEqual({});
 		expect((await getPlan(userB, second.id, TODAY))?.today).toEqual([]);
 		expect(await deletePlan(userB, second.id)).toBe(true);
 	});

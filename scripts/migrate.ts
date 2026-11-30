@@ -65,7 +65,8 @@ try {
 			await client.query('COMMIT');
 			console.log(`  applied  ${file}`);
 		} catch (err) {
-			await client.query('ROLLBACK');
+			// Best effort: a failed ROLLBACK (for example a dropped connection) must not hide the real error.
+			await client.query('ROLLBACK').catch(() => {});
 			throw new Error(`${file} failed and was rolled back: ${(err as Error).message}`, { cause: err });
 		}
 	}

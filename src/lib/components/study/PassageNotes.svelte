@@ -44,11 +44,15 @@
 			return;
 		}
 
-		let cancelled = false;
-		fetch(`/api/notes?book=${encodeURIComponent(b)}&chapter=${c}`)
+		// A new verse (or a change of vault or visitor) cancels the answer for the one before.
+		const controller = new AbortController();
+		const { signal } = controller;
+		notes = [];
+		errorMsg = '';
+		fetch(`/api/notes?book=${encodeURIComponent(b)}&chapter=${c}`, { signal })
 			.then((r) => (r.ok ? r.json() : null))
 			.then(async (data: { notes?: Array<Omit<NoteItem, 'body'>> } | null) => {
-				if (cancelled || !data?.notes) return;
+				if (signal.aborted || !data?.notes) return;
 				const forVerse = data.notes.filter((n) => n.verseStart <= v && n.verseEnd >= v);
 				const decrypted: NoteItem[] = [];
 				for (const n of forVerse) {
@@ -67,24 +71,30 @@
 					}
 					decrypted.push({ ...n, body });
 				}
-				if (!cancelled) notes = decrypted;
+				if (!signal.aborted) notes = decrypted;
 			})
+			// Notes that can't be fetched just aren't listed; writing a new one still says if it fails.
 			.catch(() => {});
 
-		return () => {
-			cancelled = true;
-		};
+		return () => controller.abort();
 	});
+
+	/** The passage the panel is showing now, to check an answer still belongs to it. */
+	const here = () => `${page.data.user?.id}:${bookAbbrev}.${chapter}.${verse}`;
 
 	async function saveNote(e: SubmitEvent) {
 		e.preventDefault();
 		const user = page.data.user;
-		if (!user || !vault.key || !draft.trim()) return;
+		if (saving || !user || !vault.key || !draft.trim()) return;
 		errorMsg = '';
 		saving = true;
+		// The verse this note is for, even if another verse is chosen while it saves.
+		const at = here();
+		const body = draft.trim();
+		const target = { bookAbbrev, chapter, verse };
 		try {
 			const id = crypto.randomUUID();
-			const bodyEnc = await encryptField(vault.key, draft.trim(), {
+			const bodyEnc = await encryptField(vault.key, body, {
 				userId: user.id,
 				table: 'study_notes',
 				rowId: id,
@@ -95,34 +105,44 @@
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
 					id,
-					bookAbbrev,
-					chapter,
-					verseStart: verse,
-					verseEnd: verse,
+					bookAbbrev: target.bookAbbrev,
+					chapter: target.chapter,
+					verseStart: target.verse,
+					verseEnd: target.verse,
 					bodyEnc
 				})
 			});
-			if (!res.ok) throw new Error('Could not save note.');
+			if (!res.ok) throw new Error('save failed');
 			const { note } = (await res.json()) as { note: Omit<NoteItem, 'body'> };
-			notes = [{ ...note, body: draft.trim() }, ...notes];
-			draft = '';
-		} catch (err) {
-			errorMsg = err instanceof Error ? err.message : 'Could not save note.';
+			if (draft.trim() === body) draft = '';
+			// Saved either way; it is listed only if its verse is still the one shown.
+			if (here() === at) notes = [{ ...note, body }, ...notes];
+		} catch {
+			if (here() === at) errorMsg = "Your note couldn't be saved. It's still here; try again.";
 		} finally {
 			saving = false;
 		}
 	}
 
+	// The note being deleted, so a second tap doesn't send it twice.
+	let removing = $state<string | null>(null);
+
 	async function removeNote(id: string) {
-		const res = await fetch(`/api/notes?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-		if (res.ok) {
-			notes = notes.filter((n) => n.id !== id);
-		}
+		if (removing) return;
+		removing = id;
+		errorMsg = '';
+		const at = here();
+		const res = await fetch(`/api/notes?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(
+			() => null
+		);
+		removing = null;
+		if (res?.ok) notes = notes.filter((n) => n.id !== id);
+		else if (here() === at) errorMsg = "That note couldn't be deleted. Check your connection and try again.";
 	}
 </script>
 
 <section class="notes-section" aria-label="Passage notes">
-	<h4>Notes</h4>
+	<h3>Notes</h3>
 
 	{#if !page.data.user}
 		<SignInPrompt message="Sign in to save private encrypted notes." />
@@ -161,7 +181,14 @@
 						{:else}
 							<LockedPlaceholder label="Could not decrypt this note" />
 						{/if}
-						<button type="button" class="del-btn" onclick={() => removeNote(n.id)}>Delete</button>
+						<button
+							type="button"
+							class="del-btn"
+							disabled={removing !== null}
+							onclick={() => removeNote(n.id)}
+						>
+							{removing === n.id ? 'Deleting…' : 'Delete'}
+						</button>
 					</li>
 				{/each}
 			</ul>
@@ -177,7 +204,7 @@
 		margin-top: 1rem;
 		border-top: 1px solid var(--border-subtle);
 	}
-	h4 {
+	h3 {
 		margin: 0;
 		font-size: 0.75rem;
 		font-weight: 500;
@@ -249,11 +276,11 @@
 		cursor: pointer;
 	}
 	.del-btn:hover {
-		color: #e58b8b;
+		color: var(--status-error);
 	}
 	.error {
 		margin: 0;
 		font-size: 0.8125rem;
-		color: #e58b8b;
+		color: var(--status-error);
 	}
 </style>

@@ -11,12 +11,14 @@ import type { PageServerLoad } from './$types';
 // the wordings section renders it from the server. Choosing a book later fetches it from
 // /api/book-verse without reloading the page.
 export const load: PageServerLoad = async ({ url }) => {
+	// Counted on the server so the rendered page and the hydrated one agree.
+	const year = new Date().getUTCFullYear();
 	try {
 		const book = bookBySlug(url.searchParams.get('book') ?? '');
 		const [atlas, bookVerse] = await Promise.all([getAtlas(), book ? getBookVerse(book.index) : null]);
-		return { atlas, bookVerse };
-	} catch {
-		console.error('home: counting the corpus failed');
-		return { atlas: null, bookVerse: null };
+		return { atlas, bookVerse, year };
+	} catch (err) {
+		console.error('home: counting the corpus failed', err instanceof Error ? err.message : typeof err);
+		return { atlas: null, bookVerse: null, year };
 	}
 };

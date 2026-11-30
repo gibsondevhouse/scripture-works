@@ -32,3 +32,29 @@ export function describeTarget(): string {
 		return '(unparseable DATABASE_URL)';
 	}
 }
+
+/**
+ * Runs `fn` inside one transaction on its own client: committed if it returns, rolled back if it
+ * throws. The rollback is best effort, so a dropped connection never hides the original error.
+ */
+export async function withTransaction<T>(
+	pool: pg.Pool,
+	fn: (client: pg.PoolClient) => Promise<T>
+): Promise<T> {
+	const client = await pool.connect();
+	let broken = false;
+	try {
+		await client.query('BEGIN');
+		const result = await fn(client);
+		await client.query('COMMIT');
+		return result;
+	} catch (err) {
+		await client.query('ROLLBACK').catch(() => {
+			broken = true;
+		});
+		throw err;
+	} finally {
+		// A client whose rollback failed is discarded rather than returned to the pool.
+		client.release(broken);
+	}
+}

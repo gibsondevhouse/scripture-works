@@ -1,3 +1,6 @@
-# allow crawling everything by default
+# Reading is open to everyone; signed-in pages and the API are not for crawlers.
 User-agent: *
-Disallow:
+Disallow: /api/
+Disallow: /account
+Disallow: /login
+Disallow: /sign-in

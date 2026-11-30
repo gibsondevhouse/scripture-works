@@ -223,8 +223,10 @@ async function count(): Promise<Atlas> {
 
 	// ---- facts ----
 	const all = [...chapters.values()];
-	const longestChapter = all.reduce((best, ch) => (ch.verses > best.verses ? ch : best));
-	const shortestChapter = all.reduce((best, ch) => (ch.verses < best.verses ? ch : best));
+	// An empty verses table (not yet seeded) must not crash the home page.
+	const first = all[0] ?? { book: 0, chapter: 1, verses: 0 };
+	const longestChapter = all.reduce((best, ch) => (ch.verses > best.verses ? ch : best), first);
+	const shortestChapter = all.reduce((best, ch) => (ch.verses < best.verses ? ch : best), first);
 	const mostHeard = heardInNew.reduce((best, n, i) => (n > heardInNew[best] ? i : best), 0);
 
 	const top = linkedRows[0];

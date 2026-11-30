@@ -29,6 +29,16 @@
 		onclose: () => void;
 	} = $props();
 
+	// Closing from inside the panel hands focus back to the verse it described, so it doesn't drop to
+	// the page as the panel goes.
+	function close() {
+		const verse = selected ?? shown;
+		const inside = document.activeElement?.closest('aside.drawer, section.sheet');
+		onclose();
+		if (verse === null || !inside) return;
+		document.querySelector<HTMLElement>(`[data-verse="${verse}"] button`)?.focus({ preventScroll: true });
+	}
+
 	// Dragging the sheet's header down past a short distance lets the verse go.
 	let drag = $state(0);
 	let dragFrom: number | null = null;
@@ -47,7 +57,7 @@
 	function letGo() {
 		if (dragFrom === null) return;
 		dragFrom = null;
-		if (drag > 72) onclose();
+		if (drag > 72) close();
 		drag = 0;
 	}
 </script>
@@ -66,7 +76,7 @@
 				<h2 id="compare-title">Compare</h2>
 				{#if selected !== null}
 					<p>{placeLabel({ book, chapter, verse: selected })}</p>
-					<button type="button" class="close" onclick={onclose} title="Let the verse go (Esc)">
+					<button type="button" class="close" onclick={close} title="Let the verse go (Esc)">
 						<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
 							<path
 								d="m4.5 4.5 7 7m0-7-7 7"
@@ -83,7 +93,7 @@
 				{#if study && selected === null}
 					<p class="hint">Choose a verse to compare it across every translation and trace its echoes.</p>
 				{:else if shown !== null}
-					<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} heading={false} />
+					<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} />
 					<EchoList {book} {chapter} verse={shown} />
 					<PassageNotes bookAbbrev={book.abbrev} {chapter} verse={shown} />
 				{/if}
@@ -113,7 +123,7 @@
 			<h2 id="sheet-title">
 				Compare{#if shown !== null}<span>{placeLabel({ book, chapter, verse: shown })}</span>{/if}
 			</h2>
-			<button type="button" class="close" onclick={onclose}>
+			<button type="button" class="close" onclick={close}>
 				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
 				</svg>
@@ -122,7 +132,7 @@
 		</header>
 		<div class="sheet-body">
 			{#if shown !== null}
-				<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} heading={false} />
+				<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} />
 				<EchoList {book} {chapter} verse={shown} />
 				<PassageNotes bookAbbrev={book.abbrev} {chapter} verse={shown} />
 			{/if}
@@ -133,6 +143,7 @@
 <style>
 	.drawer {
 		grid-column: 3;
+		grid-row: 2;
 		min-width: 0;
 		overflow: hidden;
 	}
@@ -281,9 +292,6 @@
 	@container workspace (max-width: 62rem) {
 		.drawer-inner {
 			--panel-w: 19rem;
-		}
-		.drawer {
-			grid-row: 2;
 		}
 	}
 	@container workspace (max-width: 44rem) {

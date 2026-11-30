@@ -35,6 +35,11 @@ const mailpitUp =
 	));
 const subject = `delivery check ${crypto.randomUUID()}`;
 
+// Skipping quietly is fine on a laptop without Docker, never in CI.
+it.runIf(process.env.CI === 'true')('has the local inbox in CI', () => {
+	expect(mailpitUp).toBe(true);
+});
+
 describe.skipIf(!mailpitUp)('local inbox delivery (needs `npm run db:up`)', () => {
 	afterAll(async () => {
 		const found = await fetch(

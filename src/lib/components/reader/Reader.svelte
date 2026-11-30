@@ -18,7 +18,6 @@
 		opening,
 		atOpening = $bindable(true),
 		after,
-		detail,
 		flow = false,
 		columns = true,
 		tools
@@ -40,8 +39,6 @@
 		atOpening?: boolean;
 		/** Shown after the last verse, inside the scrolling text. */
 		after?: Snippet;
-		/** Shown directly under the chosen verse when there is no room for a side panel. */
-		detail?: Snippet;
 		/** Set the first column as running text, the way a printed Bible is read, instead of verse rows. */
 		flow?: boolean;
 		/** Whether the bar offers the one-, two- and three-column switch. */
@@ -130,10 +127,6 @@
 	export function reveal(verse: number, block: ScrollLogicalPosition = 'nearest') {
 		const row = grid?.querySelector<HTMLElement>(`[data-verse="${verse}"]`);
 		if (!row || !grid) return;
-		if (block === 'start' && verse === passage.from) {
-			grid.scrollTop = 0;
-			return;
-		}
 		row.scrollIntoView({ block, behavior: 'instant' as ScrollBehavior });
 	}
 
@@ -284,9 +277,6 @@
 						{/if}
 					</div>
 				{/each}
-				{#if detail && selected === verse}
-					<div class="detail">{@render detail()}</div>
-				{/if}
 			{/each}
 		{/if}
 
@@ -709,19 +699,6 @@
 
 	.after {
 		grid-column: 1 / -1;
-	}
-	.detail {
-		display: none;
-	}
-	@container workspace (max-width: 44rem) {
-		.detail {
-			display: block;
-			grid-column: 1 / -1;
-			margin: 0.5rem 0 0.75rem;
-			padding: 0.875rem var(--pad) 1rem;
-			background: var(--bg-surface);
-			border-block: 1px solid var(--border-subtle);
-		}
 	}
 	/* Narrow: each verse shows its texts one under another instead of side by side. */
 	@container workspace (max-width: 40rem) {

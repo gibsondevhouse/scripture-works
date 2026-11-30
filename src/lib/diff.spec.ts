@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffWords, difference } from './diff';
+import { diffWords } from './diff';
 import { hebrewDisplay } from './hebrew';
 
 describe('diffWords', () => {
@@ -19,9 +19,10 @@ describe('diffWords', () => {
 		expect(tokens.some((t) => t.changed)).toBe(false);
 	});
 
-	it('reports no difference for identical text and a full difference for unrelated text', () => {
-		expect(difference('He was with God in the beginning.', 'He was with God in the beginning.')).toBe(0);
-		expect(difference('alpha beta', 'gamma delta')).toBe(1);
+	it('marks nothing in identical text and every word in unrelated text', () => {
+		const same = 'He was with God in the beginning.';
+		expect(diffWords(same, same).every((t) => !t.changed)).toBe(true);
+		expect(diffWords('alpha beta', 'gamma delta').every((t) => t.changed)).toBe(true);
 	});
 });
 

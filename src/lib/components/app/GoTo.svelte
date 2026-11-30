@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import {
 		bible,
 		bookByAbbrev,
@@ -52,7 +53,11 @@
 		text.trim() && !within ? matchBooks(text.replace(/\s+\d[\d:.\s–-]*$/, ''), 5) : []
 	);
 	const wantsSearch = $derived(text.trim().length >= 3 && !/\d/.test(text));
-	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+	// The key's name is known only in the browser; the server draws Backspace.
+	let mac = $state(false);
+	onMount(() => {
+		mac = /Mac|iPhone|iPad/.test(navigator.platform);
+	});
 
 	const options = $derived.by<Option[]>(() => {
 		const out: Option[] = [];
@@ -148,11 +153,18 @@
 		if (picked && /[a-z]/i.test(text)) picked = undefined;
 	}
 
+	// Anywhere in the palette (the field or a chapter key), Backspace with nothing typed goes back to
+	// every book, as the footer says.
+	function ondialogkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Backspace' || text || !picked || event.defaultPrevented) return;
+		event.preventDefault();
+		picked = undefined;
+		if (matchMedia('(pointer: fine)').matches) input?.focus();
+		else dialog?.focus();
+	}
+
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Backspace' && !text && picked) {
-			event.preventDefault();
-			picked = undefined;
-		} else if (event.key === 'ArrowDown' && options.length) {
+		if (event.key === 'ArrowDown' && options.length) {
 			event.preventDefault();
 			active = (active + 1) % options.length;
 			document.getElementById(`goto-${options[active].id}`)?.scrollIntoView({ block: 'nearest' });
@@ -177,6 +189,7 @@
 	aria-label="Go to a passage"
 	tabindex="-1"
 	onclick={(e) => e.target === dialog && close()}
+	onkeydown={ondialogkeydown}
 >
 	<div class="sheet">
 		<div class="field">
@@ -206,7 +219,7 @@
 				aria-label={picked ? `Chapter of ${picked.name}` : 'Passage or words'}
 				role="combobox"
 				aria-expanded={options.length > 0}
-				aria-controls="goto-results"
+				aria-controls={text.trim() ? 'goto-results' : undefined}
 				aria-activedescendant={options[active] ? `goto-${options[active].id}` : undefined}
 				autocomplete="off"
 				spellcheck="false"

@@ -20,7 +20,11 @@ const CROSSREF_DIR = 'data/crossrefs';
 const CROSSREF_URL = 'https://a.openbible.info/data/cross-references.zip';
 
 async function download(url: string): Promise<Buffer> {
-	const res = await fetch(url, { headers: { 'user-agent': 'scripture-works-seeder' } });
+	// Generous enough for the largest corpus file on a slow connection; a stalled download still ends.
+	const res = await fetch(url, {
+		headers: { 'user-agent': 'scripture-works-seeder' },
+		signal: AbortSignal.timeout(300_000)
+	});
 	if (!res.ok) throw new Error(`${url} answered ${res.status}`);
 	return Buffer.from(await res.arrayBuffer());
 }

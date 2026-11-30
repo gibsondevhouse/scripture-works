@@ -6,7 +6,7 @@
 //
 // Nothing here logs an address, a subject or a body (PS-5). Errors carry only a status code.
 
-import { existsSync } from 'node:fs';
+import { loadLocalEnv } from './env.js';
 
 export interface Email {
 	to: string;
@@ -33,15 +33,6 @@ function fromAddress(): { name: string; email: string } {
 	const raw = process.env.EMAIL_FROM || DEFAULT_FROM;
 	const match = /^\s*(.*?)\s*<([^<>\s]+@[^<>\s]+)>\s*$/.exec(raw);
 	return match ? { name: match[1], email: match[2] } : { name: '', email: raw.trim() };
-}
-
-let envLoaded = false;
-
-/** Development reads .env like db.ts does; values already in the environment win. */
-function loadLocalEnv(): void {
-	if (envLoaded) return;
-	envLoaded = true;
-	if (process.env.NODE_ENV !== 'production' && existsSync('.env')) process.loadEnvFile('.env');
 }
 
 export async function sendEmail(message: Email): Promise<void> {

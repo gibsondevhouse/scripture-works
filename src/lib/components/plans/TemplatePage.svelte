@@ -34,8 +34,11 @@
 
 	const length = $derived(Math.min(MAX_READING_DAYS, Math.max(1, Math.round(days || 1))));
 	const chapters = $derived(template ? orderedChapters(template.books, template.order) : []);
+	// A cleared date field leaves `startDate` empty; there is no schedule until a date is chosen.
 	const schedule = $derived(
-		template ? buildSchedule({ chapters, startDate, pace: { kind: 'days', days: length }, readDays }) : null
+		template && startDate
+			? buildSchedule({ chapters, startDate, pace: { kind: 'days', days: length }, readDays })
+			: null
 	);
 	const unfinished = $derived(
 		plansNav.plans.find(
@@ -47,7 +50,7 @@
 	);
 
 	async function start() {
-		if (!template) return;
+		if (!template || !schedule) return;
 		starting = true;
 		message = '';
 		const body: Record<string, unknown> = { templateId: template.id, startDate, readDays, fresh };
@@ -204,25 +207,6 @@
 		gap: 0.5rem;
 		padding: 1.5rem;
 		color: var(--text-secondary);
-	}
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		justify-self: start;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-secondary);
-		font-size: 0.8125rem;
-		cursor: pointer;
-	}
-	.back:hover {
-		color: var(--text-primary);
-	}
-	.back svg {
-		width: 0.875rem;
-		height: 0.875rem;
 	}
 	.top {
 		display: grid;

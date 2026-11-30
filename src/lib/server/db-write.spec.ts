@@ -19,6 +19,8 @@ describe('writer pool boundary', () => {
 	it('is imported only by modules in src/lib/server', () => {
 		const offenders = files('src')
 			.filter((path) => !path.startsWith(join('src', 'lib', 'server')))
+			// Tests set up and clean their own fixtures; they never ship.
+			.filter((path) => !/\.(spec|test)\.[jt]s$/.test(path))
 			.filter((path) => importsWriter.test(readFileSync(path, 'utf8')));
 		expect(offenders).toEqual([]);
 	});

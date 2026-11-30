@@ -199,10 +199,6 @@ export function isAllowedFile(fileName: string): boolean {
 	return ALLOWED_FILES.has(fileName);
 }
 
-export function translationForFile(fileName: string): TranslationDescriptor | undefined {
-	return ALLOWED_TRANSLATIONS.find((t) => t.file === fileName);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Books
 // ---------------------------------------------------------------------------------------------
@@ -221,6 +217,7 @@ export type CanonDivision =
 	| 'Apocrypha';
 
 /**
+ * The key to the era number each book carries (`books.era`, seeded by scripts/seed-bible.ts).
  * Broad historical setting of each book, used by the chronological Echoes timeline (Subphase 4.2).
  * Approximate and editable: where a book's setting is debated, the conventional placement is used.
  */

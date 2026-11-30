@@ -1,6 +1,7 @@
 // Per-visitor chapter reading progress (Subphase 1.5, Step 6; PS-2, PS-10, PS-11).
 // Uses writer() only inside this server module.
 
+import type pg from 'pg';
 import { bookByAbbrev } from '#lib/bible.js';
 import { transaction, writer } from './db-write.js';
 
@@ -42,6 +43,40 @@ export async function getBookProgress(userId: string, bookAbbrev: string): Promi
 	return rows.map((r) => r.chapter);
 }
 
+/**
+ * Marks a chapter read (or unread again) in every one of the visitor's plans that includes it.
+ * Runs inside the caller's transaction, beside the change to its chapter-level tracking row.
+ */
+export async function syncPlanItems(
+	client: pg.PoolClient,
+	userId: string,
+	bookAbbrev: string,
+	chapter: number,
+	read: boolean
+): Promise<void> {
+	await client.query(
+		read
+			? `UPDATE reading_plan_items
+			      SET completed_at = NOW()
+			    WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
+			      AND book_abbrev = $2
+			      AND chapter = $3
+			      AND completed_at IS NULL`
+			: `UPDATE reading_plan_items
+			      SET completed_at = NULL
+			    WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
+			      AND book_abbrev = $2
+			      AND chapter = $3
+			      AND completed_at IS NOT NULL`,
+		[userId, bookAbbrev, chapter]
+	);
+}
+
+/**
+ * Reading progress lives in the chapter's verse 0–0 passage_tracking row, which the study queue
+ * shares (status, priority, encrypted tags). Marking a chapter unread removes the row only when
+ * nothing else is kept on it; otherwise it resets the status and keeps the priority and tags.
+ */
 export async function setChapterRead(
 	userId: string,
 	bookAbbrev: string,
@@ -61,16 +96,6 @@ export async function setChapterRead(
 				 DO UPDATE SET status = 'completed', updated_at = NOW()`,
 				[userId, bookAbbrev, chapter]
 			);
-
-			await client.query(
-				`UPDATE reading_plan_items
-				    SET completed_at = NOW()
-				  WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
-				    AND book_abbrev = $2
-				    AND chapter = $3
-				    AND completed_at IS NULL`,
-				[userId, bookAbbrev, chapter]
-			);
 		} else {
 			await client.query(
 				`DELETE FROM passage_tracking
@@ -78,18 +103,24 @@ export async function setChapterRead(
 				    AND book_abbrev = $2
 				    AND chapter = $3
 				    AND verse_start = 0
-				    AND verse_end = 0`,
+				    AND verse_end = 0
+				    AND status = 'completed'
+				    AND priority = 'none'
+				    AND tags_enc IS NULL`,
 				[userId, bookAbbrev, chapter]
 			);
-
 			await client.query(
-				`UPDATE reading_plan_items
-				    SET completed_at = NULL
-				  WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
+				`UPDATE passage_tracking
+				    SET status = 'unread', updated_at = NOW()
+				  WHERE user_id = $1
 				    AND book_abbrev = $2
-				    AND chapter = $3`,
+				    AND chapter = $3
+				    AND verse_start = 0
+				    AND verse_end = 0
+				    AND status = 'completed'`,
 				[userId, bookAbbrev, chapter]
 			);
 		}
+		await syncPlanItems(client, userId, bookAbbrev, chapter, read);
 	});
 }

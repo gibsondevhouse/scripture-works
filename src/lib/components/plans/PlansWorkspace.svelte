@@ -2,8 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import { plansHref } from '#lib/plans/nav.js';
-	import { plansNav, type PlansSection } from '#lib/stores/plans.svelte.js';
+	import { PLAN_SECTIONS, plansHref } from '#lib/plans/nav.js';
+	import { plansNav } from '#lib/stores/plans.svelte.js';
 	import { vault } from '#lib/stores/vault.svelte.js';
 
 	// The frame of every Plans screen: the reader's own plans, the library, a plan's page, the builder
@@ -21,13 +21,6 @@
 		void plansNav.decryptTitles(vault.key);
 	});
 
-	const tabs: { label: string; section: PlansSection; match: PlansSection['kind'][] }[] = [
-		{ label: 'Your plans', section: { kind: 'yours' }, match: ['yours', 'plan'] },
-		{ label: 'Discover', section: { kind: 'discover', shelf: 'all' }, match: ['discover', 'template'] },
-		{ label: 'Create', section: { kind: 'create' }, match: ['create'] },
-		{ label: 'Study queue', section: { kind: 'study' }, match: ['study'] }
-	];
-
 	const section = $derived(plansNav.section);
 
 	// Each new screen opens at its top.
@@ -40,7 +33,7 @@
 <main class="canvas" id="main">
 	<section class="plans-ui" aria-label="Reading plans" bind:this={scroller}>
 		<nav class="tabs" aria-label="Plans">
-			{#each tabs as t (t.label)}
+			{#each PLAN_SECTIONS as t (t.label)}
 				<a href={plansHref(t.section)} aria-current={t.match.includes(section.kind) ? 'page' : undefined}>
 					{t.label}
 				</a>
@@ -59,6 +52,7 @@
 	}
 	.tabs {
 		display: none;
+		align-items: center;
 		gap: 0.25rem;
 		padding: 0.5rem 1rem 0;
 		border-bottom: 1px solid var(--border-subtle);
@@ -142,6 +136,34 @@
 		min-height: 1.875rem;
 		padding: 0 0.75rem;
 		font-size: 0.8125rem;
+	}
+	/* Back links and failure notes, shared by every plans page. */
+	.plans-ui :global(.back) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		justify-self: start;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text-secondary);
+		font-size: 0.8125rem;
+		cursor: pointer;
+	}
+	.plans-ui :global(.back:hover) {
+		color: var(--text-primary);
+	}
+	.plans-ui :global(.back svg) {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+	.plans-ui :global(.failure) {
+		margin: 0;
+		padding: 0.625rem 1rem;
+		border: 1px solid color-mix(in srgb, var(--status-revisit) 45%, transparent);
+		border-radius: 8px;
+		font-size: 0.875rem;
+		color: var(--text-primary);
 	}
 	.plans-ui :global(.plink) {
 		padding: 0;

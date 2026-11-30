@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fail, redirect } from '@sveltejs/kit';
 import { dev } from '$app/env';
-import { getAuth, googleEnabled, normalizeEmail } from '#lib/server/auth.js';
+import { authSecret, getAuth, googleEnabled, normalizeEmail } from '#lib/server/auth.js';
 import { allow } from '#lib/server/rate-limit.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -13,20 +13,36 @@ const OTP_VERIFY_IP_LIMIT = 15;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function _sanitizeNext(raw: string | null): string {
-	if (!raw) return '/app';
-	if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
-		return '/app';
+const SAFE_NEXT_BASE = 'https://next.invalid';
+
+function hasControlOrBackslash(value: string): boolean {
+	for (let i = 0; i < value.length; i++) {
+		const c = value.charCodeAt(i);
+		if (c < 0x20 || c === 0x7f || c === 0x5c) return true;
 	}
-	return raw;
+	return false;
 }
 
-function bindingSecret(): string {
-	return process.env.BETTER_AUTH_SECRET || 'dev-only-insecure-secret-do-not-use-in-production-0000';
+/**
+ * Keeps a post-sign-in redirect on this site. Browsers strip tabs and newlines from URLs and read
+ * a backslash as `/`, so a tab or backslash after the first `/` could turn the path into another
+ * host (CC-001-01). Any control character or backslash is refused, and the result must still
+ * resolve to this origin.
+ */
+export function _sanitizeNext(raw: string | null | undefined): string {
+	if (!raw || raw.length > 2048) return '/app';
+	if (!raw.startsWith('/') || hasControlOrBackslash(raw)) return '/app';
+	try {
+		const url = new URL(raw, SAFE_NEXT_BASE);
+		if (url.origin !== SAFE_NEXT_BASE) return '/app';
+		return url.pathname + url.search + url.hash;
+	} catch {
+		return '/app';
+	}
 }
 
 function signPendingEmail(email: string): string {
-	return createHmac('sha256', bindingSecret()).update(normalizeEmail(email)).digest('hex');
+	return createHmac('sha256', authSecret()).update(normalizeEmail(email)).digest('hex');
 }
 
 function verifyPendingCookie(cookieValue: string | undefined, email: string): boolean {
@@ -59,7 +75,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
 	google: async ({ request, url }) => {
 		if (!googleEnabled) {
-			return fail(400, { error: 'Google sign-in is not configured on this server yet.' });
+			return fail(400, {
+				step: 'email' as const,
+				error: 'Google sign-in is not configured on this server yet.'
+			});
 		}
 		const next = _sanitizeNext(url.searchParams.get('next'));
 		const result = await getAuth().api.signInSocial({
@@ -72,7 +91,7 @@ export const actions: Actions = {
 		if (result?.url) {
 			throw redirect(303, result.url);
 		}
-		return fail(500, { error: 'Could not start Google sign-in. Please try again.' });
+		return fail(500, { step: 'email' as const, error: 'Could not start Google sign-in. Please try again.' });
 	},
 
 	sendCode: async ({ request, cookies, getClientAddress }) => {
@@ -121,7 +140,7 @@ export const actions: Actions = {
 			maxAge: 600
 		});
 
-		return { step: 'code' as const, email, resent: false };
+		return { step: 'code' as const, email };
 	},
 
 	verifyCode: async ({ request, cookies, url, getClientAddress }) => {

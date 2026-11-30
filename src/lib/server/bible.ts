@@ -81,7 +81,7 @@ export async function getChapter(book: BibleBook, chapter: number): Promise<Chap
 
 	for (const row of rows) {
 		const id = codeToId.get(row.translation_code);
-		if (!id || row.verse > verses) continue;
+		if (!id || row.verse < 1) continue;
 		(text[id] ??= blank())[row.verse - 1] = row.text;
 	}
 	const originalId: TextId = book.testament === 'OT' ? 'wlc' : 'tr';
@@ -205,7 +205,10 @@ const RRF_K = 60;
 
 export async function searchWords(text: string, translation: TextId = 'bsb'): Promise<SearchHit[]> {
 	const code = dbCode[translation];
-	const ftsRows = await query<{ book: string; chapter: number; verse: number; headline: string }>(
+	const vec = hashEmbedding(text);
+	const hasVec = vec.some((x) => x !== 0);
+	// Word match and meaning match run side by side; neither waits on the other.
+	const ftsQuery = query<{ book: string; chapter: number; verse: number; headline: string }>(
 		`WITH q AS (SELECT websearch_to_tsquery('english', $1) AS query)
 		 SELECT v.book_abbrev AS book, v.chapter, v.verse,
 		        ts_headline('english', v.text, q.query,
@@ -219,11 +222,8 @@ export async function searchWords(text: string, translation: TextId = 'bsb'): Pr
 		  LIMIT $3`,
 		[text, code, SEARCH_LIMIT]
 	);
-
-	const vec = hashEmbedding(text);
-	const hasVec = vec.some((x) => x !== 0);
-	const vecRows = hasVec
-		? await query<{ book: string; chapter: number; verse: number; text: string }>(
+	const vecQuery = hasVec
+		? query<{ book: string; chapter: number; verse: number; text: string }>(
 				`SELECT e.book_abbrev AS book, e.start_chapter AS chapter, e.start_verse AS verse,
 				        v.text
 				   FROM verse_embeddings e
@@ -238,7 +238,8 @@ export async function searchWords(text: string, translation: TextId = 'bsb'): Pr
 				  LIMIT 15`,
 				[code, HASH_MODEL, toVectorLiteral(vec)]
 			)
-		: [];
+		: Promise.resolve([]);
+	const [ftsRows, vecRows] = await Promise.all([ftsQuery, vecQuery]);
 
 	const fused = new Map<string, { hit: SearchHit; score: number }>();
 	const keyOf = (book: string, chapter: number, verse: number) => `${book}:${chapter}:${verse}`;

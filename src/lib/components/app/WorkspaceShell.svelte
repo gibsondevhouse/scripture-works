@@ -4,16 +4,19 @@
 	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
+	import AccountMenu from '#lib/components/account/AccountMenu.svelte';
 	import { bookBySlug, placeHref, type Place } from '#lib/bible.js';
-	import { ECHOES_PATH, viewFromUrl, type WorkspaceView } from '#lib/plans/nav.js';
+	import { ECHOES_PATH, VIEW_LABELS, viewFromUrl, type WorkspaceView } from '#lib/plans/nav.js';
 	import { savePrefs } from '#lib/prefs.js';
 	import { plansNav } from '#lib/stores/plans.svelte.js';
 	import { workspace } from '#lib/stores/workspace.svelte.js';
 	import BookRail from './BookRail.svelte';
 	import GoTo from './GoTo.svelte';
+	import GoToField from './GoToField.svelte';
+	import ShowRail from './ShowRail.svelte';
 
-	// The frame every workspace page sits in: the sidebar (or the compact bar on a narrow screen),
-	// Go to, and the shortcuts that work everywhere. The page inside is the reader, Plans or Echoes,
+	// The frame every workspace page sits in: the sidebar, or the top bar whenever the sidebar is not
+	// shown (folded, or no room for it), Go to, and the shortcuts that work everywhere. The page inside is the reader, Plans or Echoes,
 	// each at its own address; this stays put while they change, so the sidebar never reloads.
 	// Pages render their own <main class="canvas"> (and the reader its Compare panel) straight into
 	// the grid below, as its second and third tracks.
@@ -44,6 +47,22 @@
 		workspace.init();
 	});
 
+	// Slides and collapses run only once the saved layout is on screen, so a reader who left the
+	// sidebar open finds it open instead of watching it slide in on every load (CC-002-02). Turning
+	// transitions on in the same frame as the layout would animate it: two frames apart, it cannot.
+	let animate = $state(false);
+	$effect(() => {
+		if (!workspace.ready) return;
+		let second = 0;
+		const first = requestAnimationFrame(() => {
+			second = requestAnimationFrame(() => (animate = true));
+		});
+		return () => {
+			cancelAnimationFrame(first);
+			cancelAnimationFrame(second);
+		};
+	});
+
 	// Remember the layout and the place in this browser (PS-1).
 	$effect(() => {
 		if (!workspace.ready) return;
@@ -63,16 +82,16 @@
 			workspace.bookProgress = {};
 			return;
 		}
-		let cancelled = false;
-		fetch('/api/progress')
+		// Signing out (or in as someone else) cancels an answer still on its way.
+		const controller = new AbortController();
+		fetch('/api/progress', { signal: controller.signal })
 			.then((r) => (r.ok ? r.json() : null))
 			.then((data: { counts?: Record<string, number> } | null) => {
-				if (!cancelled && data?.counts) workspace.bookProgress = data.counts;
+				if (!controller.signal.aborted && data?.counts) workspace.bookProgress = data.counts;
 			})
+			// The rings are a nicety: without them the sidebar still works, so a failure stays quiet.
 			.catch(() => {});
-		return () => {
-			cancelled = true;
-		};
+		return () => controller.abort();
 	});
 
 	// Which chapters of the book being read are marked read, for its chapter keys and the reader.
@@ -81,16 +100,15 @@
 		const abbrev = placeBook;
 		workspace.readChapters = new Set();
 		if (!abbrev || !page.data.user) return;
-		let cancelled = false;
-		fetch(`/api/progress?book=${encodeURIComponent(abbrev)}`)
+		const controller = new AbortController();
+		fetch(`/api/progress?book=${encodeURIComponent(abbrev)}`, { signal: controller.signal })
 			.then((r) => (r.ok ? r.json() : null))
 			.then((data: { chapters?: number[] } | null) => {
-				if (!cancelled && data?.chapters) workspace.readChapters = new Set(data.chapters);
+				if (!controller.signal.aborted && data?.chapters) workspace.readChapters = new Set(data.chapters);
 			})
+			// Unknown marks show as unread; marking a chapter still works and says so if it fails.
 			.catch(() => {});
-		return () => {
-			cancelled = true;
-		};
+		return () => controller.abort();
 	});
 
 	// A new chapter fades in over the old one instead of cutting (the text column only). Moving to
@@ -136,65 +154,66 @@
 			palette?.open();
 		} else if (event.key === '[') {
 			event.preventDefault();
-			workspace.prefs.rail = !workspace.prefs.rail;
+			void workspace.setRail(!workspace.prefs.rail);
 		}
 	}
 
 	const readerHref = $derived(placeHref(place ?? workspace.readerPlace));
-	const views = $derived<{ id: WorkspaceView; label: string; href: string }[]>([
-		{ id: 'reader', label: 'Reader', href: readerHref },
-		{ id: 'plan', label: 'Plans', href: plansNav.href },
-		{ id: 'echoes', label: 'Echoes', href: ECHOES_PATH }
+	const views = $derived<{ id: WorkspaceView; href: string }[]>([
+		{ id: 'reader', href: readerHref },
+		{ id: 'plan', href: plansNav.href },
+		{ id: 'echoes', href: ECHOES_PATH }
 	]);
 </script>
 
 <svelte:window {onkeydown} />
 
+<a class="skip" href="#main">Skip to content</a>
+
 <div class="frame" class:sheet-open={view === 'reader' && workspace.sheetOpen}>
 	<div
 		class="ws"
 		class:ready={workspace.ready}
+		class:animate
 		class:bar-away={view === 'reader' && workspace.barAway}
 		class:with-drawer={view === 'reader' && workspace.drawer}
 		class:rail-collapsed={!workspace.prefs.rail}
 	>
-		{#if workspace.prefs.rail}
-			<div class="rail">
-				<BookRail
-					{view}
-					book={place?.book ?? null}
-					chapter={place?.chapter ?? 1}
-					{readerHref}
-					readChapters={workspace.readChapters}
-					bookProgress={workspace.bookProgress}
-					ongoto={() => palette?.open()}
-					oncollapse={() => (workspace.prefs.rail = false)}
-				/>
-			</div>
-		{/if}
+		<!-- Kept in place while folded, at no width and out of reach, so it slides in and out whole. -->
+		<div class="rail" inert={!workspace.prefs.rail}>
+			<BookRail
+				{view}
+				book={place?.book ?? null}
+				chapter={place?.chapter ?? 1}
+				{readerHref}
+				readChapters={workspace.readChapters}
+				bookProgress={workspace.bookProgress}
+				ongoto={() => palette?.open()}
+				oncollapse={() => workspace.setRail(false)}
+			/>
+		</div>
 
-		<!-- Shown in place of the rail when there is no room for it. -->
-		<div class="compact">
-			<a class="home" href="/" data-sveltekit-reload>
-				<Mark size={22} /><span class="sr-only">scripture.works home</span>
-			</a>
-			<nav class="switch" aria-label="View">
+		<!-- Shown whenever the sidebar is not: folded, or no room for it (CC-002-01). -->
+		<header class="topbar">
+			<div class="start">
+				<ShowRail />
+				<a class="home" href="/" data-sveltekit-reload>
+					<Mark size={20} />
+					<span class="word" aria-hidden="true">scripture<b>.works</b></span>
+					<span class="sr-only">scripture.works home</span>
+				</a>
+			</div>
+			<nav class="switch" aria-label="Workspace">
 				{#each views as v (v.id)}
-					<a href={v.href} aria-current={view === v.id ? 'page' : undefined}>{v.label}</a>
+					<a href={v.href} aria-current={view === v.id ? 'page' : undefined}>{VIEW_LABELS[v.id]}</a>
 				{/each}
 			</nav>
-			<button type="button" class="icon" onclick={() => palette?.open()}>
-				<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-					<circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.25" /><path
-						d="m10.25 10.25 3 3"
-						stroke="currentColor"
-						stroke-width="1.25"
-						stroke-linecap="round"
-					/>
-				</svg>
-				<span class="sr-only">Go to a passage or search</span>
-			</button>
-		</div>
+			<div class="end">
+				<div class="goto wide-only"><GoToField onopen={() => palette?.open()} /></div>
+				<div class="narrow-only"><GoToField compact onopen={() => palette?.open()} /></div>
+				<AccountMenu variant="key" user={page.data.user ?? null} next={page.url.pathname} />
+			</div>
+		</header>
 
 		{@render children()}
 	</div>
@@ -216,48 +235,162 @@
 	.frame.sheet-open {
 		--sheet-space: 60dvh;
 	}
-	/* Three tracks always: rail, page, Compare. A closed rail or drawer is a track of no width, so
-	   opening one is a slide rather than a jump. */
+	.skip {
+		position: fixed;
+		left: 0.75rem;
+		top: -4rem;
+		z-index: 40;
+		padding: 0.5rem 0.875rem;
+		border-radius: 7px;
+		background: var(--accent-gold);
+		color: var(--bg-canvas);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.skip:focus {
+		top: 0.75rem;
+	}
+
+	/* Three columns always: sidebar, page, Compare. A closed sidebar or drawer is a column of no width,
+	   so opening one is a slide rather than a jump. Two rows: the top bar, which has no height while
+	   the sidebar stands in for it, and the page. */
 	.ws {
 		--rail-w: 13.5rem;
 		--drawer-w: 0rem;
 		display: grid;
 		grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--drawer-w);
-		grid-template-rows: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
 		height: 100%;
 		background: var(--bg-canvas);
+	}
+	.ws.animate {
 		transition: grid-template-columns 0.38s var(--ease-out);
 	}
 	.ws.with-drawer {
 		--drawer-w: 21rem;
 	}
-	/* Saved layouts apply without sliding into place on load. */
-	.ws:not(.ready) {
-		transition: none;
-	}
 	.ws.rail-collapsed {
 		--rail-w: 0rem;
 	}
+	/* The sidebar keeps its full width inside a column that opens around it, so it slides in whole. */
 	.rail {
+		position: relative;
+		z-index: 2;
 		display: grid;
+		grid-template-columns: 13.5rem;
 		grid-column: 1;
 		grid-row: 1 / -1;
 		min-width: 0;
 		min-height: 0;
+		overflow: hidden;
 	}
-	/* Every page's main column. */
+	.ws.rail-collapsed .rail {
+		visibility: hidden;
+	}
+	.ws.animate.rail-collapsed .rail {
+		transition: visibility 0s linear 0.38s;
+	}
+	/* Every page's main column, and the reader's Compare drawer beside it. */
 	.ws > :global(.canvas) {
 		grid-column: 2;
+		grid-row: 2;
 		min-width: 0;
 		min-height: 0;
 		overflow: hidden;
 		transition: opacity 0.2s var(--ease-out);
 	}
-	.compact {
+
+	/* ---------- the top bar ---------- */
+	.topbar {
+		grid-column: 1 / -1;
+		grid-row: 1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: center;
+		gap: 0.75rem;
+		/* A cap for the collapse to run from, a little above the bar's real height. */
+		--bar-h: 3.5rem;
+		max-height: var(--bar-h);
+		/* Its first key lines up with the chapter steps in the reader's bar beneath. */
+		padding: 0.5rem 1rem;
+		overflow: hidden;
+		background: var(--bg-canvas);
+		border-bottom: 1px solid var(--border-subtle);
+	}
+	.ws.animate .topbar {
+		transition:
+			max-height 0.3s var(--ease-out),
+			padding 0.3s var(--ease-out),
+			opacity 0.2s var(--ease-out),
+			border-color 0.3s var(--ease-out),
+			visibility 0s linear 0s;
+	}
+	/* The sidebar is open and has room: it carries all of this, so the bar stands down. */
+	.ws:not(.rail-collapsed) .topbar {
+		max-height: 0;
+		padding-block: 0;
+		opacity: 0;
+		border-bottom-color: transparent;
+		visibility: hidden;
+	}
+	.ws.animate:not(.rail-collapsed) .topbar {
+		transition:
+			max-height 0.3s var(--ease-out),
+			padding 0.3s var(--ease-out),
+			opacity 0.2s var(--ease-out),
+			border-color 0.3s var(--ease-out),
+			visibility 0s linear 0.3s;
+	}
+	/* Reading down the page, the bar steps aside; the reader's own chapter bar stays. Any keyboard
+	   focus inside brings it back. */
+	.ws.bar-away .topbar:not(:focus-within) {
+		max-height: 0;
+		padding-block: 0;
+		opacity: 0;
+		border-bottom-color: transparent;
+	}
+	.start,
+	.end {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-width: 0;
+	}
+	.end {
+		justify-content: flex-end;
+	}
+	.home {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-width: 0;
+		min-height: 2.25rem;
+		padding: 0 0.5rem;
+		border-radius: 7px;
+		font-size: 0.875rem;
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		color: var(--text-primary);
+		text-decoration: none;
+		white-space: nowrap;
+		transition: background-color 0.15s var(--ease-out);
+	}
+	.home:hover {
+		background: var(--bg-hover);
+	}
+	.word b {
+		font-weight: inherit;
+		color: var(--accent-gold);
+	}
+	.goto {
+		width: 12.5rem;
+	}
+	.narrow-only {
 		display: none;
 	}
 
-	/* ---------- compact bar ---------- */
+	/* The views: a sunken track holding a raised key for the one that is open. */
 	.switch {
 		display: inline-flex;
 		padding: 2px;
@@ -270,17 +403,22 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 1.75rem;
-		padding: 0 0.625rem;
+		padding: 0 0.75rem;
 		border-radius: 5px;
 		font-size: 0.8125rem;
 		font-weight: 500;
 		color: var(--text-secondary);
 		text-decoration: none;
 		white-space: nowrap;
-		transition: color 0.15s var(--ease-out);
+		transition:
+			color 0.15s var(--ease-out),
+			background-color 0.15s var(--ease-out);
 	}
 	.switch a:hover {
 		color: var(--text-primary);
+	}
+	.switch a:active {
+		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 	}
 	.switch a[aria-current='page'] {
 		background: var(--bg-hover);
@@ -289,73 +427,70 @@
 			0 1px 2px rgba(0, 0, 0, 0.5),
 			inset 0 1px 0 var(--edge-light);
 	}
-	.home,
-	.icon {
-		display: grid;
-		place-items: center;
-		width: 2.25rem;
-		height: 2.25rem;
-		border-radius: 7px;
-		color: var(--text-body);
-	}
-	.icon {
-		border: 1px solid var(--border-strong);
-		background: var(--bg-raised);
-		box-shadow:
-			0 1px 2px rgba(0, 0, 0, 0.5),
-			inset 0 1px 0 var(--edge-light);
-		transition:
-			transform 0.12s var(--ease-out),
-			box-shadow 0.12s var(--ease-out);
-	}
-	.icon:active {
-		transform: translateY(1px);
-		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
-	}
-	.icon svg {
-		width: 1rem;
-		height: 1rem;
-	}
 
-	/* Narrower containers: the rail folds into a compact bar. */
-	@container workspace (max-width: 62rem) {
-		.ws,
-		.ws.rail-collapsed {
-			--rail-w: 0rem;
-			grid-template-rows: auto minmax(0, 1fr);
+	/* Before this browser's layout is read, a sidebar left open is drawn open (app.html marks it), so
+	   it neither jumps in at the first paint nor slides in after it. */
+	@container workspace (width > 62rem) {
+		:global(html[data-rail='open']) .ws:not(.ready) {
+			--rail-w: 13.5rem;
 		}
-		.ws.with-drawer {
-			--drawer-w: 19rem;
+		:global(html[data-rail='open']) .ws:not(.ready) .rail {
+			visibility: visible;
 		}
-		.ws > :global(.canvas) {
-			grid-row: 2;
-		}
-		.rail {
-			display: none;
-		}
-		.compact {
-			grid-column: 1 / -1;
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: 0.5rem;
-			max-height: 4rem;
-			padding: 0.375rem 0.75rem;
-			overflow: hidden;
-			background: var(--bg-surface);
-			border-bottom: 1px solid var(--border-subtle);
-			transition:
-				max-height 0.3s var(--ease-out),
-				padding 0.3s var(--ease-out),
-				opacity 0.2s var(--ease-out),
-				border-color 0.3s var(--ease-out);
-		}
-		/* Reading down the page, the brand and view bar steps aside; the chapter bar stays. */
-		.bar-away .compact:not(:focus-within) {
+		:global(html[data-rail='open']) .ws:not(.ready) .topbar {
 			max-height: 0;
 			padding-block: 0;
 			opacity: 0;
 			border-bottom-color: transparent;
+			visibility: hidden;
+		}
+	}
+
+	/* Narrower: no room for the sidebar, so the bar always leads. */
+	@container workspace (max-width: 62rem) {
+		.ws,
+		.ws.rail-collapsed {
+			--rail-w: 0rem;
+		}
+		.ws.with-drawer {
+			--drawer-w: 19rem;
+		}
+		.rail {
+			display: none;
+		}
+		.ws:not(.rail-collapsed) .topbar {
+			max-height: var(--bar-h);
+			padding-block: 0.5rem;
+			opacity: 1;
+			border-bottom-color: var(--border-subtle);
+			visibility: visible;
+		}
+		.ws.bar-away .topbar:not(:focus-within) {
+			max-height: 0;
+			padding-block: 0;
+			opacity: 0;
+			border-bottom-color: transparent;
+		}
+		.topbar {
+			display: flex;
+			justify-content: space-between;
+			gap: 0.5rem;
+			padding-inline: 0.75rem;
+			background: var(--bg-surface);
+		}
+		.word {
+			display: none;
+		}
+		.home {
+			padding: 0;
+			width: 2.25rem;
+			justify-content: center;
+		}
+		.wide-only {
+			display: none;
+		}
+		.narrow-only {
+			display: block;
 		}
 	}
 	/* Narrowest: the side panel goes, and Compare and Echoes open under the chosen verse. */
@@ -364,14 +499,35 @@
 			--drawer-w: 0rem;
 		}
 	}
+	/* The smallest phones: the bar tightens so the account key still fits beside the views. */
+	@container workspace (max-width: 23rem) {
+		.topbar {
+			gap: 0.25rem;
+			padding-inline: 0.5rem;
+		}
+		.end {
+			gap: 0.25rem;
+		}
+		.switch a {
+			padding: 0 0.5rem;
+		}
+	}
 	@media (pointer: coarse) {
 		.switch a {
 			min-height: 2.75rem;
 		}
-		.home,
-		.icon {
-			width: 2.75rem;
-			height: 2.75rem;
+		.home {
+			min-height: 2.75rem;
+		}
+		.topbar {
+			--bar-h: 4.5rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ws.animate,
+		.ws.animate .topbar,
+		.ws.animate .rail {
+			transition: none;
 		}
 	}
 </style>

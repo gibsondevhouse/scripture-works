@@ -1,8 +1,7 @@
 <script lang="ts">
-	import Mark from '#lib/components/Mark.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SetPassphrasePanel from '#lib/components/vault/SetPassphrasePanel.svelte';
 	import UnlockPanel from '#lib/components/vault/UnlockPanel.svelte';
-	import { clearDeviceKey } from '#lib/crypto/key-store.js';
 	import { MIN_PASSPHRASE_LENGTH } from '#lib/crypto/keys.js';
 	import { vault } from '#lib/stores/vault.svelte.js';
 	import type { ActionData, PageData } from './$types';
@@ -45,11 +44,34 @@
 		}
 	}
 
+	let eraseBusy = $state(false);
+	let eraseErr = $state('');
+
 	async function onEraseVault() {
-		if (!eraseChecked) return;
-		await vault.eraseAll();
-		confirmingErase = false;
-		eraseChecked = false;
+		if (!eraseChecked || eraseBusy) return;
+		eraseBusy = true;
+		eraseErr = '';
+		try {
+			await vault.eraseAll();
+			confirmingErase = false;
+			eraseChecked = false;
+		} catch {
+			eraseErr = 'Could not erase your encrypted data. Check your connection and try again.';
+		} finally {
+			eraseBusy = false;
+		}
+	}
+
+	// Signing out or deleting the account leaves this device. The unlocked key is removed from the
+	// browser first, and only then is the form sent, so a shared device keeps nothing (CC-001-07).
+	let leaving = $state(false);
+	async function clearKeyThenSubmit(e: SubmitEvent) {
+		e.preventDefault();
+		if (leaving) return;
+		leaving = true;
+		const form = e.currentTarget as HTMLFormElement;
+		await vault.lock();
+		form.submit();
 	}
 </script>
 
@@ -58,15 +80,9 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="account-page">
-	<header class="top">
-		<a class="brand" href="/app">
-			<Mark size={20} />
-			<span>scripture<b>.works</b></span>
-		</a>
-		<a class="back" href="/app">← Back to reader</a>
-	</header>
+<SiteHeader signedIn current="account" />
 
+<main class="account-page" id="main">
 	<section class="panel">
 		<h1>Account</h1>
 		<dl class="details">
@@ -83,8 +99,8 @@
 		</dl>
 
 		<div class="actions">
-			<form method="POST" action="?/signOut" onsubmit={() => void clearDeviceKey()}>
-				<button class="btn" type="submit">Sign out</button>
+			<form method="POST" action="?/signOut" onsubmit={clearKeyThenSubmit}>
+				<button class="btn" type="submit" disabled={leaving}>Sign out</button>
 			</form>
 		</div>
 	</section>
@@ -93,6 +109,11 @@
 		<h2>Notes encryption</h2>
 		{#if vault.status === 'loading'}
 			<p>Checking encryption status…</p>
+		{:else if vault.status === 'error'}
+			<p role="alert">Could not check your notes encryption right now.</p>
+			<div class="actions">
+				<button class="btn" type="button" onclick={() => vault.retry()}>Try again</button>
+			</div>
 		{:else if vault.status === 'no-key'}
 			<p>You have not set a notes passphrase yet. Set one now or the first time you save a note.</p>
 			<SetPassphrasePanel />
@@ -143,7 +164,7 @@
 			</form>
 		{/if}
 
-		{#if vault.status !== 'no-key' && vault.status !== 'loading'}
+		{#if vault.status === 'locked' || vault.status === 'unlocked'}
 			<div class="erase-box">
 				{#if !confirmingErase}
 					<button class="btn danger-btn" type="button" onclick={() => (confirmingErase = true)}>
@@ -158,9 +179,17 @@
 						<input type="checkbox" bind:checked={eraseChecked} />
 						<span>I understand my encrypted writing will be permanently erased.</span>
 					</label>
+					{#if eraseErr}
+						<p class="error" role="alert">{eraseErr}</p>
+					{/if}
 					<div class="confirm-actions">
-						<button class="btn danger-btn" type="button" disabled={!eraseChecked} onclick={onEraseVault}>
-							Confirm erase
+						<button
+							class="btn danger-btn"
+							type="button"
+							disabled={!eraseChecked || eraseBusy}
+							onclick={onEraseVault}
+						>
+							{eraseBusy ? 'Erasing…' : 'Confirm erase'}
 						</button>
 						<button class="btn" type="button" onclick={() => (confirmingErase = false)}>Cancel</button>
 					</div>
@@ -181,7 +210,7 @@
 				Delete my account
 			</button>
 		{:else}
-			<form method="POST" action="?/deleteAccount" class="confirm-box" onsubmit={() => void clearDeviceKey()}>
+			<form method="POST" action="?/deleteAccount" class="confirm-box" onsubmit={clearKeyThenSubmit}>
 				<label class="check">
 					<input type="checkbox" name="confirm" value="yes" required />
 					<span>I understand this permanently deletes my account and all saved data.</span>
@@ -190,7 +219,7 @@
 					<p class="error" role="alert">{form.deleteError}</p>
 				{/if}
 				<div class="confirm-actions">
-					<button class="btn danger-btn" type="submit">Confirm permanent deletion</button>
+					<button class="btn danger-btn" type="submit" disabled={leaving}>Confirm permanent deletion</button>
 					<button class="btn" type="button" onclick={() => (confirmingDelete = false)}>Cancel</button>
 				</div>
 			</form>
@@ -209,33 +238,6 @@
 		padding: 2.5rem 1.25rem 4rem;
 		display: grid;
 		gap: 1.5rem;
-		color: var(--text-primary);
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-	}
-	.brand {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		color: var(--text-primary);
-		text-decoration: none;
-		font-weight: 500;
-		font-size: 0.9375rem;
-	}
-	.brand b {
-		font-weight: inherit;
-		color: var(--accent-gold);
-	}
-	.back {
-		font-size: 0.875rem;
-		color: var(--text-secondary);
-		text-decoration: none;
-	}
-	.back:hover {
 		color: var(--text-primary);
 	}
 
@@ -330,12 +332,12 @@
 		cursor: not-allowed;
 	}
 	.danger-btn {
-		border-color: rgba(229, 139, 139, 0.45);
-		color: #e58b8b;
-		background: rgba(229, 139, 139, 0.08);
+		border-color: color-mix(in srgb, var(--status-error) 45%, transparent);
+		color: var(--status-error);
+		background: color-mix(in srgb, var(--status-error) 8%, transparent);
 	}
 	.danger-btn:hover {
-		border-color: #e58b8b;
+		border-color: var(--status-error);
 	}
 
 	.confirm-box {
@@ -355,13 +357,13 @@
 		flex-wrap: wrap;
 		gap: 0.625rem;
 	}
-	.error {
-		color: #e58b8b !important;
-		font-size: 0.8125rem !important;
+	.panel .error {
+		color: var(--status-error);
+		font-size: 0.8125rem;
 	}
-	.ok {
-		color: var(--gold-pale) !important;
-		font-size: 0.8125rem !important;
+	.panel .ok {
+		color: var(--gold-pale);
+		font-size: 0.8125rem;
 	}
 	.privacy-note {
 		margin: 0;

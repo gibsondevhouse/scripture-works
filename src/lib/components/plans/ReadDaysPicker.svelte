@@ -64,7 +64,7 @@
 	}
 	.days button[aria-pressed='false'] {
 		border-color: var(--border-subtle);
-		color: var(--metadata);
+		color: var(--text-secondary);
 	}
 	.days button[aria-pressed='true'] {
 		border-color: var(--accent-gold);

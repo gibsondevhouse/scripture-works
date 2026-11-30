@@ -100,20 +100,6 @@ export const books: Book[] = table.map(([name, short, chapters, division], index
 });
 
 export const TOTAL_CHAPTERS = running;
-export const OT_CHAPTERS = books.filter((b) => b.testament === 'OT').reduce((n, b) => n + b.chapters, 0);
-export const NT_CHAPTERS = TOTAL_CHAPTERS - OT_CHAPTERS;
-
-export const divisions: Division[] = [
-	'Law',
-	'History',
-	'Wisdom',
-	'Major Prophets',
-	'Minor Prophets',
-	'Gospels',
-	'Acts',
-	'Letters',
-	'Revelation'
-];
 
 /** The book and 1-based chapter at a position in the whole canon. */
 export function chapterAt(index: number): { book: Book; chapter: number } {

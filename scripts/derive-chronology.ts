@@ -35,10 +35,10 @@
 //   5. All chapters are sorted by (year, canonical position). Equal years therefore read in canon
 //      order: Kings before Chronicles, Samuel before the psalms of the same year.
 
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BOOKS, normalizeAbbrev } from '../src/lib/server/corpus-allowlist.ts';
+import { sha256 } from './lib/corpus.ts';
 
 const SOURCE = {
 	repository: 'robertrouse/theographic-bible-metadata',
@@ -76,17 +76,16 @@ const WHOLE_BOOKS = new Set([
 	...BOOKS.filter((b) => b.division === 'Epistles' || b.division === 'Apocalypse').map((b) => b.abbrev)
 ]);
 
-function sha256(buf: Buffer): string {
-	return createHash('sha256').update(buf).digest('hex');
-}
-
 async function load(name: keyof typeof SOURCE.files): Promise<unknown> {
 	const file = SOURCE.files[name];
 	const path = join(CACHE_DIR, `${name}-${SOURCE.commit.slice(0, 7)}.json`);
 	let body = existsSync(path) ? readFileSync(path) : undefined;
 	if (!body || sha256(body) !== file.sha256) {
 		const url = `https://raw.githubusercontent.com/${SOURCE.repository}/${SOURCE.commit}/${file.path}`;
-		const res = await fetch(url, { headers: { 'user-agent': 'scripture-works-seeder' } });
+		const res = await fetch(url, {
+			headers: { 'user-agent': 'scripture-works-seeder' },
+			signal: AbortSignal.timeout(300_000)
+		});
 		if (!res.ok) throw new Error(`${url} answered ${res.status}`);
 		body = Buffer.from(await res.arrayBuffer());
 		const digest = sha256(body);

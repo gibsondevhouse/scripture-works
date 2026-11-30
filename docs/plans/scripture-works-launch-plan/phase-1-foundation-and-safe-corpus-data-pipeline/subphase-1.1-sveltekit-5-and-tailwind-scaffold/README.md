@@ -1,7 +1,7 @@
-# Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Tailwind Design Token Scaffold
+# Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Design Token Scaffold
 
 **Phase:** Phase 1 — Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline  
-**Status:** Done (2026-11-27) — SvelteKit, Svelte 5 runes, TypeScript, Tailwind CSS 4, Node adapter, Vitest, Prettier, ESLint, self-hosted fonts (`static/fonts/`), and token stylesheets (`src/lib/styles/foundation.css`, `site.css`, `app.css`) are in place.  
+**Status:** Done (2026-11-27) — SvelteKit, Svelte 5 runes, TypeScript, Node adapter, Vitest, Prettier, ESLint, self-hosted fonts (`static/fonts/`), and token stylesheets (`src/lib/styles/foundation.css`, `site.css`, `app.css`) are in place.  
 **Prerequisites:** Phase 0 Complete  
 **Unlocks:** Subphase 1.2 and Phase 2 Workspace Shell
 
@@ -11,6 +11,8 @@
 
 ### What We Are Building & Why It Matters
 Up to now, the workspace only had a single static web page (`index.html`). To build an application with instant keyboard shortcuts, side-by-side scrolling panels, reading plans, and interactive charts, we need to set up the official software framework defined in our architecture docs: **SvelteKit 5** with **TypeScript** and **Tailwind CSS**.
+
+> **Update (2026-11-30):** Tailwind CSS was removed on 2026-11-30 (Course Correction 001, CC-001-38): no component used its utility classes, so its reset was replaced by a small layered one in `src/lib/styles/foundation.css`, and styling is scoped component CSS over the shared design tokens.
 
 Think of this subphase as pouring the concrete foundation and wiring the electrical panel of a building:
 - We configure the official color palette ("Obsidian Canvas", "Archival Gold", "Parchment Ink") and the five official fonts (UI, English Scripture, Hebrew, Greek, and Monospace) once in a central theme file so every future screen automatically uses the right styling.
@@ -75,8 +77,8 @@ Think of this subphase as pouring the concrete foundation and wiring the electri
 ```
 
 ### Target Files & Directory Structure to Create
-- `package.json` (SvelteKit 5, Svelte 5, TypeScript, Tailwind CSS, `pg`, `tsx`, `vitest`)
-- `svelte.config.js`, `vite.config.ts`, `tsconfig.json`, `tailwind.config.ts`
+- `package.json` (SvelteKit 5, Svelte 5, TypeScript, `pg`, `tsx`, `vitest`; Tailwind CSS removed 2026-11-30)
+- `svelte.config.js`, `vite.config.ts`, `tsconfig.json`
 - `src/app.html` (brand favicons/meta; **no** Google Fonts `<link>` — see the next line)
 - `static/fonts/` (self-hosted `.woff2` files and their licence files for `Inter`, `Newsreader`, `Frank Ruhl Libre`, `Gentium Plus`, and `JetBrains Mono`, declared with `@font-face` in `src/app.css`. Loading fonts from Google would send every visitor's address to a third party on every page view, which the Privacy & Security Standard forbids — PS-7)
 - `src/app.css` (global tokens, recessed input shadow utility, ambient radial gold glow utility, `.hide-niqqud` and `.hide-cantillation` helpers)

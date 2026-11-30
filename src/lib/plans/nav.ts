@@ -26,6 +26,26 @@ export type PlansSection =
 export const PLANS_ROOT = '/app/plans';
 export const ECHOES_PATH = '/app/echoes';
 
+/** What each part of the workspace is called, wherever a link to it appears (CC-002-04). */
+export const VIEW_LABELS: Record<WorkspaceView, string> = {
+	reader: 'Reader',
+	plan: 'Plans',
+	echoes: 'Echoes'
+};
+
+/** The Plans screens, in order, for the sidebar and the Plans tabs alike. */
+export const PLAN_SECTIONS: readonly {
+	label: string;
+	section: PlansSection;
+	/** The screens that count as this one for marking it current. */
+	match: readonly PlansSection['kind'][];
+}[] = [
+	{ label: 'Your plans', section: { kind: 'yours' }, match: ['yours', 'plan'] },
+	{ label: 'Discover', section: { kind: 'discover', shelf: 'all' }, match: ['discover', 'template'] },
+	{ label: 'Create a plan', section: { kind: 'create' }, match: ['create'] },
+	{ label: 'Study queue', section: { kind: 'study' }, match: ['study'] }
+];
+
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const shelfIds = new Set<string>(SHELVES.map((s) => s.id));
 

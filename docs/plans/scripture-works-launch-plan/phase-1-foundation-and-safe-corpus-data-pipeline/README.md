@@ -4,11 +4,11 @@
 
 ### What We Are Building & Why It Matters
 Phase 1 builds the engine room of `scripture.works`. Before we can build the 3-pane reading screen, reading plans, or Scripture Echoes charts, the application needs two foundational layers:
-1. **The Web Application Framework (SvelteKit 5 + Tailwind CSS):** This transforms the project from a single static HTML file into a real, high-speed web application loaded with our official colors, fonts, and layout system.
+1. **The Web Application Framework (SvelteKit 5 + CSS design tokens):** This transforms the project from a single static HTML file into a real, high-speed web application loaded with our official colors, fonts, and layout system.
 2. **The Self-Hosted Bible Database (PostgreSQL 16 + Safe 10-Translation Corpus):** Most Bible apps rely on third-party Bible APIs that charge fees, impose strict rate limits, forbid offline caching, and restrict how verses can be compared. Our architecture eliminates all external dependencies by loading **10 verified public-domain and open-license Bible texts** (including the modern Berean Standard Bible, World English Bible, King James Version + Apocrypha, Young's Literal Translation, Hebrew Westminster Leningrad Codex, and Greek Textus Receptus) plus public-domain cross-references directly into our own PostgreSQL database.
 
 ### Subphases in Phase 1
-1. **[Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Tailwind Design Token Scaffold](./subphase-1.1-sveltekit-5-and-tailwind-scaffold/README.md)**
+1. **[Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Design Token Scaffold](./subphase-1.1-sveltekit-5-and-tailwind-scaffold/README.md)**
 2. **[Subphase 1.2: PostgreSQL 16 + `pgvector` Full 10-Table Schema Migration](./subphase-1.2-postgresql-16-and-pgvector-schema/README.md)**
 3. **[Subphase 1.3: Deterministic 10-File Safe Corpus Seeder & Versification Map](./subphase-1.3-deterministic-corpus-seeder/README.md)**
 4. **[Subphase 1.4: Cross-Reference (`scripture_echoes`) & Vector RAG Embedding Pipeline](./subphase-1.4-cross-reference-and-vector-seeding/README.md)**
@@ -33,7 +33,7 @@ Before moving from Phase 1 to Phase 2, the Project Manager can verify:
 The app project now exists. It was started ahead of the database work because the PM asked for a landing page made of real app screens.
 
 **Built**
-- **1.1 Scaffold:** SvelteKit 3 with Svelte 5 runes, TypeScript, Tailwind CSS 4, the Node adapter, and Vitest, at the project root. Brand tokens are in `src/app.css`; all five brand typefaces (Inter, Newsreader, Frank Ruhl Libre, Gentium Plus, JetBrains Mono) are self-hosted from `static/fonts/` with their licences (Privacy & Security Standard, PS-7).
+- **1.1 Scaffold:** SvelteKit 3 with Svelte 5 runes, TypeScript, the Node adapter, and Vitest, at the project root (Tailwind CSS 4 was part of the scaffold until 2026-11-30, see Subphase 1.1). Brand tokens are in `src/lib/styles/foundation.css`; all five brand typefaces (Inter, Newsreader, Frank Ruhl Libre, Gentium Plus, JetBrains Mono) are self-hosted from `static/fonts/` with their licences (Privacy & Security Standard, PS-7).
 - **Screens, built early from Phases 2–4, running on sample data:** the three-pane workspace (`src/lib/components/workspace/`), the synchronized multi-column reader with Hebrew vowel-point and cantillation controls and the verse comparison cards (`src/lib/components/reader/`), the reading plan dashboard with a working rebalance (`src/lib/components/plans/`), and the Scripture Echoes timeline (`src/lib/components/echoes/`).
 - **Routes:** `/` is the landing page, composed from those components; `/app` is the reader preview.
 - **Design record and reviews:** `DESIGN.md` and `.impeccable/design.json` record the system as built. An independent finish review ran three times and a motion review twice. Seven of the finish review's eight fixes were scored resolved. The eighth (how the marked words first appear) was still open at its third verdict; it has since been corrected the way that verdict asked (the words rest marked, and draw in only when a verse is chosen) and checked against new captures, but not re-scored. The motion review's verdict was ship. **The PM accepted the page as it stands on 2026-11-25**, without a fourth review pass.

@@ -5,11 +5,9 @@ import {
 	isValidPlanId,
 	isValidPlanStatus,
 	parseScheduleChange,
-	rebalancePlan,
-	reschedulePlan,
 	resolveToday,
-	setPlanStatus,
-	setPlanTitle
+	updatePlan,
+	type PlanPatch
 } from '#lib/server/plans.js';
 import { allow } from '#lib/server/rate-limit.js';
 import { requireUser } from '#lib/server/require-user.js';
@@ -24,60 +22,64 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 	return json({ plan });
 };
 
+const PATCH_FIELDS = new Set(['status', 'rebalance', 'today', 'titleEnc', 'schedule']);
+
 /**
  * Pause or resume a plan (`status`, plus `rebalance: true` to spread missed days on resuming), rename it (`titleEnc`, an sw1. envelope, or null), or change
  * its reading days and finish date (`schedule: { readDays, endDate }`, with `today` the browser's date).
+ * The whole request is checked before anything is written, and every change lands together or not at all.
  */
 export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	const user = requireUser(locals);
 	if (!isValidPlanId(params.id)) throw error(400, 'Invalid plan id.');
-	if (!allow(`plan-write:${user.id}`, 30, 60_000)) {
+	if (!allow(`plan-edit:${user.id}`, 30, 60_000)) {
 		throw error(429, 'Too many plan changes. Wait a moment and try again.');
 	}
 
-	let body: Record<string, unknown>;
+	let body: unknown;
 	try {
-		body = (await request.json()) as Record<string, unknown>;
+		body = await request.json();
 	} catch {
 		throw error(400, 'Invalid JSON.');
 	}
-	if (!body || typeof body !== 'object') throw error(400, 'Invalid request body.');
+	if (!body || typeof body !== 'object' || Array.isArray(body)) throw error(400, 'Invalid request body.');
+	const b = body as Record<string, unknown>;
+	if (Object.keys(b).some((k) => !PATCH_FIELDS.has(k))) throw error(400, 'Unknown field.');
 
-	let changed = false;
-	if (body.status !== undefined) {
-		if (!isValidPlanStatus(body.status)) throw error(400, 'Invalid status.');
-		changed = await setPlanStatus(user.id, params.id, body.status);
-		if (!changed) throw error(404, 'No such plan.');
-		// Resuming can spread the days missed while paused from today on, in the same request.
-		if (body.status === 'active' && body.rebalance === true) {
-			await rebalancePlan(user.id, params.id, resolveToday(body.today));
-		}
+	const today = resolveToday(b.today);
+	const patch: PlanPatch = {};
+	if (b.status !== undefined) {
+		if (!isValidPlanStatus(b.status)) throw error(400, 'Invalid status.');
+		patch.status = b.status;
 	}
-	if (body.titleEnc !== undefined) {
-		const titleEnc = body.titleEnc === null ? null : validateEncryptedEnvelope(body.titleEnc, 4096);
-		if (body.titleEnc !== null && !titleEnc) throw error(400, 'Invalid encrypted title.');
-		changed = await setPlanTitle(user.id, params.id, titleEnc);
-		if (!changed) throw error(404, 'No such plan.');
+	if (b.rebalance !== undefined) {
+		if (typeof b.rebalance !== 'boolean') throw error(400, 'Invalid rebalance.');
+		patch.rebalance = b.rebalance;
 	}
-	let schedule: { rescheduled: number; targetEndDate: string } | undefined;
-	if (body.schedule !== undefined) {
-		const today = resolveToday(body.today);
-		const change = parseScheduleChange(body.schedule, today);
+	if (b.titleEnc !== undefined) {
+		const titleEnc = b.titleEnc === null ? null : validateEncryptedEnvelope(b.titleEnc, 4096);
+		if (b.titleEnc !== null && !titleEnc) throw error(400, 'Invalid encrypted title.');
+		patch.titleEnc = titleEnc;
+	}
+	if (b.schedule !== undefined) {
+		const change = parseScheduleChange(b.schedule, today);
 		if (typeof change === 'string') throw error(400, change);
-		const result = await reschedulePlan(user.id, params.id, today, change);
-		if (result === null) throw error(404, 'No such plan.');
-		if (typeof result === 'string') throw error(400, result);
-		schedule = result;
-		changed = true;
+		patch.schedule = change;
 	}
-	if (!changed) throw error(400, 'Nothing to change.');
-	return json({ ok: true, ...(schedule ? { schedule } : {}) });
+	if (patch.status === undefined && patch.titleEnc === undefined && !patch.schedule) {
+		throw error(400, 'Nothing to change.');
+	}
+
+	const result = await updatePlan(user.id, params.id, today, patch);
+	if (result === null) throw error(404, 'No such plan.');
+	if (typeof result === 'string') throw error(400, result);
+	return json({ ok: true, ...result });
 };
 
 export const DELETE: RequestHandler = async ({ locals, params }) => {
 	const user = requireUser(locals);
 	if (!isValidPlanId(params.id)) throw error(400, 'Invalid plan id.');
-	if (!allow(`plan-write:${user.id}`, 30, 60_000)) {
+	if (!allow(`plan-edit:${user.id}`, 30, 60_000)) {
 		throw error(429, 'Too many plan changes. Wait a moment and try again.');
 	}
 	if (!(await deletePlan(user.id, params.id))) throw error(404, 'No such plan.');

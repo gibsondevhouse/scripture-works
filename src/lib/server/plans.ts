@@ -28,13 +28,16 @@ import {
 	type PlanStatus,
 	type PlanSummary
 } from '#lib/plans/types.js';
+import type pg from 'pg';
 import { transaction, writer } from './db-write.js';
+import { isValidUuid } from './notes.js';
 import { validateEncryptedEnvelope } from './vault.js';
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+/** Plans one visitor may keep at once, finished ones included. */
+export const MAX_PLANS = 50;
 
 export function isValidPlanId(value: unknown): value is string {
-	return typeof value === 'string' && UUID_RE.test(value);
+	return isValidUuid(value);
 }
 
 /** The server's date, unless the browser's own date is within a day of it (time zones). */
@@ -165,6 +168,14 @@ export async function createPlan(
 	if (!schedule) return 'Those dates leave no reading day.';
 
 	return transaction(async (client) => {
+		const owned = await client.query<{ n: number }>(
+			`SELECT COUNT(*)::int AS n FROM reading_plans WHERE user_id = $1`,
+			[userId]
+		);
+		if (owned.rows[0].n >= MAX_PLANS) {
+			return `You have ${MAX_PLANS} plans. Delete one to start another.`;
+		}
+
 		const inserted = await client.query<{ id: string }>(
 			`INSERT INTO reading_plans
 			     (id, user_id, title_enc, plan_type, template_id, start_date, target_end_date,
@@ -312,31 +323,38 @@ function toItem(r: ItemRow): PlanItem {
  * behind lists its first TODAY_LIMIT and counts the rest, so the screen can say how many it left out.
  */
 async function todayItems(userId: string, planIds: string[], today: string): Promise<Map<string, TodayList>> {
-	const map = new Map<string, PlanItem[]>(planIds.map((id) => [id, []]));
 	const lists = new Map<string, TodayList>();
 	if (planIds.length === 0) return lists;
-	const { rows } = await writer().query<ItemRow>(
-		`SELECT i.plan_id, i.book_abbrev, i.chapter, i.scheduled_date::text, (i.completed_at IS NOT NULL) AS completed
-		   FROM reading_plan_items i
-		   JOIN reading_plans p ON p.id = i.plan_id
-		  WHERE p.user_id = $1
-		    AND i.plan_id = ANY($2::uuid[])
-		    AND (i.scheduled_date = $3::date OR (i.scheduled_date < $3::date AND i.completed_at IS NULL))
-		  ORDER BY i.plan_id, i.position`,
-		[userId, planIds, today]
+	const { rows } = await writer().query<ItemRow & { due: number }>(
+		`SELECT plan_id, book_abbrev, chapter, scheduled_date, completed, due
+		   FROM (SELECT i.plan_id, i.book_abbrev, i.chapter, i.scheduled_date::text,
+		                (i.completed_at IS NOT NULL) AS completed,
+		                ROW_NUMBER() OVER (PARTITION BY i.plan_id ORDER BY i.position) AS rn,
+		                COUNT(*) OVER (PARTITION BY i.plan_id)::int AS due
+		           FROM reading_plan_items i
+		           JOIN reading_plans p ON p.id = i.plan_id
+		          WHERE p.user_id = $1
+		            AND i.plan_id = ANY($2::uuid[])
+		            AND (i.scheduled_date = $3::date OR (i.scheduled_date < $3::date AND i.completed_at IS NULL))) t
+		  WHERE rn <= $4
+		  ORDER BY plan_id, rn`,
+		[userId, planIds, today, TODAY_LIMIT]
 	);
-	for (const r of rows) map.get(r.plan_id)?.push(toItem(r));
-	for (const [id, items] of map) {
-		lists.set(id, { items: items.slice(0, TODAY_LIMIT), more: Math.max(0, items.length - TODAY_LIMIT) });
+	for (const id of planIds) lists.set(id, { items: [], more: 0 });
+	for (const r of rows) {
+		const list = lists.get(r.plan_id);
+		if (!list) continue;
+		list.items.push(toItem(r));
+		list.more = Math.max(0, r.due - TODAY_LIMIT);
 	}
 	return lists;
 }
 
 export async function listPlans(userId: string, today: string): Promise<PlanSummary[]> {
-	const { rows } = await writer().query<PlanRow>(`${SUMMARY_SQL} GROUP BY p.id ORDER BY p.created_at DESC`, [
-		userId,
-		today
-	]);
+	const { rows } = await writer().query<PlanRow>(
+		`${SUMMARY_SQL} GROUP BY p.id ORDER BY p.created_at DESC LIMIT $3`,
+		[userId, today, MAX_PLANS]
+	);
 	const active = rows.filter((r) => r.status === 'active').map((r) => r.id);
 	const items = await todayItems(userId, active, today);
 	return rows.map((r) => toSummary(r, items.get(r.id) ?? NOTHING_TODAY));
@@ -444,80 +462,128 @@ export async function reschedulePlan(
 	today: string,
 	change: ScheduleChange
 ): Promise<{ rescheduled: number; targetEndDate: string } | string | null> {
-	return transaction(async (client) => {
-		const planRes = await client.query<{ start_date: string }>(
-			`SELECT start_date::text FROM reading_plans WHERE user_id = $1 AND id = $2 FOR UPDATE`,
-			[userId, planId]
-		);
-		const plan = planRes.rows[0];
-		if (!plan) return null;
+	return transaction((client) => rescheduleWith(client, userId, planId, today, change));
+}
 
-		const unread = await client.query<{ id: string }>(
-			`SELECT id FROM reading_plan_items WHERE plan_id = $1 AND completed_at IS NULL ORDER BY position`,
-			[planId]
-		);
-		const from = plan.start_date > today ? plan.start_date : today;
-		if (change.endDate < from) return 'The finish date is before the plan starts.';
+/** reschedulePlan inside the caller's transaction. Every refusal comes before any write. */
+async function rescheduleWith(
+	client: pg.PoolClient,
+	userId: string,
+	planId: string,
+	today: string,
+	change: ScheduleChange
+): Promise<{ rescheduled: number; targetEndDate: string } | string | null> {
+	const planRes = await client.query<{ start_date: string; target_end_date: string }>(
+		`SELECT start_date::text, target_end_date::text FROM reading_plans WHERE user_id = $1 AND id = $2 FOR UPDATE`,
+		[userId, planId]
+	);
+	const plan = planRes.rows[0];
+	if (!plan) return null;
 
-		if (unread.rows.length === 0) {
-			await client.query(`UPDATE reading_plans SET read_days = $3 WHERE user_id = $1 AND id = $2`, [
-				userId,
-				planId,
-				change.readDays
-			]);
-			return { rescheduled: 0, targetEndDate: change.endDate };
-		}
+	const unread = await client.query<{ id: string }>(
+		`SELECT id FROM reading_plan_items WHERE plan_id = $1 AND completed_at IS NULL ORDER BY position`,
+		[planId]
+	);
+	const from = plan.start_date > today ? plan.start_date : today;
+	if (change.endDate < from) return 'The finish date is before the plan starts.';
 
-		const days = readingDates(from, change.readDays, { end: change.endDate });
-		if (days.length === 0) return 'Those dates leave no reading day.';
-		const perDay = Math.ceil(unread.rows.length / days.length);
-		if (perDay > MAX_PER_DAY) {
-			return `That asks for ${perDay} chapters a reading day. Choose a later finish date or more days.`;
-		}
+	if (unread.rows.length === 0) {
+		// Everything is read, so the plan finished where it stands; only its reading days change.
+		await client.query(`UPDATE reading_plans SET read_days = $3 WHERE user_id = $1 AND id = $2`, [
+			userId,
+			planId,
+			change.readDays
+		]);
+		return { rescheduled: 0, targetEndDate: plan.target_end_date };
+	}
 
-		const dates = spread(unread.rows.length, days);
-		await client.query(
-			`UPDATE reading_plan_items i
-			    SET scheduled_date = t.d::date
-			   FROM unnest($1::uuid[], $2::text[]) AS t(id, d)
-			  WHERE i.id = t.id AND i.plan_id = $3`,
-			[unread.rows.map((r) => r.id), dates, planId]
-		);
-		const targetEndDate = dates.at(-1)!;
-		await client.query(
-			`UPDATE reading_plans
-			    SET read_days = $3, target_end_date = $4::date, daily_chapter_target = $5
-			  WHERE user_id = $1 AND id = $2`,
-			[userId, planId, change.readDays, targetEndDate, perDay]
-		);
-		return { rescheduled: unread.rows.length, targetEndDate };
-	});
+	const days = readingDates(from, change.readDays, { end: change.endDate });
+	if (days.length === 0) return 'Those dates leave no reading day.';
+	const perDay = Math.ceil(unread.rows.length / days.length);
+	if (perDay > MAX_PER_DAY) {
+		return `That asks for ${perDay} chapters a reading day. Choose a later finish date or more days.`;
+	}
+
+	const dates = spread(unread.rows.length, days);
+	await client.query(
+		`UPDATE reading_plan_items i
+		    SET scheduled_date = t.d::date
+		   FROM unnest($1::uuid[], $2::text[]) AS t(id, d)
+		  WHERE i.id = t.id AND i.plan_id = $3`,
+		[unread.rows.map((r) => r.id), dates, planId]
+	);
+	const targetEndDate = dates.at(-1)!;
+	await client.query(
+		`UPDATE reading_plans
+		    SET read_days = $3, target_end_date = $4::date, daily_chapter_target = $5
+		  WHERE user_id = $1 AND id = $2`,
+		[userId, planId, change.readDays, targetEndDate, perDay]
+	);
+	return { rescheduled: unread.rows.length, targetEndDate };
+}
+
+/** Thrown inside updatePlan's transaction so a refused change rolls back the ones before it. */
+class PlanChangeRefused extends Error {}
+
+export interface PlanPatch {
+	status?: PlanStatus;
+	/** With status 'active': spread the days missed while paused from today on. */
+	rebalance?: boolean;
+	/** Left out keeps the title; null clears it. An sw1. envelope, already checked. */
+	titleEnc?: string | null;
+	schedule?: ScheduleChange;
+}
+
+/**
+ * Applies every change to one plan in a single transaction: all of them, or none if any is
+ * refused. Null when the plan is not the visitor's; a string says why a change was refused.
+ */
+export async function updatePlan(
+	userId: string,
+	planId: string,
+	today: string,
+	patch: PlanPatch
+): Promise<{ schedule?: { rescheduled: number; targetEndDate: string } } | string | null> {
+	try {
+		return await transaction(async (client) => {
+			const owned = await client.query(
+				`SELECT 1 FROM reading_plans WHERE user_id = $1 AND id = $2 FOR UPDATE`,
+				[userId, planId]
+			);
+			if (!owned.rowCount) return null;
+
+			if (patch.status !== undefined) {
+				await client.query(`UPDATE reading_plans SET status = $3 WHERE user_id = $1 AND id = $2`, [
+					userId,
+					planId,
+					patch.status
+				]);
+				if (patch.status === 'active' && patch.rebalance === true) {
+					await rebalanceWith(client, userId, planId, today);
+				}
+			}
+			if (patch.titleEnc !== undefined) {
+				await client.query(`UPDATE reading_plans SET title_enc = $3 WHERE user_id = $1 AND id = $2`, [
+					userId,
+					planId,
+					patch.titleEnc
+				]);
+			}
+			if (patch.schedule) {
+				const result = await rescheduleWith(client, userId, planId, today, patch.schedule);
+				if (typeof result === 'string') throw new PlanChangeRefused(result);
+				if (result) return { schedule: result };
+			}
+			return {};
+		});
+	} catch (err) {
+		if (err instanceof PlanChangeRefused) return err.message;
+		throw err;
+	}
 }
 
 export function isValidPlanStatus(value: unknown): value is PlanStatus {
 	return value === 'active' || value === 'paused';
-}
-
-export async function setPlanStatus(userId: string, planId: string, status: PlanStatus): Promise<boolean> {
-	const res = await writer().query(`UPDATE reading_plans SET status = $3 WHERE user_id = $1 AND id = $2`, [
-		userId,
-		planId,
-		status
-	]);
-	return (res.rowCount ?? 0) > 0;
-}
-
-export async function setPlanTitle(
-	userId: string,
-	planId: string,
-	titleEnc: string | null
-): Promise<boolean> {
-	const res = await writer().query(`UPDATE reading_plans SET title_enc = $3 WHERE user_id = $1 AND id = $2`, [
-		userId,
-		planId,
-		titleEnc
-	]);
-	return (res.rowCount ?? 0) > 0;
 }
 
 /** Removes the plan and its schedule. Chapters marked read stay read (passage_tracking). */
@@ -538,50 +604,58 @@ export async function rebalancePlan(
 	planId: string,
 	today: string
 ): Promise<{ rescheduled: number; targetEndDate: string } | null> {
-	return transaction(async (client) => {
-		const planRes = await client.query<{
-			target_end_date: string;
-			read_days: number;
-			daily_chapter_target: number;
-		}>(
-			`SELECT target_end_date::text, read_days, daily_chapter_target
-			   FROM reading_plans
-			  WHERE user_id = $1 AND id = $2
-			  FOR UPDATE`,
-			[userId, planId]
-		);
-		const plan = planRes.rows[0];
-		if (!plan) return null;
+	return transaction((client) => rebalanceWith(client, userId, planId, today));
+}
 
-		const unread = await client.query<{ id: string }>(
-			`SELECT id FROM reading_plan_items
-			  WHERE plan_id = $1 AND completed_at IS NULL
-			  ORDER BY position`,
-			[planId]
-		);
-		if (unread.rows.length === 0) return { rescheduled: 0, targetEndDate: plan.target_end_date };
+/** rebalancePlan inside the caller's transaction. */
+async function rebalanceWith(
+	client: pg.PoolClient,
+	userId: string,
+	planId: string,
+	today: string
+): Promise<{ rescheduled: number; targetEndDate: string } | null> {
+	const planRes = await client.query<{
+		target_end_date: string;
+		read_days: number;
+		daily_chapter_target: number;
+	}>(
+		`SELECT target_end_date::text, read_days, daily_chapter_target
+		   FROM reading_plans
+		  WHERE user_id = $1 AND id = $2
+		  FOR UPDATE`,
+		[userId, planId]
+	);
+	const plan = planRes.rows[0];
+	if (!plan) return null;
 
-		const dates = rebalanceDates(
-			unread.rows.length,
-			today,
-			plan.target_end_date,
-			plan.read_days,
-			plan.daily_chapter_target
-		);
-		await client.query(
-			`UPDATE reading_plan_items i
-			    SET scheduled_date = t.d::date
-			   FROM unnest($1::uuid[], $2::text[]) AS t(id, d)
-			  WHERE i.id = t.id AND i.plan_id = $3`,
-			[unread.rows.map((r) => r.id), dates, planId]
-		);
-		const end = dates.at(-1)!;
-		const targetEndDate = end > plan.target_end_date ? end : plan.target_end_date;
-		await client.query(`UPDATE reading_plans SET target_end_date = $3::date WHERE user_id = $1 AND id = $2`, [
-			userId,
-			planId,
-			targetEndDate
-		]);
-		return { rescheduled: unread.rows.length, targetEndDate };
-	});
+	const unread = await client.query<{ id: string }>(
+		`SELECT id FROM reading_plan_items
+		  WHERE plan_id = $1 AND completed_at IS NULL
+		  ORDER BY position`,
+		[planId]
+	);
+	if (unread.rows.length === 0) return { rescheduled: 0, targetEndDate: plan.target_end_date };
+
+	const dates = rebalanceDates(
+		unread.rows.length,
+		today,
+		plan.target_end_date,
+		plan.read_days,
+		plan.daily_chapter_target
+	);
+	await client.query(
+		`UPDATE reading_plan_items i
+		    SET scheduled_date = t.d::date
+		   FROM unnest($1::uuid[], $2::text[]) AS t(id, d)
+		  WHERE i.id = t.id AND i.plan_id = $3`,
+		[unread.rows.map((r) => r.id), dates, planId]
+	);
+	const end = dates.at(-1)!;
+	const targetEndDate = end > plan.target_end_date ? end : plan.target_end_date;
+	await client.query(`UPDATE reading_plans SET target_end_date = $3::date WHERE user_id = $1 AND id = $2`, [
+		userId,
+		planId,
+		targetEndDate
+	]);
+	return { rescheduled: unread.rows.length, targetEndDate };
 }

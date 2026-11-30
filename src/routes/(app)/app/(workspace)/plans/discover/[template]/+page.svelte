@@ -16,4 +16,7 @@
 	path="/app/plans/discover/{template.id}"
 />
 
-<TemplatePage id={template.id} />
+<!-- A fresh form for each plan, so a start date or name chosen on one doesn't carry to the next. -->
+{#key template.id}
+	<TemplatePage id={template.id} />
+{/key}

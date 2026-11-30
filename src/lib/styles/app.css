@@ -4,3 +4,65 @@
 .app {
 	display: contents;
 }
+
+/* The passphrase panels that set up and unlock the notes key (src/lib/components/vault), shown in
+   the notes panel, the plans gate and /account. One set of rules so they always look alike. */
+.vault-form {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: 8px;
+	background: var(--bg-surface);
+}
+.vault-form h3 {
+	margin: 0;
+	font-family: var(--serif);
+	font-size: 1.125rem;
+	font-weight: 400;
+	color: var(--text-primary);
+}
+.vault-form .stack {
+	display: grid;
+	gap: 0.625rem;
+}
+.vault-form .field {
+	display: grid;
+	gap: 0.25rem;
+	font-size: 0.75rem;
+	color: var(--text-secondary);
+}
+.vault-form .field input {
+	padding: 0.5rem 0.625rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: 6px;
+	background: var(--bg-input);
+	color: var(--text-primary);
+	font-family: var(--sans);
+	font-size: 0.875rem;
+}
+.vault-form .error {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var(--status-error);
+}
+.vault-form .btn {
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--border-strong);
+	border-radius: 6px;
+	background: var(--bg-hover);
+	color: var(--text-primary);
+	font-family: var(--sans);
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+.vault-form .btn.primary {
+	background: var(--accent-gold);
+	color: var(--bg-canvas);
+	border-color: var(--accent-gold);
+	font-weight: 600;
+}
+.vault-form .btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}

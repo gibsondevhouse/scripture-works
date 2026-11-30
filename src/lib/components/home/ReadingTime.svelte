@@ -60,10 +60,20 @@
 	]);
 
 	// A new pace counts each total to its new length; a new subject in the fourth place is shown at once.
-	const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	// Reduced motion is a browser setting, so it is read (and followed as it changes) once mounted.
+	let still = $state(false);
+	$effect(() => {
+		const query = matchMedia('(prefers-reduced-motion: reduce)');
+		const update = () => (still = query.matches);
+		update();
+		query.addEventListener('change', update);
+		return () => query.removeEventListener('change', update);
+	});
 	// The counters start where the page renders, so the server's figures and the browser's agree.
 	const first = untrack(() => totals.map((t) => ({ key: t.key, days: t.minutes / pace })));
-	const counters = first.map((t) => new Tween(t.days, { duration: still ? 0 : 520, easing: cubicOut }));
+	const counters = first.map(
+		(t) => new Tween(t.days, { duration: () => (still ? 0 : 520), easing: cubicOut })
+	);
 	const counted = first.map((t) => t.key);
 	$effect(() => {
 		totals.forEach((t, i) => {
@@ -226,7 +236,7 @@
 
 	// When the pace changes, books move between groups: each glides from its old place to its new one.
 	const [send, receive] = crossfade({
-		duration: still ? 0 : 340,
+		duration: () => (still ? 0 : 340),
 		easing: cubicOut,
 		fallback: (node) => fade(node, { duration: still ? 0 : 160 })
 	});

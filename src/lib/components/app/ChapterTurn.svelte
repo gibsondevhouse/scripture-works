@@ -121,7 +121,7 @@
 	.mark-btn kbd {
 		font-family: var(--mono);
 		font-size: 0.6875rem;
-		color: var(--text-muted);
+		color: var(--text-secondary);
 	}
 	.mark-btn:hover {
 		color: var(--text-primary);

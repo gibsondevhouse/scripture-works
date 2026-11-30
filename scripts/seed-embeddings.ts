@@ -36,15 +36,18 @@ async function geminiBatch(texts: string[]): Promise<number[][]> {
 			outputDimensionality: EMBEDDING_DIMENSIONS
 		}))
 	});
-	for (let attempt = 0; attempt < 6; attempt++) {
+	const ATTEMPTS = 6;
+	for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
 		const res = await fetch(url, {
 			method: 'POST',
 			// The key travels in a header, never in the URL (PS-18 applies the same rule to visitors' keys).
 			headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey! },
-			body
+			body,
+			signal: AbortSignal.timeout(60_000)
 		});
 		if (res.status === 429 || res.status >= 500) {
-			await new Promise((r) => setTimeout(r, 2 ** attempt * 1000));
+			// Wait before the next try only; after the last one there is nothing to wait for.
+			if (attempt < ATTEMPTS - 1) await new Promise((r) => setTimeout(r, 2 ** attempt * 1000));
 			continue;
 		}
 		if (!res.ok) throw new Error(`Gemini answered ${res.status}`);
@@ -122,55 +125,47 @@ try {
 		`  ${chunks.length.toLocaleString('en-US')} chunks; ${todo.length.toLocaleString('en-US')} new or changed.`
 	);
 
-	const db = await pool.connect();
-	try {
-		await db.query('BEGIN');
-		const BATCH = apiKey ? 100 : 500;
-		for (let i = 0; i < todo.length; i += BATCH) {
-			const b = todo.slice(i, i + BATCH);
-			const vectors = apiKey ? await geminiBatch(b.map((c) => c.text)) : b.map((c) => hashEmbedding(c.text));
-			await db.query(
-				`INSERT INTO verse_embeddings (translation_code, book_abbrev, start_chapter, start_verse, end_chapter, end_verse, chunk_text, embedding, embedding_model)
+	// Each batch is one INSERT, committed on its own, so no transaction stays open while Gemini is
+	// asked for vectors. A failed run keeps the batches already stored; re-running skips them.
+	const BATCH = apiKey ? 100 : 500;
+	for (let i = 0; i < todo.length; i += BATCH) {
+		const b = todo.slice(i, i + BATCH);
+		const vectors = apiKey ? await geminiBatch(b.map((c) => c.text)) : b.map((c) => hashEmbedding(c.text));
+		await pool.query(
+			`INSERT INTO verse_embeddings (translation_code, book_abbrev, start_chapter, start_verse, end_chapter, end_verse, chunk_text, embedding, embedding_model)
 				 SELECT $1, book, ch, sv, ch, ev, txt, vec::vector, $2
 				 FROM unnest($3::text[], $4::int[], $5::int[], $6::int[], $7::text[], $8::text[]) AS u(book, ch, sv, ev, txt, vec)
 				 ON CONFLICT (translation_code, book_abbrev, start_chapter, start_verse, end_chapter, end_verse)
 				 DO UPDATE SET chunk_text = EXCLUDED.chunk_text, embedding = EXCLUDED.embedding, embedding_model = EXCLUDED.embedding_model`,
-				[
-					TRANSLATION,
-					model,
-					b.map((c) => c.book),
-					b.map((c) => c.chapter),
-					b.map((c) => c.start),
-					b.map((c) => c.end),
-					b.map((c) => c.text),
-					vectors.map(toVectorLiteral)
-				]
-			);
-			if (apiKey) process.stdout.write(`\r  embedded ${Math.min(i + BATCH, todo.length)} / ${todo.length}`);
-		}
-		if (apiKey && todo.length) process.stdout.write('\n');
-
-		// Remove chunks the current text no longer produces.
-		const removed = await db.query(
-			`DELETE FROM verse_embeddings e WHERE e.translation_code = $1
-			 AND NOT EXISTS (SELECT 1 FROM unnest($2::text[], $3::int[], $4::int[], $5::int[]) AS u(book, ch, sv, ev)
-			                 WHERE u.book = e.book_abbrev AND u.ch = e.start_chapter AND u.sv = e.start_verse AND u.ev = e.end_verse)`,
 			[
 				TRANSLATION,
-				chunks.map((c) => c.book),
-				chunks.map((c) => c.chapter),
-				chunks.map((c) => c.start),
-				chunks.map((c) => c.end)
+				model,
+				b.map((c) => c.book),
+				b.map((c) => c.chapter),
+				b.map((c) => c.start),
+				b.map((c) => c.end),
+				b.map((c) => c.text),
+				vectors.map(toVectorLiteral)
 			]
 		);
-		await db.query('COMMIT');
-		if (removed.rowCount) console.log(`  ${removed.rowCount} stale chunks removed.`);
-	} catch (err) {
-		await db.query('ROLLBACK');
-		throw err;
-	} finally {
-		db.release();
+		if (apiKey) process.stdout.write(`\r  embedded ${Math.min(i + BATCH, todo.length)} / ${todo.length}`);
 	}
+	if (apiKey && todo.length) process.stdout.write('\n');
+
+	// Remove chunks the current text no longer produces, once every batch has been stored.
+	const removed = await pool.query(
+		`DELETE FROM verse_embeddings e WHERE e.translation_code = $1
+			 AND NOT EXISTS (SELECT 1 FROM unnest($2::text[], $3::int[], $4::int[], $5::int[]) AS u(book, ch, sv, ev)
+			                 WHERE u.book = e.book_abbrev AND u.ch = e.start_chapter AND u.sv = e.start_verse AND u.ev = e.end_verse)`,
+		[
+			TRANSLATION,
+			chunks.map((c) => c.book),
+			chunks.map((c) => c.chapter),
+			chunks.map((c) => c.start),
+			chunks.map((c) => c.end)
+		]
+	);
+	if (removed.rowCount) console.log(`  ${removed.rowCount} stale chunks removed.`);
 
 	const { rows: summary } = await pool.query<{ embedding_model: string; n: string; cross: string }>(
 		`SELECT embedding_model, COUNT(*) AS n, COUNT(*) FILTER (WHERE start_chapter <> end_chapter) AS cross

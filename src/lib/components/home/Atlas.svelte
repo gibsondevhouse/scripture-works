@@ -106,7 +106,6 @@
 	// room left is not drawn. The layer is drawn one unit to a pixel, like the arcs, so the text is never stretched.
 	let sw = $state(0);
 	let sh = $state(0);
-	const TAG_H = TAG_HEIGHT;
 	const tags = $derived(placeShelfTags(shown, sw, sh, heights, partners));
 
 	// `from` is the book an arc grows out of when it is drawn in; `wave` sends the strongest out first.
@@ -191,7 +190,6 @@
 	// along the shelf, so the card never jumps.
 	// Each row is a door into the reader where its two books meet most: in the shown book, or for a
 	// pair of books, in the first of them. Pointing at a row names that place in the list's corner.
-	type Row = AtlasRow;
 	const door = (from: number, to: number): { href: string; at: string } => {
 		const m = meetOf.get(pairKey(from, to));
 		const [chapter, verse] = !m ? [1, 0] : from < to ? [m[0], m[1]] : [m[2], m[3]];
@@ -221,7 +219,7 @@
 				rows: set
 					.slice(-5)
 					.reverse()
-					.map(([a, b, n]): Row => ({
+					.map(([a, b, n]): AtlasRow => ({
 						key: `${a}:${b}`,
 						a: bible[a].name,
 						b: bible[b].name,
@@ -248,7 +246,7 @@
 				['Links to other books', fmt(f.links)]
 			],
 			heading: show === 'all' ? 'Most often linked with' : `Most ${mode.many} with`,
-			rows: partners.map((p): Row => ({
+			rows: partners.map((p): AtlasRow => ({
 				key: String(p.book),
 				a: bible[p.book].name,
 				b: null,
@@ -377,12 +375,12 @@
 					<svg class="tags" class:live={chosen !== null} viewBox="0 0 {sw} {sh}" aria-hidden="true">
 						<!-- Hairlines first, so one never crosses another book's tag. -->
 						{#each tags as t (t.book)}
-							{#if t.foot - (t.y + TAG_H) > 8 || t.lx !== t.cx}<line
+							{#if t.foot - (t.y + TAG_HEIGHT) > 8 || t.lx !== t.cx}<line
 									class="lead"
 									class:hot={focusBooks.has(t.book)}
 									x1={t.lx}
 									x2={t.cx}
-									y1={t.y + TAG_H}
+									y1={t.y + TAG_HEIGHT}
 									y2={t.foot - 3}
 								/>{/if}
 						{/each}
@@ -396,8 +394,13 @@
 								onpointerenter={(e) => e.pointerType === 'mouse' && enter(t.book)}
 								onpointerleave={() => (focus = null)}
 							>
-								<rect x={t.x + 0.5} y={t.y + 0.5} width={t.w - 1} height={TAG_H - 1} rx="4" />
-								<text x={t.x + t.w / 2} y={t.y + TAG_H / 2} dominant-baseline="central" text-anchor="middle">
+								<rect x={t.x + 0.5} y={t.y + 0.5} width={t.w - 1} height={TAG_HEIGHT - 1} rx="4" />
+								<text
+									x={t.x + t.w / 2}
+									y={t.y + TAG_HEIGHT / 2}
+									dominant-baseline="central"
+									text-anchor="middle"
+								>
 									{t.name}
 								</text>
 							</g>
