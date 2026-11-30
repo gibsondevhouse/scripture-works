@@ -1,7 +1,7 @@
 # Subphase 1.6: Private Encryption of Everything a Visitor Writes
 
 **Phase:** Phase 1 — Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline  
-**Status:** Ready for Execution — the scope and the passphrase design below are defaults awaiting PM confirmation  
+**Status:** Done (2026-11-30) — `db/migrations/005_encrypted_content.sql`, client-side WebCrypto key derivation & envelope encryption (`src/lib/crypto/*`), `src/lib/server/vault.ts`, `src/lib/stores/vault.svelte.ts`, `/api/vault`, and passphrase/unlock/locked UI panels (`src/lib/components/vault/*`) are implemented and tested.  
 **Governing standard:** [Privacy & Security Standard](../../privacy-and-security-standard/README.md) — rules `PS-24` to `PS-29` are implemented here  
 **Prerequisites:** Subphase 1.5 (accounts)  
 **Unlocks:** Phase 3 (plans, tracking, notes) and Subphase 5.3 (saving AI insights as notes)

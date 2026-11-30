@@ -1,7 +1,7 @@
 # Subphase 1.5: Accounts, Sign-In & Per-User Study Data
 
 **Phase:** Phase 1 — Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline  
-**Status:** Partial (2026-11-27) — Infrastructure started (`db/migrations/002_roles.sql`, `src/lib/server/db-write.ts`, `src/lib/server/email.ts`, `src/lib/server/rate-limit.ts`, and `/login` placeholder page). Note: `003_verse_layout.sql` was added before accounts, so the accounts migration will be `004_accounts.sql`. Better Auth, Google/email OTP sign-in, `/account`, `/privacy`, and user-scoped saving remain to be built.  
+**Status:** Built — Live Env Pending (2026-11-30) — `db/migrations/004_accounts.sql`, Better Auth (`src/lib/server/auth.ts`), Google + Email OTP sign-in (`/login`), `/account` (with account deletion), `/privacy`, `AccountControl.svelte`, `SignInPrompt.svelte`, and ownership/OTP unit tests are implemented. Remaining: live Google OAuth + Resend credentials and PM acceptance verification.  
 **Governing standard:** [Privacy & Security Standard](../../privacy-and-security-standard/README.md) — rules `PS-1` to `PS-31` apply in full  
 **Prerequisites:** Subphase 1.1 and Subphase 1.2 (independent of 1.3 and 1.4)  
 **Unlocks:** Subphase 1.6 (encryption of visitor writing), Phase 2 (account control in the Left Rail footer), and — together with Subphase 1.6 — Phase 3 (every reading-plan, tracking, and note feature)

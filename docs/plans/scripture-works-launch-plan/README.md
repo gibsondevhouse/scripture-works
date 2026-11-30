@@ -140,14 +140,14 @@ flowchart TD
 - **[Subphase 0.3: Actionable Visitor CTA & Plain-English Trust FAQ](./phase-0-landing-page-and-brand-assets/subphase-0.3-actionable-cta-and-trust-faq/README.md)** — **Superseded**
 - **[Subphase 0.4: Echoes 4-Lane Figure Upgrade & Brand Token Alignment](./phase-0-landing-page-and-brand-assets/subphase-0.4-echoes-figure-and-token-alignment/README.md)** — **Superseded**
 
-### [Phase 1: Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline](./phase-1-foundation-and-safe-corpus-data-pipeline/README.md) — **1.1–1.4 Done · 1.5 Partial · 1.6 Not Started**
+### [Phase 1: Foundation, SvelteKit 5 Scaffold & Safe-Corpus Data Pipeline](./phase-1-foundation-and-safe-corpus-data-pipeline/README.md) — **1.1–1.4 & 1.6 Done · 1.5 Built (Live Env Pending)**
 *Builds the web application foundation, loads the 10 legally safe, public-domain Bible translations and cross-references into the database, gives each visitor a private account, and encrypts what they write so that only they can read it.*
 - **[Subphase 1.1: SvelteKit 5 (Runes), TypeScript & Tailwind Design Token Scaffold](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.1-sveltekit-5-and-tailwind-scaffold/README.md)** — **Done**
 - **[Subphase 1.2: PostgreSQL 16 + `pgvector` Full 10-Table Schema Migration](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.2-postgresql-16-and-pgvector-schema/README.md)** — **Done** (`001`–`003` migrations)
 - **[Subphase 1.3: Deterministic 10-File Safe Corpus Seeder & Versification Map](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.3-deterministic-corpus-seeder/README.md)** — **Done** (includes BSB USFM layout)
 - **[Subphase 1.4: Cross-Reference (`scripture_echoes`) & Vector RAG Embedding Pipeline](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.4-cross-reference-and-vector-seeding/README.md)** — **Done**
-- **[Subphase 1.5: Accounts, Sign-In & Per-User Study Data](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.5-accounts-sign-in-and-per-user-data/README.md)** — **Partial** (roles, email sender, rate limiter, `/login` placeholder)
-- **[Subphase 1.6: Private Encryption of Everything a Visitor Writes](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.6-private-encryption-of-visitor-writing/README.md)** — **Not Started**
+- **[Subphase 1.5: Accounts, Sign-In & Per-User Study Data](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.5-accounts-sign-in-and-per-user-data/README.md)** — **Built (Live Env Pending)** (`004_accounts.sql`, Better Auth, Google + Email OTP `/login`, `/account`, `/privacy`, ownership tests; awaiting live Google OAuth / Resend credentials & PM sign-off)
+- **[Subphase 1.6: Private Encryption of Everything a Visitor Writes](./phase-1-foundation-and-safe-corpus-data-pipeline/subphase-1.6-private-encryption-of-visitor-writing/README.md)** — **Done** (`005_encrypted_content.sql`, `src/lib/crypto/*`, `vault.svelte.ts`, `/api/vault`, passphrase & recovery panels)
 
 ### [Phase 2: 3-Pane Workspace Shell, Command Palette & Multi-Version Reader](./phase-2-workspace-shell-and-multi-version-reader/README.md) — **2.1–2.3 Done · 2.4 Partial**
 *Creates the core reading experience: the 3-panel workspace, instant `⌘K` verse jumper, side-by-side translation comparison, Hebrew/Greek display, and word-by-word verse difference inspector.*
@@ -156,12 +156,12 @@ flowchart TD
 - **[Subphase 2.3: Synchronized Multi-Column Reader & Original Language Controls](./phase-2-workspace-shell-and-multi-version-reader/subphase-2.3-synchronized-multi-column-reader-and-hebrew-controls/README.md)** — **Done**
 - **[Subphase 2.4: Quiet Verse Hover Rail & Stacked Verse Diff Drawer (`⇄ Diff`)](./phase-2-workspace-shell-and-multi-version-reader/subphase-2.4-quiet-verse-hover-rail-and-stacked-diff-drawer/README.md)** — **Partial** (`CompareDrawer` + `CompareStack` + `EchoList` done; hover toolbar pending)
 
-### [Phase 3: Cover-to-Cover Reading Plans & Linear-Style Study Tracker](./phase-3-reading-plans-and-linear-study-tracker/README.md) — **3.1–3.3 Prototype · 3.4 Not Started**
+### [Phase 3: Cover-to-Cover Reading Plans & Linear-Style Study Tracker](./phase-3-reading-plans-and-linear-study-tracker/README.md) — **3.1 & 3.3 Done · 3.2 & 3.4 Mostly Done**
 *Delivers flexible daily reading schedules, a 66-book progress grid, one-click "Zero-Guilt Rebalancing" when a reader falls behind, and an organized study queue with passage notes.*
-- **[Subphase 3.1: Reading Plan Engine & 4 Schedule Track Generators](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.1-reading-plan-engine-and-4-track-generators/README.md)** — **Prototype** (`src/lib/plan.ts` sample engine; no DB or 4 tracks yet)
-- **[Subphase 3.2: Plan Dashboard, Hero Progress Strip, Today's Queue & 66-Book Matrix](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.2-plan-dashboard-todays-queue-and-66-book-matrix/README.md)** — **Prototype** (`PlanDashboard.svelte` on sample data)
-- **[Subphase 3.3: Zero-Guilt Rebalance ("Shift Schedule") Algorithm & UX](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.3-zero-guilt-rebalance-shift-schedule/README.md)** — **Prototype** (working in `plan.ts` + `PlanDashboard.svelte`)
-- **[Subphase 3.4: Study Queue View, Priority/Status Taxonomy, Hotkeys & Markdown Notes](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.4-study-queue-taxonomy-hotkeys-and-markdown-notes/README.md)** — **Not Started**
+- **[Subphase 3.1: Reading Plan Engine & 4 Schedule Track Generators](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.1-reading-plan-engine-and-4-track-generators/README.md)** — **Done (Expanded to Plans Library)** (`006_plan_library.sql`, `src/lib/plans/schedule.ts`, `catalog.ts`, `PlanBuilder.svelte`, `/api/plans`)
+- **[Subphase 3.2: Plan Dashboard, Hero Progress Strip, Today's Queue & 66-Book Matrix](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.2-plan-dashboard-todays-queue-and-66-book-matrix/README.md)** — **Mostly Done** (`PlansWorkspace`, `YourPlans`, `PlanView`, `Discover`, `TemplatePage`; reader auto-complete & `C` hotkey pending)
+- **[Subphase 3.3: Zero-Guilt Rebalance ("Shift Schedule") Algorithm & UX](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.3-zero-guilt-rebalance-shift-schedule/README.md)** — **Done** (`rebalanceDates` + `POST /api/plans/[id]/rebalance` + `ScheduleEditor`)
+- **[Subphase 3.4: Study Queue View, Priority/Status Taxonomy, Hotkeys & Markdown Notes](./phase-3-reading-plans-and-linear-study-tracker/subphase-3.4-study-queue-taxonomy-hotkeys-and-markdown-notes/README.md)** — **Mostly Done** (`StudyQueue.svelte`, `PassageNotes.svelte`, `/api/notes`, `/api/tracking`, `/app/plans/study`; reader `S`/`P`/`N` hotkeys pending)
 
 ### [Phase 4: Scripture Echoes — Gantt Timeline & Family-Tree Node Graph](./phase-4-scripture-echoes-gantt-and-family-tree/README.md) — **4.1–4.2 Partial/Prototype · 4.3 Not Started**
 *Visualizes how any Bible verse is quoted, alluded to, or fulfilled across the rest of Scripture using a timeline view and an interactive family-tree map.*
@@ -177,6 +177,6 @@ flowchart TD
 
 ### [Phase 6: Verification, Demo Collateral & Production Launch](./phase-6-hardening-collateral-and-production-launch/README.md) — **Partial Security/Lint Hardening · Launch Pending**
 *Conducts final quality and accessibility testing, records the 60-second showcase demo, fills the remaining Google Drive strategy/outreach folders, and launches live on `https://scripture.works`.*
-- **[Subphase 6.1: End-to-End QA, Keyboard-Only Audit & Accessibility Certification](./phase-6-hardening-collateral-and-production-launch/subphase-6.1-e2e-qa-and-accessibility-audit/README.md)** — **Partial** (77 unit tests, `svelte-check`, Prettier/ESLint, CSP/headers in place; E2E & a11y audit pending)
+- **[Subphase 6.1: End-to-End QA, Keyboard-Only Audit & Accessibility Certification](./phase-6-hardening-collateral-and-production-launch/subphase-6.1-e2e-qa-and-accessibility-audit/README.md)** — **Partial** (115 unit tests, `svelte-check`, Prettier/ESLint, CSP/headers in place; E2E & a11y audit pending)
 - **[Subphase 6.2: 60-Second Operational Demo Capture & Google Drive Collateral Population](./phase-6-hardening-collateral-and-production-launch/subphase-6.2-operational-demo-and-drive-collateral/README.md)** — **Not Started**
 - **[Subphase 6.3: Production Infrastructure, Database Seeding, DNS & SSL Cutover](./phase-6-hardening-collateral-and-production-launch/subphase-6.3-production-infrastructure-dns-and-ssl-cutover/README.md)** — **Not Started**

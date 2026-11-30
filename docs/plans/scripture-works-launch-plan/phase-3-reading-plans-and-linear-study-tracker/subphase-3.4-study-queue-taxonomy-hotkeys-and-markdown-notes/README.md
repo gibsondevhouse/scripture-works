@@ -1,7 +1,7 @@
 # Subphase 3.4: Study Queue View, Priority/Status Taxonomy, Hotkeys & Markdown Notes
 
 **Phase:** Phase 3 — Cover-to-Cover Reading Plans & Linear-Style Study Tracker  
-**Status:** Ready for Execution  
+**Status:** Mostly Done (2026-11-30) — `StudyQueue.svelte`, `PassageNotes.svelte`, `src/lib/server/notes.ts`, `/api/notes`, `/api/tracking`, and `/app/plans/study` are implemented with client-side encryption. Remaining: reader-level `S`, `P`, and `N` hotkeys (tied to Phase 2.4 hover toolbar).  
 **Prerequisites:** Subphase 3.3  
 **Unlocks:** Phase 4 and Phase 5 (AI Note Saving Bridge)
 
