@@ -1,7 +1,7 @@
 # Subphase 4.2: View 1 — Canonical & Chronological Gantt Timeline Visualizer
 
 **Phase:** Phase 4 — Scripture Echoes — Gantt Timeline & Family-Tree Node Graph  
-**Status:** Prototype Built (2026-11-27) — `EchoesTimeline.svelte` renders a 4-lane relationship chart on static sample data (`src/lib/data/echoes.ts`), while `EchoList.svelte` renders live `/api/echoes` in the Compare drawer. Full 66-book Canonical/Chronological Gantt wired to live DB data remains.  
+**Status:** Done — Diverged (2026-11-30). `/app/echoes` draws the timeline for any verse from `GET /api/echoes/lineage`. See Build Notes at the end.  
 **Prerequisites:** Subphase 4.1  
 **Unlocks:** Subphase 4.3
 
@@ -67,3 +67,23 @@ Here is how a reader uses it:
 ```bash
 npm run check
 ```
+
+---
+
+## 3. Build Notes (2026-11-30)
+
+**What was built**
+- `src/lib/components/echoes/EchoesPage.svelte`: loads the lineage for the verse in the address (`/app/echoes?b=is&c=40&v=3`), and holds the filters and the passage picked.
+- `EchoesHeaderBar.svelte`: Timeline / Family tree switch, the Origin pill (press it to type another verse), Canonical / Chronological, and the four relationship chips with counts.
+- `EchoesGanttChart.svelte`: all 66 books as equal columns grouped by division or by era, four lanes, an arc from the origin to each mark, and a verse preview on hover or focus.
+- `EchoCompare.svelte`: the origin and the picked passage side by side, with Re-root and Open in the reader.
+- `src/lib/echoes/model.ts` (tested in `model.spec.ts`): the axis, the lanes and the eras.
+- The static sample (`EchoesTimeline.svelte`, `src/lib/data/echoes.ts`) is removed.
+
+**Where the build differs from the spec above**
+- **Comparison.** It is docked under the chart on the Echoes page, not in the reader's right drawer: the Echoes page has no drawer, and the comparison stays in view while marks are tried.
+- **What the timeline holds.** The passages joined directly to the chosen verse: the earlier ones it draws on and the later ones that take it up. Second-generation echoes are in the family tree.
+- **Keyboard.** The chart is one tab stop and the arrow keys move between marks (Home and End within a lane), instead of a tab stop per mark. A verse such as Isaiah 9:6 has 74 marks.
+- **Opening it.** `E` in the reader still opens the Echoes list in the Compare panel; the list has an "Open the Echo map" link. No Apocrypha toggle: the cross-references cover the 66 books only.
+- **Colours.** The four relationship colours are the design tokens (`--accent-gold`, `--status-study`, `--text-secondary`, `--status-done`), which hold the hex values the spec names.
+- **Narrow screens.** Under 44rem the chart gives way to a list of the same links.

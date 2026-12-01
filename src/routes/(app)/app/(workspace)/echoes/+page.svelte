@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ShareMeta from '#lib/components/ShareMeta.svelte';
-	import EchoesTimeline from '#lib/components/echoes/EchoesTimeline.svelte';
+	import EchoesPage from '#lib/components/echoes/EchoesPage.svelte';
 </script>
 
 <ShareMeta
@@ -10,5 +10,5 @@
 />
 
 <main class="canvas" id="main">
-	<EchoesTimeline />
+	<EchoesPage />
 </main>

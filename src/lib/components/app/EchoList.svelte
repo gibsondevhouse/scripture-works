@@ -129,6 +129,7 @@
 				{expanded ? 'Show fewer' : `Show all ${listed.length}`}
 			</button>
 		{/if}
+		<a class="more map" href="/app/echoes?b={book.abbrev}&c={chapter}&v={verse}">Open the Echo map</a>
 		{#if load.result && load.result.total > rows.length}
 			<p class="quiet">The {rows.length} strongest of {load.result.total.toLocaleString('en-US')} links.</p>
 		{/if}
@@ -332,6 +333,11 @@
 		transition:
 			background-color 0.15s var(--ease-out),
 			transform 0.12s var(--ease-out);
+	}
+	a.more {
+		display: inline-flex;
+		align-items: center;
+		margin-inline-start: 0.375rem;
 	}
 	.more:hover {
 		background: var(--bg-hover);

@@ -1,7 +1,7 @@
 # Subphase 4.3: View 2 — Pan-and-Zoom Family-Tree Node Graph & Re-Rooting
 
 **Phase:** Phase 4 — Scripture Echoes — Gantt Timeline & Family-Tree Node Graph  
-**Status:** Ready for Execution  
+**Status:** Done — Diverged (2026-11-30). The Family tree view of `/app/echoes` (`?view=tree`). See Build Notes at the end.  
 **Prerequisites:** Subphase 4.2  
 **Unlocks:** Phase 5 (`"✦ Trace Lineage with Gemini"` Integration)
 
@@ -67,3 +67,19 @@ Here is how it works:
 ```bash
 npm test -- src/lib/utils/tree-layout.test.ts && npm run check
 ```
+
+---
+
+## 3. Build Notes (2026-11-30)
+
+**What was built**
+- `src/lib/echoes/tree-layout.ts` (tested in `tree-layout.spec.ts`): card positions and connector curves for both layouts, and the fit, zoom and centre arithmetic.
+- `src/lib/components/echoes/EchoesFamilyTree.svelte`: the dot-grid canvas. Drag to pan, wheel or pinch to zoom about the pointer, `−` / `+` / Fit to screen, and arrow keys, `+`, `-` and `0` from the keyboard.
+- `EchoNodeCard.svelte`: reference, relationship badge, two-line excerpt, echo count, Re-root and Read.
+
+**Where the build differs from the spec above**
+- **File place.** The layout is in `src/lib/echoes/`, beside the timeline's model, not `src/lib/utils/`.
+- **What is drawn first.** The chosen verse, its 12 strongest direct echoes ("Show all" lifts the limit) and up to 6 earlier passages in a row before it. A card's count opens that passage's own echoes below it. Drawing every grandchild at once would be up to 360 cards.
+- **First view.** The whole tree when it fits at a readable size; otherwise the root and what is near it at 60%. Fit to screen always shows everything.
+- **Double-click.** Opens the verse in the reader; each card also has a Read link, so the keyboard can do the same.
+- **Trace with Gemini.** Added with Phase 5.

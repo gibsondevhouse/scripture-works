@@ -30,8 +30,8 @@ Before moving from Phase 4 to Phase 5, the Project Manager can verify:
 
 **Built:**
 - **4.1 Lineage API (Done — Diverged, 2026-11-30):** `GET /api/echoes/lineage?b=&c=&v=&depth=&t=` (`getLineage` in `src/lib/server/echoes/lineage-service.ts`) returns a verse's origins, direct echoes and up to three generations, with verse text, book division, era, relationship and child counts. The 1-hop `GET /api/echoes?b=&c=&v=` (`getEchoes` in `src/lib/server/bible.ts`) still feeds `EchoList.svelte` in the Compare drawer. See the [4.1 Build Notes](./subphase-4.1-lineage-query-endpoints/README.md).
-- **4.2 Echoes Timeline Prototype (2026-11-27):** `src/lib/components/echoes/EchoesTimeline.svelte` renders the 4-lane relationship chart for Isaiah 40:3 on static sample data (`src/lib/data/echoes.ts`).
+- **4.2 Timeline (Done — Diverged, 2026-11-30):** `/app/echoes` draws any verse's direct connections across all 66 books, in canon or chronological order, in four relationship lanes, with previews and a docked comparison. See the [4.2 Build Notes](./subphase-4.2-canonical-and-chronological-gantt-chart/README.md).
+- **4.3 Family tree (Done — Diverged, 2026-11-30):** `/app/echoes?view=tree` is a pan-and-zoom tree of the verse, its echoes and theirs, in two layouts, with re-rooting. See the [4.3 Build Notes](./subphase-4.3-pan-and-zoom-family-tree-node-graph/README.md).
 
 **Remaining in Phase 4:**
-- Full 66-book Canonical/Chronological Gantt Timeline wired to live DB data (4.2).
-- Pan-and-zoom Family-Tree Node Graph & Re-rooting (4.3).
+- PM sign-off on the exit gate above. `E` in the reader opens the Echoes list, which links to the map; the "Trace Lineage with Gemini" action arrives with Phase 5.
