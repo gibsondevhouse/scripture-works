@@ -11,11 +11,27 @@
 	} from '#lib/bible.js';
 	import type { SearchHit } from '#lib/server/bible.js';
 
+	export interface Command {
+		id: string;
+		label: string;
+		/** Other words that find it: "bigger" for Larger text. */
+		words?: string;
+		hint?: string;
+		run: () => void;
+	}
+
 	let {
 		onnavigate,
 		current,
-		chapter: currentChapter
-	}: { onnavigate: (place: Place) => void; current: BibleBook; chapter: number } = $props();
+		chapter: currentChapter,
+		commands = []
+	}: {
+		onnavigate: (place: Place) => void;
+		current: BibleBook;
+		chapter: number;
+		/** Things the workspace can do, found by typing part of their name. */
+		commands?: Command[];
+	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	let input = $state<HTMLInputElement>();
@@ -77,6 +93,24 @@
 				hint: `${book.chapters} ${book.chapters === 1 ? 'chapter' : 'chapters'}`,
 				run: () => pick(book)
 			});
+		}
+		// Commands whose name or other words hold everything typed.
+		const typed = text.trim().toLowerCase().replace(/^>\s*/, '');
+		if (typed.length >= 2 || text.trim().startsWith('>')) {
+			const words = typed.split(/\s+/).filter(Boolean);
+			for (const command of commands) {
+				const hay = `${command.label} ${command.words ?? ''}`.toLowerCase();
+				if (!words.every((w) => hay.includes(w))) continue;
+				out.push({
+					id: `cmd-${command.id}`,
+					label: command.label,
+					hint: command.hint ?? 'Command',
+					run: () => {
+						close();
+						command.run();
+					}
+				});
+			}
 		}
 		if (wantsSearch && search.q === text.trim()) {
 			for (const hit of search.hits) {

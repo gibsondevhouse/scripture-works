@@ -11,11 +11,11 @@
 	import { gemini } from '#lib/stores/gemini.svelte.js';
 	import { bookBySlug, placeHref, type Place } from '#lib/bible.js';
 	import { ECHOES_PATH, VIEW_LABELS, viewFromUrl, type WorkspaceView } from '#lib/plans/nav.js';
-	import { savePrefs } from '#lib/prefs.js';
+	import { clampSize, savePrefs } from '#lib/prefs.js';
 	import { plansNav } from '#lib/stores/plans.svelte.js';
 	import { workspace } from '#lib/stores/workspace.svelte.js';
 	import BookRail from './BookRail.svelte';
-	import GoTo from './GoTo.svelte';
+	import GoTo, { type Command } from './GoTo.svelte';
 	import GoToField from './GoToField.svelte';
 	import ShowRail from './ShowRail.svelte';
 
@@ -140,7 +140,8 @@
 	});
 
 	function navigate(to: Place) {
-		void goto(placeHref(to), { reset: false });
+		// A second turn before the first has finished cancels the first; that is not an error.
+		goto(placeHref(to), { reset: false }).catch(() => {});
 	}
 
 	// Shortcuts that work on every page; the reader adds its own (arrows, j/k, C/M, D, E, S, P, N, F, ]).
@@ -167,6 +168,59 @@
 			void workspace.setRail(!workspace.prefs.rail);
 		}
 	}
+
+	// What the Go to palette can do besides going somewhere (Subphase 2.2).
+	const commands = $derived<Command[]>([
+		{ id: 'reader', label: 'Open the Reader', words: 'read bible', run: () => void goto(readerHref) },
+		{ id: 'plans', label: 'Open Plans', words: 'reading plan', run: () => void goto(plansNav.href) },
+		{
+			id: 'queue',
+			label: 'Open the Study queue',
+			words: 'notes tracking',
+			run: () => void goto('/app/plans/study')
+		},
+		{
+			id: 'echoes',
+			label: 'Open Scripture Echoes',
+			words: 'map timeline tree cross-references',
+			run: () => void goto(ECHOES_PATH)
+		},
+		{
+			id: 'mode',
+			label: workspace.prefs.mode === 'study' ? 'Switch to Read mode' : 'Switch to Study mode',
+			words: 'columns compare translations side by side',
+			run: () => {
+				workspace.prefs.mode = workspace.prefs.mode === 'study' ? 'read' : 'study';
+				if (view !== 'reader') void goto(readerHref);
+			}
+		},
+		{
+			id: 'rail',
+			label: workspace.prefs.rail ? 'Hide the sidebar' : 'Show the sidebar',
+			words: 'books rail toggle',
+			hint: '[',
+			run: () => void workspace.setRail(!workspace.prefs.rail)
+		},
+		{
+			id: 'larger',
+			label: 'Larger text',
+			words: 'bigger font size a+',
+			run: () => (workspace.prefs.size = clampSize(workspace.prefs.size + 1))
+		},
+		{
+			id: 'smaller',
+			label: 'Smaller text',
+			words: 'font size a-',
+			run: () => (workspace.prefs.size = clampSize(workspace.prefs.size - 1))
+		},
+		{
+			id: 'settings',
+			label: 'Open Settings',
+			words: 'gemini api key preferences',
+			hint: '⌘,',
+			run: () => (gemini.settingsOpen = true)
+		}
+	]);
 
 	const readerHref = $derived(placeHref(place ?? workspace.readerPlace));
 	const views = $derived<{ id: WorkspaceView; href: string }[]>([
@@ -244,6 +298,7 @@
 	current={(place ?? workspace.readerPlace).book}
 	chapter={(place ?? workspace.readerPlace).chapter}
 	onnavigate={navigate}
+	{commands}
 />
 
 <style>

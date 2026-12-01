@@ -1,7 +1,7 @@
 # Subphase 6.1: End-to-End QA, Keyboard-Only Audit & Accessibility Certification
 
 **Phase:** Phase 6 — Verification, Demo Collateral & Production Launch  
-**Status:** Ready for Execution  
+**Status:** Automated checks built and passing (2026-11-30); the manual items in Build Notes remain for the PM.  
 **Prerequisites:** Phases 0–5 Complete  
 **Unlocks:** Subphase 6.2 and Subphase 6.3
 
@@ -65,3 +65,44 @@ This subphase runs a complete quality certification across four dimensions. Priv
 ```bash
 npm run check && npm test && npx playwright test
 ```
+
+---
+
+## 3. Build Notes (2026-11-30)
+
+**How to run:** `npm run db:up`, then `npm run test:e2e`. The suite starts its own dev server on port 5183 and takes under a minute. It needs the seeded library and the local mail catcher.
+
+**The suite (`tests/e2e/`, 22 tests, all passing)**
+- `keyboard-workflows.spec.ts`: `⌘K` jump, `j`/`k`, `D`, `E`, `S`, `N`, `C`, `+`/`-`, `Esc`, `[`, `F`, `⌘,`, arrow keys to turn the chapter; 25 Tab stops each with a name and a visible focus ring; the Echoes timeline and tree by keyboard, including re-rooting.
+- `offline-first.spec.ts`: every outside address blocked and no Gemini key. Reading, Study mode with Hebrew, Compare, word search, the Echo list, timeline and tree, and Plans all work; nothing tried to leave the site.
+- `privacy-network.spec.ts` (PS-7): a signed-out visit to the home page, privacy, sign-in, reader, Echoes and Plans makes no request to another origin.
+- `security-headers.spec.ts` (PS-8, PS-9): the headers and each Content Security Policy directive on a page, the workspace and an API route; saved-data routes answer 401 signed out; public data is cacheable and sets no cookie.
+- `email-sign-in.spec.ts` (PS-30, PS-31): sign-in by emailed code; the message has no images or outside links; a superseded code and a wrong code are refused; a known and an unknown address see the same screen.
+- `account-isolation.spec.ts` (PS-1, PS-2): two accounts each see only their own notes, tracking and queue, on the page and through the API; one cannot overwrite or delete the other's rows by id; a signed-out visitor can save nothing; deleting an account removes its rows.
+- `encryption.spec.ts` (PS-24, PS-25, PS-27): a note and a tag with marker strings never appear in any request, any API answer or any database row of that account; a second device shows the note locked, a wrong passphrase reveals nothing, the right one opens it.
+- `zz-request-limits.spec.ts` (PS-16): asking for too many sign-in codes is refused on the same page.
+- `landing-page.spec.ts`: share tags, one `h1`, a way into the reader, and no sideways scrolling at 320, 390 and 768 px on five pages.
+
+**Found and fixed while writing the suite**
+- The home page went from `h1` straight to `h3`; the atlas detail heading is now an `h2`.
+- Privacy page lines ran to about 90 characters; the column is now narrower.
+- Turning the chapter twice in quick succession left an unhandled "navigation aborted" error in the console.
+- The tree's root card drew its gold bar as a border that clashed with the rounded corners.
+
+**Other gates**
+- `npm run check`: 0 errors. `npm run lint`: clean. `npm test`: 39 files, 312 passed, 3 skipped. `npm run build`: succeeds.
+- `npm audit --omit=dev --audit-level=high` (PS-23): 0 vulnerabilities.
+- `npx impeccable detect` on the running home page, reader, Echoes views, sign-in and privacy page: one kind of finding remains, the gold glow on the primary button (home, sign-in, privacy). It is the brand's raised-key treatment from Phase 0 and was left as designed.
+
+**Where the build differs from the spec above**
+- **Request limits.** The site allows one address 120 API calls a minute, which the suite exceeds. The dev server (never a production build) reads `SW_DEV_API_LIMIT`, and the suite sets it. The 429 answer itself is covered by `handles.spec.ts` and `rate-limit.spec.ts`, and for sign-in codes by `zz-request-limits.spec.ts`.
+- **Sign-in codes.** Ten per address per ten minutes, so the tests share accounts where they can, and the second device in the encryption test carries the sign-in cookies only.
+- **Plan steps offline.** Plans are browsed signed out; marking plan chapters and Zero-Guilt Rebalance are covered by the unit tests, not this suite.
+- **Viewports.** The overflow check runs at 320, 390 and 768 px; the workflows run at 1440×900. 1920×1080 was not run.
+
+**Not done here: needs a person**
+- Sign in with Google in one window and by email in another, and confirm each sees only its own data. Google's sign-in page cannot be driven by the suite, and live Google credentials are not set up yet (Subphase 6.3).
+- The Phase 5 exit gate with a real Gemini key.
+- The rehearsed backup restore and the line-by-line release checklist in the Privacy & Security Standard.
+- Performance budgets (chapter switch under 50 ms, `⌘K` jump under 30 ms) were not measured.
+- The full `.impeccable` critique score (target 21/24).

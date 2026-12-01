@@ -152,7 +152,7 @@ flowchart TD
 ### [Phase 2: 3-Pane Workspace Shell, Command Palette & Multi-Version Reader](./phase-2-workspace-shell-and-multi-version-reader/README.md) — **2.1, 2.3 & 2.4 Done · 2.2 Mostly Done**
 *Creates the core reading experience: the 3-panel workspace, instant `⌘K` verse jumper, side-by-side translation comparison, Hebrew/Greek display, and word-by-word verse difference inspector.*
 - **[Subphase 2.1: Collapsible 3-Pane Workspace Shell, Focus Mode & State Persistence](./phase-2-workspace-shell-and-multi-version-reader/subphase-2.1-collapsible-3-pane-layout-and-persistence/README.md)** — **Done (Diverged UX: Read/Study modes)**
-- **[Subphase 2.2: Canon Matrix Navigation Tree & `⌘K` Command Palette](./phase-2-workspace-shell-and-multi-version-reader/subphase-2.2-canon-matrix-and-cmd-k-command-palette/README.md)** — **Mostly Done** (hybrid RRF search and progress rings done; Apocrypha section pending)
+- **[Subphase 2.2: Canon Matrix Navigation Tree & `⌘K` Command Palette](./phase-2-workspace-shell-and-multi-version-reader/subphase-2.2-canon-matrix-and-cmd-k-command-palette/README.md)** — **Done, Apocrypha held** (palette commands added 2026-11-30; the Apocrypha section waits on the Douay-Rheims decision)
 - **[Subphase 2.3: Synchronized Multi-Column Reader & Original Language Controls](./phase-2-workspace-shell-and-multi-version-reader/subphase-2.3-synchronized-multi-column-reader-and-hebrew-controls/README.md)** — **Done**
 - **[Subphase 2.4: Quiet Verse Hover Rail & Stacked Verse Diff Drawer (`⇄ Diff`)](./phase-2-workspace-shell-and-multi-version-reader/subphase-2.4-quiet-verse-hover-rail-and-stacked-diff-drawer/README.md)** — **Done** (`CompareDrawer`, `CompareStack`, `EchoList`, 4-button `VerseHoverRail`, `D`/`E` hotkeys; the `✦` Ask button arrives with Phase 5)
 
@@ -177,6 +177,6 @@ flowchart TD
 
 ### [Phase 6: Verification, Demo Collateral & Production Launch](./phase-6-hardening-collateral-and-production-launch/README.md) — **Partial Security/Lint Hardening · Launch Pending**
 *Conducts final quality and accessibility testing, records the 60-second showcase demo, fills the remaining Google Drive strategy/outreach folders, and launches live on `https://scripture.works`.*
-- **[Subphase 6.1: End-to-End QA, Keyboard-Only Audit & Accessibility Certification](./phase-6-hardening-collateral-and-production-launch/subphase-6.1-e2e-qa-and-accessibility-audit/README.md)** — **Partial** (115 unit tests, `svelte-check`, Prettier/ESLint, CSP/headers in place; E2E & a11y audit pending)
+- **[Subphase 6.1: End-to-End QA, Keyboard-Only Audit & Accessibility Certification](./phase-6-hardening-collateral-and-production-launch/subphase-6.1-e2e-qa-and-accessibility-audit/README.md)** — **Automated checks passing** (22 end-to-end tests, 312 unit tests, audit clean; manual sign-off items remain)
 - **[Subphase 6.2: 60-Second Operational Demo Capture & Google Drive Collateral Population](./phase-6-hardening-collateral-and-production-launch/subphase-6.2-operational-demo-and-drive-collateral/README.md)** — **Not Started**
 - **[Subphase 6.3: Production Infrastructure, Database Seeding, DNS & SSL Cutover](./phase-6-hardening-collateral-and-production-launch/subphase-6.3-production-infrastructure-dns-and-ssl-cutover/README.md)** — **Not Started**

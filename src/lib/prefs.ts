@@ -21,6 +21,8 @@ export interface ReaderPrefs {
 	original: boolean;
 	points: boolean;
 	accents: boolean;
+	/** Scripture text size, in steps from the default: SIZE_MIN (smaller) to SIZE_MAX (larger). */
+	size: number;
 	/** Whether the left book rail is expanded on desktop. */
 	rail: boolean;
 	/** The layout Focus mode (F) returns to; kept here so a reload in Focus mode can still leave it
@@ -36,8 +38,18 @@ export const defaultPrefs: Readonly<ReaderPrefs> = {
 	original: true,
 	points: true,
 	accents: true,
+	size: 0,
 	rail: false
 };
+
+export const SIZE_MIN = -2;
+export const SIZE_MAX = 4;
+/** Each step changes the Scripture text by a tenth: 80% at the smallest, 140% at the largest. */
+export const sizeScale = (size: number): number => 1 + clampSize(size) * 0.1;
+export function clampSize(size: unknown): number {
+	const n = Math.round(Number(size));
+	return Number.isFinite(n) ? Math.max(SIZE_MIN, Math.min(SIZE_MAX, n)) : 0;
+}
 
 export function loadPrefs(): ReaderPrefs {
 	try {
@@ -75,6 +87,7 @@ export function loadPrefs(): ReaderPrefs {
 			original: raw.original !== false,
 			points: raw.points !== false,
 			accents: raw.accents !== false,
+			size: clampSize(raw.size),
 			rail: fromBefore ? false : raw.rail === true,
 			...(focus ? { focus } : {}),
 			last

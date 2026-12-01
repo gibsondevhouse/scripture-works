@@ -152,8 +152,10 @@
 	}
 	.card.root {
 		--c: var(--accent-gold);
-		border-top: 2px solid var(--accent-gold);
-		padding-top: calc(0.625rem - 1px);
+		/* The gold bar is drawn inside the card, so it follows the rounded corners. */
+		box-shadow:
+			inset 0 2px 0 var(--accent-gold),
+			inset 0 1px 0 var(--edge-light);
 	}
 	p {
 		margin: 0;

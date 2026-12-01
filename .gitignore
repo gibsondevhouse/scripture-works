@@ -29,3 +29,7 @@ vite.config.ts.timestamp-*
 # Local agent and design-tool state
 .impeccable/
 .claude/
+
+# Playwright
+/test-results
+/playwright-report

@@ -206,7 +206,7 @@
 		margin: 0;
 		padding: 0 var(--pad);
 		font-family: var(--serif);
-		font-size: 1.25rem;
+		font-size: calc(1.25rem * var(--reader-scale, 1));
 		line-height: 1.8;
 		color: var(--text-primary);
 		font-variant-numeric: oldstyle-nums;
@@ -357,7 +357,7 @@
 	}
 	@container workspace (max-width: 40rem) {
 		.flow {
-			font-size: 1.1875rem;
+			font-size: calc(1.1875rem * var(--reader-scale, 1));
 			line-height: 1.75;
 		}
 	}

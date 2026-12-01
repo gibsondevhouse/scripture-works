@@ -78,4 +78,16 @@ describe('loadPrefs', () => {
 		save({ mode: 'read' });
 		expect(loadPrefs()).not.toHaveProperty('focus');
 	});
+
+	it('keeps the text size within its steps (Phase 2.3)', async () => {
+		const { SIZE_MAX, SIZE_MIN, clampSize, sizeScale } = await import('./prefs');
+		expect(clampSize(undefined)).toBe(0);
+		expect(clampSize('big')).toBe(0);
+		expect(clampSize(99)).toBe(SIZE_MAX);
+		expect(clampSize(-99)).toBe(SIZE_MIN);
+		expect(clampSize(1.4)).toBe(1);
+		expect(sizeScale(0)).toBe(1);
+		expect(sizeScale(SIZE_MIN)).toBeCloseTo(0.8, 9);
+		expect(sizeScale(SIZE_MAX)).toBeCloseTo(1.4, 9);
+	});
 });

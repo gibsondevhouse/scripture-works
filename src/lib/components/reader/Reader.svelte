@@ -694,7 +694,7 @@
 	}
 	.text {
 		font-family: var(--serif);
-		font-size: 1.125rem;
+		font-size: calc(1.125rem * var(--reader-scale, 1));
 		line-height: 1.7;
 		color: var(--text-primary);
 		font-variant-numeric: oldstyle-nums;
@@ -709,12 +709,12 @@
 	}
 	.verse.he .text {
 		font-family: var(--hebrew);
-		font-size: 1.375rem;
+		font-size: calc(1.375rem * var(--reader-scale, 1));
 		line-height: 1.95;
 	}
 	.verse.grc .text {
 		font-family: var(--greek);
-		font-size: 1.1875rem;
+		font-size: calc(1.1875rem * var(--reader-scale, 1));
 		line-height: 1.75;
 	}
 	.verse.he {

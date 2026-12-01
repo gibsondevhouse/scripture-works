@@ -8,7 +8,10 @@ import { authPathAllowed } from './auth-http.js';
 import { allow } from './rate-limit.js';
 
 // Reading endpoints allow a generous pace for a person and stop a scraper (PS-16).
-const API_LIMIT = 120;
+// The end-to-end suite makes more calls a minute from one address than any visitor does. In
+// development only, SW_DEV_API_LIMIT may raise the limit for it; a production build ignores it.
+const devLimit = dev ? Number(process.env.SW_DEV_API_LIMIT) : NaN;
+const API_LIMIT = Number.isInteger(devLimit) && devLimit > 0 ? devLimit : 120;
 const API_WINDOW_MS = 60_000;
 
 function clientAddress(event: Parameters<Handle>[0]['event']): string {

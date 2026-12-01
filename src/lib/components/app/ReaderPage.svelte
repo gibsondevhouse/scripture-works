@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import Reader from '#lib/components/reader/Reader.svelte';
@@ -8,7 +8,7 @@
 	import { originalFor } from '#lib/data/texts.js';
 	import type { Passage, TextId } from '#lib/data/passages.js';
 	import type { VerseLayout } from '#lib/layout.js';
-	import type { ReaderMode, ReaderPrefs } from '#lib/prefs.js';
+	import { SIZE_MAX, SIZE_MIN, clampSize, sizeScale, type ReaderMode, type ReaderPrefs } from '#lib/prefs.js';
 	import { priorityOption, statusOption, type VerseTracking } from '#lib/study/taxonomy.js';
 	import { workspace } from '#lib/stores/workspace.svelte.js';
 	import ChapterTurn from './ChapterTurn.svelte';
@@ -133,10 +133,24 @@
 	}
 
 	/** Read shows the page; Study brings back every column and the Compare panel in one motion. */
+	/** A− and A+: one step smaller or larger, said aloud since nothing else on screen names the size. */
+	function resize(step: -1 | 1) {
+		const next = clampSize(workspace.prefs.size + step);
+		if (next === workspace.prefs.size) return;
+		workspace.prefs.size = next;
+		toast = `Text size ${Math.round(sizeScale(next) * 100)}%`;
+	}
+
 	function setMode(mode: ReaderMode) {
 		workspace.prefs.mode = mode;
 		panes = panesFrom(workspace.prefs, original);
 	}
+	// The mode can also be changed from the Go to palette; the columns follow it either way.
+	$effect(() => {
+		void workspace.prefs.mode;
+		if (!workspace.ready) return;
+		untrack(() => (panes = panesFrom(workspace.prefs, original)));
+	});
 
 	onMount(() => {
 		workspace.init();
@@ -200,7 +214,8 @@
 	}
 
 	function navigate(to: Place) {
-		void goto(placeHref(to), { reset: false });
+		// A second turn before the first has finished cancels the first; that is not an error.
+		goto(placeHref(to), { reset: false }).catch(() => {});
 	}
 
 	function move(step: 1 | -1) {
@@ -307,6 +322,9 @@
 			} else {
 				toast = `Read to the end of ${placeLabel({ book, chapter })} to mark it read.`;
 			}
+		} else if (key === '-' || key === '=' || key === '+') {
+			event.preventDefault();
+			resize(key === '-' ? -1 : 1);
 		} else if (key === 'd') {
 			event.preventDefault();
 			handleVerseAction('compare', actionVerse());
@@ -364,6 +382,7 @@
 	id="main"
 	class:busy={navigating.to !== null}
 	class:ready={workspace.ready}
+	style:--reader-scale={sizeScale(workspace.prefs.size)}
 	onscrollcapture={onscroll}
 >
 	<Reader
@@ -382,6 +401,24 @@
 		columns={study}
 	>
 		{#snippet tools()}
+			<div class="size" role="group" aria-label="Text size">
+				<button
+					type="button"
+					onclick={() => resize(-1)}
+					disabled={workspace.prefs.size <= SIZE_MIN}
+					title="Smaller text (-)"
+				>
+					<span aria-hidden="true">A−</span><span class="sr-only">Smaller text</span>
+				</button>
+				<button
+					type="button"
+					onclick={() => resize(1)}
+					disabled={workspace.prefs.size >= SIZE_MAX}
+					title="Larger text (+)"
+				>
+					<span aria-hidden="true">A+</span><span class="sr-only">Larger text</span>
+				</button>
+			</div>
 			<button
 				type="button"
 				class="study"
@@ -621,6 +658,24 @@
 	}
 
 	/* Read and Study: one quiet switch that brings the whole desk in or sends it away. */
+	.size {
+		display: inline-flex;
+	}
+	.size button {
+		min-width: 1.875rem;
+		min-height: 1.875rem;
+		border-radius: 7px;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--text-secondary);
+	}
+	.size button:hover:not(:disabled) {
+		background: var(--bg-hover);
+		color: var(--text-primary);
+	}
+	.size button:disabled {
+		opacity: 0.4;
+	}
 	.study {
 		display: inline-flex;
 		align-items: center;
@@ -814,6 +869,10 @@
 		.step {
 			width: 2.75rem;
 			height: 2.75rem;
+		}
+		.size button {
+			min-width: 2.75rem;
+			min-height: 2.75rem;
 		}
 		.study {
 			min-height: 2.75rem;

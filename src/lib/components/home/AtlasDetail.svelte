@@ -52,7 +52,7 @@
 
 <div class="detail" aria-live="polite">
 	<div class="who">
-		<h3>{view.name}</h3>
+		<h2>{view.name}</h2>
 		<p>{view.sub}</p>
 	</div>
 	<dl class="figures">
@@ -144,7 +144,7 @@
 		grid-column: 1;
 		grid-row: 1 / span 2;
 	}
-	.who h3 {
+	.who h2 {
 		margin: 0;
 		font-family: var(--serif);
 		font-size: 1.5rem;

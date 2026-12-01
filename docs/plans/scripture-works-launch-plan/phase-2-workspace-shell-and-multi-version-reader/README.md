@@ -37,6 +37,7 @@ Before moving from Phase 2 to Phase 3, the Project Manager can verify:
 - **2.3 Multi-Column Reader & Original Languages:** `Reader.svelte`, `ReaderFlow.svelte`, `src/lib/layout.ts` (BSB USFM headings, poetry indents, stanza breaks, psalm titles from `003_verse_layout.sql`), 1–3 English columns + Hebrew WLC (`niqqud` + cantillation toggles) / Greek TR, aligned via `versification_map` in `src/lib/server/bible.ts`.
 - **2.4 Stacked Verse Diff & Echoes:** `CompareDrawer.svelte`, `CompareStack.svelte`, `src/lib/diff.ts` (word-level diff highlighting across translations), and `EchoList.svelte` (live `/api/echoes` cross-references).
 
-**Remaining in Phase 2:**
-- Workspace commands in `GoTo.svelte` and the Apocrypha section in `BookRail.svelte` (2.2). Hybrid RRF search and progress rings are done.
-- `A-`/`A+` font size controls (2.3). The verse hover rail and `D` hotkey are done (2.4).
+**Remaining in Phase 2 (updated 2026-11-30):**
+- Done: `A−`/`A+` text size in the reader header (also `-` and `+`), from 80% to 140%, remembered in this browser (2.3).
+- Done: workspace commands in the `⌘K` palette (open Reader, Plans, Study queue or Echoes; switch Read/Study; show or hide the sidebar; larger or smaller text; open Settings) (2.2).
+- Held: the Apocrypha section in `BookRail.svelte`. The texts that hold those books (KJVA, Douay-Rheims) are kept out of the reader until the PM decides the open Douay-Rheims numbering question in the launch plan's decisions table.

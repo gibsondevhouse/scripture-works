@@ -17,7 +17,7 @@ A plain-language snapshot of where `scripture.works` stands today: what already 
 | **5. Reading Plans & Study Queue** | `██████████` 100% | **Done** | Full multi-plan library (14 plans), custom plan builder, zero-guilt rebalancing, DB persistence (`006_plan_library.sql`), encrypted Study Queue (grouped by priority, status or book, with `tag:#` search) and auto-saving Markdown notes with tags, and reader hotkeys (`C`/`M`, `D`, `E`, `S`, `P`, `N`, `F`, `]`) are live. |
 | **6. Scripture Echoes Maps** | `██████████` 100% | **Done** | Any verse can be traced on a 66-book timeline (canon or chronological order) and on a pan-and-zoom family tree of its echoes, with re-rooting and side-by-side comparison. |
 | **7. Optional Gemini AI Helper** | `█████████░` 90% | **Built — needs a real-key check** | Readers can add their own Gemini key in Settings, ask about the passage on screen, follow cited verses, and save an answer into their notes. It has been tested against a stand-in for Google, not yet with a real key. |
-| **8. Security, QA & Launch** | `█████░░░░░` 50% | **In Progress** | Strict browser security rules, rate limiting, calm error pages, and 311 automated checks are in place. Final accessibility testing, demo video, and live hosting setup remain. |
+| **8. Security, QA & Launch** | `███████░░░` 70% | **In Progress** | 312 automated checks and 22 end-to-end tests pass, covering keyboard use, privacy, encryption, account isolation and offline use. Launch documents, live sign-in credentials and hosting remain. |
 
 ---
 
@@ -34,7 +34,7 @@ A plain-language snapshot of where `scripture.works` stands today: what already 
   - Your layout, chosen translations, and last-read chapter are remembered in your browser.
 - **Accounts & Encrypted Vault (`/login`, `/account`, `/privacy`):** Google and 6-digit email OTP sign-in, account deletion, plain-English privacy page, and browser-side passphrase encryption for notes, tags, and custom plan titles.
 - **Reading Plans & Study Queue (`/app/plans`):** Multi-plan library (14 curated plans), custom plan builder, zero-guilt rebalancing, DB persistence, an encrypted Study Queue grouped by priority, status or book with `tag:#` search, and auto-saving Markdown notes with encrypted tags.
-- **Built-in Privacy & Safety:** All fonts and assets are served from the site itself (no Google Fonts tracking), strict security headers are active, and 311 automated tests pass.
+- **Built-in Privacy & Safety:** All fonts and assets are served from the site itself (no Google Fonts tracking), strict security headers are active, and 312 automated tests pass.
 
 ---
 

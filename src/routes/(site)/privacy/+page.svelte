@@ -122,7 +122,7 @@
 
 <style>
 	.privacy {
-		max-width: 44rem;
+		max-width: 38rem;
 		margin: 0 auto;
 		padding: 3.5rem 1.25rem 5rem;
 		color: var(--text-body);

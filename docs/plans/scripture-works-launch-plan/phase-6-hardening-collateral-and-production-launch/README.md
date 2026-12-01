@@ -33,7 +33,7 @@ Before declaring `scripture.works` v1 officially launched, the Project Manager c
 - **Least-Privilege DB Roles (`PS-20`):** `db/migrations/002_roles.sql` creates `sw_app_read` and `sw_app_write` and revokes `schema_migrations` access, verified by `src/lib/server/db-roles.spec.ts` and `db-write.spec.ts`.
 - **Calm Error Page & Tooling:** `src/routes/+error.svelte`, Prettier, ESLint, `svelte-check`, and 77 Vitest unit tests are in place and passing.
 
-**Remaining in Phase 6:**
-- **6.1:** Full E2E keyboard-only QA and accessibility certification once Phases 1.5–5 are complete.
-- **6.2:** 60-second operational demo capture and Google Drive collateral population.
-- **6.3:** Production Render/PostgreSQL provisioning, production seeding, DNS, and SSL cutover.
+**Remaining in Phase 6 (updated 2026-11-30):**
+- **6.1:** Automated end-to-end, privacy and accessibility checks are built and passing (see the [6.1 Build Notes](./subphase-6.1-e2e-qa-and-accessibility-audit/README.md)). The manual items listed there remain.
+- **6.2:** See the [6.2 README](./subphase-6.2-operational-demo-and-drive-collateral/README.md).
+- **6.3:** See the [6.3 README](./subphase-6.3-production-infrastructure-dns-and-ssl-cutover/README.md).
