@@ -1,0 +1,53 @@
+# Render blueprint for scripture.works (Subphase 6.3). Nothing here is a secret: values marked
+# `sync: false` are typed into Render's dashboard by the owner and never committed (PS-21).
+#
+# The service is not created by committing this file. In Render: New > Blueprint, choose this
+# repository, review the plan and cost, and enter the secret values when asked.
+
+databases:
+  - name: scripture-works-db
+    databaseName: scripture_works
+    postgresMajorVersion: '16'
+    plan: basic-256mb
+    # Reachable from the web service's private network only (PS-19).
+    ipAllowList: []
+
+services:
+  - type: web
+    name: scripture-works
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: node build
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ORIGIN
+        value: https://scripture.works
+      - key: BETTER_AUTH_URL
+        value: https://scripture.works
+      # The migration role's address: used only by `npm run db:migrate` and the seeders at deploy time.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scripture-works-db
+          property: connectionString
+      # The two least-privilege login users made after 002_roles.sql (PS-20). The app refuses to
+      # start reading or saving in production without them.
+      - key: APP_DATABASE_URL
+        sync: false
+      - key: APP_WRITE_DATABASE_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: signin@scripture.works
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false

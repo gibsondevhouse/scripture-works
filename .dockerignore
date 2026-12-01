@@ -1,0 +1,14 @@
+node_modules
+build
+.svelte-kit
+.git
+.env
+.env.*
+!.env.example
+data
+test-results
+playwright-report
+tests
+docs
+.impeccable
+.claude

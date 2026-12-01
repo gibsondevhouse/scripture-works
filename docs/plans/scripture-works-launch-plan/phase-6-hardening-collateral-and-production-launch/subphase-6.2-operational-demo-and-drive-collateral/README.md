@@ -1,7 +1,7 @@
 # Subphase 6.2: 60-Second Operational Demo Capture & Google Drive Collateral Population
 
 **Phase:** Phase 6 — Verification, Demo Collateral & Production Launch  
-**Status:** Ready for Execution  
+**Status:** Drafted locally (2026-11-30); the Drive upload and the hand-recorded shots wait on the PM. See Build Notes at the end.  
 **Prerequisites:** Subphase 6.1  
 **Unlocks:** Subphase 6.3
 
@@ -64,3 +64,23 @@ This subphase prepares and delivers those launch assets:
 ```bash
 ls -lh /Users/gibdevlite/Desktop/scripture-works/docs/collateral/
 ```
+
+---
+
+## 3. Build Notes (2026-11-30)
+
+**Written**
+- `docs/collateral/01-product-strategy-and-launch-runbook.md`: what the product is and promises, the texts and their licences, the launch runbook (owner-only steps, cutover sequence, release gates, what to do if something goes wrong) and the open decisions.
+- `docs/collateral/04-60s-operational-demo-script-and-outreach-kit.md`: the five-shot demo script with setup and voice-over, announcement copy in three lengths, facts for writers, and claims to avoid.
+
+**Recorded**
+- `npm run demo:record` records the first three shots (read and study, jump and compare, Scripture Echoes; about 35 seconds) on the real library, signed out, to `demo-output/…/video.webm`. The folder is not committed.
+
+**Where this differs from the spec above**
+- The two documents are split by Drive folder; the positioning and licensing FAQ is Parts 1 and 2 of the first.
+- The last two shots (plan rebalance and tagging; Gemini) are not in the automatic recording. They need a signed-in demo account with a backlog and a real Gemini key, and a Gemini answer must not be recorded against a stand-in.
+- The script follows the product as built: `E` opens the Echoes list, and the map is one more press.
+
+**Waiting on the PM**
+- Approval to upload the two documents to Drive folders `01 - Product & Strategy` and `04 - Pitch & Outreach`.
+- Recording the last two shots, and the final cut.

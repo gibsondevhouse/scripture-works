@@ -1,7 +1,7 @@
 # Subphase 6.3: Production Infrastructure, Database Seeding, DNS & SSL Cutover
 
 **Phase:** Phase 6 — Verification, Demo Collateral & Production Launch  
-**Status:** Ready for Execution  
+**Status:** Prepared (2026-11-30); the launch itself waits on the PM-only steps. See Build Notes at the end.  
 **Prerequisites:** Subphase 6.1 and Subphase 6.2  
 **Unlocks:** Public v1 Launch at `https://scripture.works`
 
@@ -115,3 +115,26 @@ These steps involve payment, passwords, or secrets, so the PM performs them pers
 ```bash
 npm run build && curl -fsSL https://scripture.works/api/health
 ```
+
+---
+
+## 3. Build Notes (2026-11-30)
+
+**Prepared in the repository**
+- `src/routes/api/health/+server.ts` (tested in `health.spec.ts`): `200` with `{ status: 'ok', corpusTranslations: 10, echoesSeeded: true, vectorExtension: true }` when the library is whole, `503` otherwise, with no detail when the database cannot be reached.
+- `Dockerfile` and `.dockerignore`: a two-stage Node 26 image that runs `node build` as a non-root user, with a health check. No secret is baked in.
+- `render.yaml`: a Render blueprint for the web service and PostgreSQL 16, with the health check path and every environment variable named. Secrets are marked to be typed into Render's dashboard. Nothing is created by committing it. **Check its plan names against Render's current list before applying.**
+- The security headers and Content Security Policy were already in place and are asserted by `tests/e2e/security-headers.spec.ts`.
+- The launch runbook is Part 3 of `docs/collateral/01-product-strategy-and-launch-runbook.md`.
+
+**Checked locally against the production build**
+- `npm run build`, then `node build` with `NODE_ENV=production` against the local database: `/api/health` answers `200`; the reader page carries the full header set including `Strict-Transport-Security`; a chapter page answers in 5–30 ms and the Echoes lineage in under 100 ms on first call.
+- The dev-only request-limit setting used by the test suite is compiled out of the production build.
+
+**Not done: only the PM can**
+- Everything under "What You Must Do Yourself" above: the hosting account and payment, the production Google OAuth client, the email service account and its DNS records, the Squarespace DNS switch, 2-step verification, and backups.
+- Running migrations and seeding against the production database, the sign-in checks on the temporary address, the note-text search of the production database and a backup, and the backup-restore rehearsal.
+- Running the end-to-end suite against the deployed build. It currently starts a dev server; pointing it at another address is a small change to `playwright.config.ts`.
+
+**Before seeding production**
+- Decide the BSB verse-numbering fix first (see the 4.1 build notes): it changes the import, so it should land before the production database is seeded, not after.
