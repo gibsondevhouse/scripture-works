@@ -297,7 +297,7 @@
 					</div>
 				{/if}
 				<p class="meta">
-					{PLAN_ORDERS[plan.order].label} · {describeReadDays(plan.readDays)} · {formatPlanDate(
+					{template?.orderLabel ?? PLAN_ORDERS[plan.order].label} · {describeReadDays(plan.readDays)} · {formatPlanDate(
 						plan.startDate,
 						false
 					)} – {formatPlanDate(plan.targetEndDate)}

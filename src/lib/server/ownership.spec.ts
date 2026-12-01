@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { writer } from './db-write.js';
 import { deleteNote, listNotes, listTracking, upsertNote, upsertTracking } from './notes.js';
 import {
@@ -237,5 +237,54 @@ describe('per-visitor data isolation (PS-2, PS-3)', () => {
 		expect(await updatePlan(userB, second.id, TODAY, { status: 'paused' })).toEqual({});
 		expect((await getPlan(userB, second.id, TODAY))?.today).toEqual([]);
 		expect(await deletePlan(userB, second.id)).toBe(true);
+	});
+});
+
+describe("a calendar that reads a chapter twice (M'Cheyne)", () => {
+	const user = `test-user-c-${crypto.randomUUID()}`;
+
+	beforeAll(async () => {
+		await writer().query(
+			`INSERT INTO "user" (id, name, email, "emailVerified") VALUES ($1, 'Visitor C', $2, TRUE)`,
+			[user, `${user}@example.test`]
+		);
+	});
+
+	afterAll(async () => {
+		await writer().query('DELETE FROM "user" WHERE id = $1', [user]);
+	});
+
+	it('stores both readings and counts one at a time', async () => {
+		// Read before the plan starts: counts toward the first reading of Matthew 1 only.
+		await setChapterRead(user, 'mt', 1, true);
+		const plan = newPlan({ templateId: 'mcheyne', startDate: TODAY });
+		expect(plan.schedule).toHaveLength(365);
+		const created = await createPlan(user, plan);
+		if (typeof created === 'string') throw new Error(created);
+		expect(created.totalCount).toBe(1599);
+
+		let detail = await getPlan(user, created.id, TODAY);
+		expect(detail?.totalDays).toBe(365);
+		expect(detail?.completedCount).toBe(1);
+		expect(detail?.bookCounts.mt).toMatchObject({ read: 1, total: 56 });
+		expect(detail?.today.map((i) => `${i.bookAbbrev} ${i.chapter} ${i.completed}`)).toEqual([
+			'gn 1 false',
+			'mt 1 true',
+			'ed 1 false',
+			'atos 1 false'
+		]);
+
+		// Marking Acts 1 completes its first reading; marking it again, the second.
+		await setChapterRead(user, 'atos', 1, true);
+		detail = await getPlan(user, created.id, TODAY);
+		expect(detail?.bookCounts.atos).toMatchObject({ read: 1, total: 56 });
+		await setChapterRead(user, 'atos', 1, true);
+		expect((await getPlan(user, created.id, TODAY))?.bookCounts.atos).toMatchObject({ read: 2, total: 56 });
+
+		// Unmarking takes back the reading marked last.
+		await setChapterRead(user, 'atos', 1, false);
+		detail = await getPlan(user, created.id, TODAY);
+		expect(detail?.bookCounts.atos).toMatchObject({ read: 1, total: 56 });
+		expect(detail?.today.find((i) => i.bookAbbrev === 'atos')?.completed).toBe(true);
 	});
 });

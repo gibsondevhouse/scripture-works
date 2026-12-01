@@ -179,13 +179,19 @@ export interface Schedule {
 	dailyTarget: number;
 }
 
-/** Lays the chapters out over the reading days the pace allows. Null when that leaves no day to read. */
-export function buildSchedule(input: {
-	chapters: ChapterRef[];
-	startDate: string;
-	pace: Pace;
-	readDays: number;
-}): Schedule | null {
+/** A calendar set down day by day: each entry is one reading day's chapters, in order. */
+export type FixedDays = readonly (readonly ChapterRef[])[];
+
+/**
+ * Lays the chapters out over the reading days the pace allows. Null when that leaves no day to read.
+ * Given fixed `days` instead, each of them becomes the next reading day from the start date.
+ */
+export function buildSchedule(
+	input:
+		| { chapters: ChapterRef[]; startDate: string; pace: Pace; readDays: number }
+		| { days: FixedDays; startDate: string; readDays: number }
+): Schedule | null {
+	if ('days' in input) return fixedSchedule(input.days, input.startDate, input.readDays);
 	const { chapters, startDate, pace, readDays } = input;
 	if (chapters.length === 0) return null;
 	// No chapters a day is no pace at all (dividing by it would read one a day instead).
@@ -214,6 +220,25 @@ export function buildSchedule(input: {
 		startDate: days[0].date,
 		endDate: days.at(-1)!.date,
 		dailyTarget: Math.max(1, Math.ceil(chapters.length / days.length))
+	};
+}
+
+function fixedSchedule(fixed: FixedDays, startDate: string, readDays: number): Schedule | null {
+	const fixedDays = fixed.filter((d) => d.length > 0);
+	if (fixedDays.length === 0 || fixedDays.length > MAX_READING_DAYS) return null;
+	const dates = readingDates(startDate, readDays, { count: fixedDays.length });
+	if (dates.length < fixedDays.length) return null;
+	const days = fixedDays.map((chapters, i) => ({
+		date: dates[i],
+		chapters: chapters.map(({ bookAbbrev, chapter }) => ({ bookAbbrev, chapter }))
+	}));
+	const items = days.flatMap((day) => day.chapters.map((c) => ({ ...c, scheduledDate: day.date })));
+	return {
+		items,
+		days,
+		startDate: days[0].date,
+		endDate: days.at(-1)!.date,
+		dailyTarget: Math.max(1, Math.ceil(items.length / days.length))
 	};
 }
 

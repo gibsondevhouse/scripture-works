@@ -1,16 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import SignInPrompt from '#lib/components/account/SignInPrompt.svelte';
-	import { chapterCount, templateById } from '#lib/plans/catalog.js';
+	import { templateById, templateChapters, templateSchedule } from '#lib/plans/catalog.js';
 	import {
 		EVERY_DAY,
 		MAX_READING_DAYS,
 		PLAN_ORDERS,
-		buildSchedule,
 		describeReadDays,
 		formatPlanDate,
 		localToday,
-		orderedChapters,
 		readingMinutes
 	} from '#lib/plans/schedule.js';
 	import { plansNav } from '#lib/stores/plans.svelte.js';
@@ -32,13 +30,13 @@
 	let starting = $state(false);
 	let message = $state('');
 
+	// A calendar (such as M'Cheyne's) has fixed days, so its length is not the reader's to change.
+	const fixed = $derived(Boolean(template?.schedule));
 	const length = $derived(Math.min(MAX_READING_DAYS, Math.max(1, Math.round(days || 1))));
-	const chapters = $derived(template ? orderedChapters(template.books, template.order) : []);
+	const chapters = $derived(template ? templateChapters(template) : []);
 	// A cleared date field leaves `startDate` empty; there is no schedule until a date is chosen.
 	const schedule = $derived(
-		template && startDate
-			? buildSchedule({ chapters, startDate, pace: { kind: 'days', days: length }, readDays })
-			: null
+		template && startDate ? templateSchedule(template, startDate, readDays, length) : null
 	);
 	const unfinished = $derived(
 		plansNav.plans.find(
@@ -54,7 +52,7 @@
 		starting = true;
 		message = '';
 		const body: Record<string, unknown> = { templateId: template.id, startDate, readDays, fresh };
-		if (length !== template.days) body.pace = { kind: 'days', days: length };
+		if (!fixed && length !== template.days) body.pace = { kind: 'days', days: length };
 		const error = await plansNav.start(body, '', vault.key);
 		starting = false;
 		if (error) message = error;
@@ -95,7 +93,7 @@
 					</div>
 					<div>
 						<dt>Chapters</dt>
-						<dd>{chapterCount(template.books).toLocaleString('en-US')}</dd>
+						<dd>{chapters.length.toLocaleString('en-US')}</dd>
 					</div>
 					<div>
 						<dt>Each day</dt>
@@ -103,7 +101,7 @@
 					</div>
 					<div>
 						<dt>Order</dt>
-						<dd>{PLAN_ORDERS[template.order].label}</dd>
+						<dd>{template.orderLabel ?? PLAN_ORDERS[template.order].label}</dd>
 					</div>
 				</dl>
 			</div>
@@ -150,24 +148,26 @@
 						<span>Read on</span>
 						<ReadDaysPicker bind:value={readDays} />
 					</div>
-					<div class="field">
-						<span>Length</span>
-						<span class="length">
-							<input
-								type="number"
-								min="1"
-								max={MAX_READING_DAYS}
-								bind:value={days}
-								aria-label="Length in reading days"
-							/>
-							reading days
-							{#if length !== template.days}
-								<button type="button" class="plink" onclick={() => (days = template.days)}>
-									Use {template.days}
-								</button>
-							{/if}
-						</span>
-					</div>
+					{#if !fixed}
+						<div class="field">
+							<span>Length</span>
+							<span class="length">
+								<input
+									type="number"
+									min="1"
+									max={MAX_READING_DAYS}
+									bind:value={days}
+									aria-label="Length in reading days"
+								/>
+								reading days
+								{#if length !== template.days}
+									<button type="button" class="plink" onclick={() => (days = template.days)}>
+										Use {template.days}
+									</button>
+								{/if}
+							</span>
+						</div>
+					{/if}
 					{#if schedule}
 						<p class="note">
 							{describeReadDays(readDays)}, up to {schedule.dailyTarget}

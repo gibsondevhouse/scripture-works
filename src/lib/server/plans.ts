@@ -17,6 +17,7 @@ import {
 	readingDates,
 	rebalanceDates,
 	spread,
+	type FixedDays,
 	type Pace,
 	type PlanOrder
 } from '#lib/plans/schedule.js';
@@ -62,6 +63,8 @@ export interface NewPlan {
 	titleEnc: string | null;
 	/** Leave chapters read before the plan unread in it, instead of counting them (the default). */
 	fresh: boolean;
+	/** A library calendar's fixed days, which take the place of books, order and pace. */
+	schedule?: FixedDays;
 }
 
 /** Checks a pace from a create request against the plan's start. Returns the pace or a message. */
@@ -130,7 +133,8 @@ export function parseNewPlan(body: unknown, today: string): NewPlan | string {
 			pace,
 			readDays,
 			titleEnc,
-			fresh
+			fresh,
+			...(template.schedule ? { schedule: template.schedule } : {})
 		};
 	}
 
@@ -159,12 +163,14 @@ export async function createPlan(
 	userId: string,
 	plan: NewPlan
 ): Promise<{ id: string; totalCount: number } | string> {
-	const schedule = buildSchedule({
-		chapters: orderedChapters(plan.books, plan.order),
-		startDate: plan.startDate,
-		pace: plan.pace,
-		readDays: plan.readDays
-	});
+	const schedule = plan.schedule
+		? buildSchedule({ days: plan.schedule, startDate: plan.startDate, readDays: plan.readDays })
+		: buildSchedule({
+				chapters: orderedChapters(plan.books, plan.order),
+				startDate: plan.startDate,
+				pace: plan.pace,
+				readDays: plan.readDays
+			});
 	if (!schedule) return 'Those dates leave no reading day.';
 
 	return transaction(async (client) => {
@@ -212,12 +218,18 @@ export async function createPlan(
 
 		if (plan.fresh) return { id: plan.id, totalCount: schedule.items.length };
 
-		// Chapters the reader has already marked read count toward the new plan.
+		// Chapters the reader has already marked read count toward the new plan: the first time
+		// the plan reads each one (a calendar can read a chapter twice).
 		await client.query(
 			`UPDATE reading_plan_items i
 			    SET completed_at = pt.updated_at
-			   FROM passage_tracking pt
+			   FROM passage_tracking pt,
+			        (SELECT DISTINCT ON (book_abbrev, chapter) id
+			           FROM reading_plan_items
+			          WHERE plan_id = $1
+			          ORDER BY book_abbrev, chapter, position) first
 			  WHERE i.plan_id = $1
+			    AND i.id = first.id
 			    AND pt.user_id = $2
 			    AND pt.book_abbrev = i.book_abbrev
 			    AND pt.chapter = i.chapter

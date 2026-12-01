@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { bookByAbbrev } from '#lib/bible.js';
-	import { SHELVES, TEMPLATES, chapterCount, type PlanTemplate, type Shelf } from '#lib/plans/catalog.js';
+	import {
+		SHELVES,
+		TEMPLATES,
+		templateChapterCount,
+		type PlanTemplate,
+		type Shelf
+	} from '#lib/plans/catalog.js';
 	import { PLAN_ORDERS, type PlanOrder } from '#lib/plans/schedule.js';
 	import { plansNav } from '#lib/stores/plans.svelte.js';
 	import PlanCover from './PlanCover.svelte';
@@ -84,7 +90,7 @@
 			<PlanCover
 				text={t.cover}
 				order={t.order}
-				caption="{chapterCount(t.books).toLocaleString('en-US')} chapters"
+				caption="{templateChapterCount(t).toLocaleString('en-US')} chapters"
 			/>
 			<strong>{t.title}</strong>
 			<small>

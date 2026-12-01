@@ -18,7 +18,7 @@
 </script>
 
 <ul class="reading">
-	{#each items as item (`${item.bookAbbrev}-${item.chapter}`)}
+	{#each items as item, i (`${item.bookAbbrev}-${item.chapter}-${item.scheduledDate}-${i}`)}
 		{@const book = bookByAbbrev(item.bookAbbrev)}
 		{@const name = book
 			? book.chapters === 1

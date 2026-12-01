@@ -45,6 +45,8 @@ export async function getBookProgress(userId: string, bookAbbrev: string): Promi
 
 /**
  * Marks a chapter read (or unread again) in every one of the visitor's plans that includes it.
+ * A calendar can read a chapter twice, so each plan changes one reading: marking read completes
+ * its first unread reading of the chapter; marking unread clears the one marked most recently.
  * Runs inside the caller's transaction, beside the change to its chapter-level tracking row.
  */
 export async function syncPlanItems(
@@ -56,18 +58,26 @@ export async function syncPlanItems(
 ): Promise<void> {
 	await client.query(
 		read
-			? `UPDATE reading_plan_items
+			? `UPDATE reading_plan_items i
 			      SET completed_at = NOW()
-			    WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
-			      AND book_abbrev = $2
-			      AND chapter = $3
-			      AND completed_at IS NULL`
-			: `UPDATE reading_plan_items
+			     FROM (SELECT DISTINCT ON (plan_id) id
+			             FROM reading_plan_items
+			            WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
+			              AND book_abbrev = $2
+			              AND chapter = $3
+			              AND completed_at IS NULL
+			            ORDER BY plan_id, position) t
+			    WHERE i.id = t.id`
+			: `UPDATE reading_plan_items i
 			      SET completed_at = NULL
-			    WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
-			      AND book_abbrev = $2
-			      AND chapter = $3
-			      AND completed_at IS NOT NULL`,
+			     FROM (SELECT DISTINCT ON (plan_id) id
+			             FROM reading_plan_items
+			            WHERE plan_id IN (SELECT id FROM reading_plans WHERE user_id = $1)
+			              AND book_abbrev = $2
+			              AND chapter = $3
+			              AND completed_at IS NOT NULL
+			            ORDER BY plan_id, completed_at DESC, position DESC) t
+			    WHERE i.id = t.id`,
 		[userId, bookAbbrev, chapter]
 	);
 }

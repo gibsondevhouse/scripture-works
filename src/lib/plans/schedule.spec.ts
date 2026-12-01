@@ -25,8 +25,11 @@ describe('library plans', () => {
 		}
 	});
 
-	it('credit Theographic whenever they use its order', () => {
-		for (const t of TEMPLATES) expect(Boolean(t.credit), t.id).toBe(t.order === 'chronological');
+	it('credit Theographic whenever they use its order, and a fixed calendar its author', () => {
+		for (const t of TEMPLATES) {
+			if (t.schedule) expect(t.credit, t.id).toMatch(/public domain/);
+			else expect(Boolean(t.credit), t.id).toBe(t.order === 'chronological');
+		}
 	});
 
 	it('finish on their last day', () => {
