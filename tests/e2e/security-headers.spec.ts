@@ -54,3 +54,28 @@ test('API answers are private unless a route says otherwise, and saved data need
 	expect(publicData.headers()['cache-control']).toBe('public, max-age=3600');
 	expect(publicData.headers()['set-cookie']).toBeUndefined();
 });
+
+test('pages arrive with no inline styles for the content policy to block', async ({ request }) => {
+	// The policy allows one inline style, by its hash: the screen-reader announcer's. Any other
+	// `style` attribute in the page as sent would be blocked in production, and what it styled
+	// would be wrong until the page started. Styles set later by the page's own script are allowed.
+	for (const path of [
+		'/',
+		'/privacy',
+		'/login',
+		'/app/john/3',
+		'/app/isaiah/40?v=3',
+		'/app/psalms/119?v=100',
+		'/app/echoes?b=is&c=40&v=3',
+		'/app/echoes?b=is&c=40&v=3&view=tree',
+		'/app/plans',
+		'/app/plans/discover',
+		'/app/plans/study'
+	]) {
+		const html = await (await request.get(path)).text();
+		const inline = [...html.matchAll(/<([a-z0-9-]+)[^>]*?\sstyle="([^"]*)"/g)]
+			.filter((m) => !m[0].includes('svelte-announcer'))
+			.map((m) => `<${m[1]} style="${m[2]}">`);
+		expect(inline, path).toEqual([]);
+	}
+});

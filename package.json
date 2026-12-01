@@ -16,6 +16,7 @@
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
 		"test:e2e": "playwright test",
+		"test:e2e:prod": "E2E_PROD=1 playwright test",
 		"demo:record": "playwright test --config playwright.demo.config.ts",
 		"data:fetch": "node scripts/fetch-data.ts",
 		"data:chronology": "node scripts/derive-chronology.ts",

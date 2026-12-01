@@ -174,3 +174,27 @@ test('the Echoes timeline and tree are explored from the keyboard', async ({ pag
 
 	expect(errors).toEqual([]);
 });
+
+for (const size of [
+	{ width: 1920, height: 1080 },
+	{ width: 768, height: 1024 }
+]) {
+	test(`the main shortcuts work at ${size.width}×${size.height}`, async ({ page }) => {
+		const errors = watchErrors(page);
+		await page.setViewportSize(size);
+		await page.goto('/app/genesis/1');
+		await ready(page);
+		await page.keyboard.press(`${mod}+k`);
+		await page.keyboard.type('isa 40:3');
+		await page.keyboard.press('Enter');
+		await page.waitForURL(/\/app\/isaiah\/40\?v=3/);
+		await page.keyboard.press('d');
+		await expect(page.getByText('Isaiah 40:3').first()).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.goto('/app/echoes?b=is&c=40&v=3&view=tree');
+		await expect(page.locator('[data-card="is.40.3"].root')).toBeVisible();
+		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+		expect(overflow).toBeLessThanOrEqual(1);
+		expect(errors).toEqual([]);
+	});
+}

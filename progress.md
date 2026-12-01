@@ -17,7 +17,7 @@ A plain-language snapshot of where `scripture.works` stands today: what already 
 | **5. Reading Plans & Study Queue** | `██████████` 100% | **Done** | Full multi-plan library (14 plans), custom plan builder, zero-guilt rebalancing, DB persistence (`006_plan_library.sql`), encrypted Study Queue (grouped by priority, status or book, with `tag:#` search) and auto-saving Markdown notes with tags, and reader hotkeys (`C`/`M`, `D`, `E`, `S`, `P`, `N`, `F`, `]`) are live. |
 | **6. Scripture Echoes Maps** | `██████████` 100% | **Done** | Any verse can be traced on a 66-book timeline (canon or chronological order) and on a pan-and-zoom family tree of its echoes, with re-rooting and side-by-side comparison. |
 | **7. Optional Gemini AI Helper** | `█████████░` 90% | **Built — needs a real-key check** | Readers can add their own Gemini key in Settings, ask about the passage on screen, follow cited verses, and save an answer into their notes. It has been tested against a stand-in for Google, not yet with a real key. |
-| **8. Security, QA & Launch** | `████████░░` 80% | **Waiting on owner steps** | 315 automated checks and 22 end-to-end tests pass. Launch documents, a health check, a hosting blueprint and a demo recording are ready. Hosting, live sign-in credentials, DNS and the Drive upload need the owner. |
+| **8. Security, QA & Launch** | `████████░░` 80% | **Waiting on owner steps** | 315 automated checks and 25 end-to-end tests pass, 14 of them against the production build. Launch documents, a health check, a hosting blueprint and a demo recording are ready. Hosting, live sign-in credentials, DNS and the Drive upload need the owner. |
 
 ---
 

@@ -100,9 +100,16 @@ npm run check && npm test && npx playwright test
 - **Plan steps offline.** Plans are browsed signed out; marking plan chapters and Zero-Guilt Rebalance are covered by the unit tests, not this suite.
 - **Viewports.** The overflow check runs at 320, 390 and 768 px; the workflows run at 1440×900. 1920×1080 was not run.
 
+**Second pass, the same day**
+- **Production build.** `npm run test:e2e:prod` builds the site and runs the specs that need no sign-in against it: headers, outside requests, the home page and speed (14 tests, all passing). Sign-in specs cannot run that way on a laptop, because a production build refuses the local mail catcher by design.
+- **A production-only fault, found and fixed.** The server wrote two inline `style` attributes into the reader page (the text-size variable, and the hover rail's position when a verse is chosen). The content policy blocks inline styles, so in production they were refused and logged. Both are now set by the page's own script only, and `security-headers.spec.ts` fails if any page arrives with an inline style.
+- **Speed budgets, on the production build, this machine.** A chapter page answers in 4.7 ms (budget 50). A key press turns the page in 41 ms. A typed reference is recognised in 8 ms (budget 30). `performance.spec.ts` asserts these.
+- **Screen sizes.** The main shortcuts and the tree are also run at 1920×1080 and 768×1024. The suite is now 25 tests in the normal run.
+- **Backup and restore, rehearsed locally.** `pg_dump` of the local database (21 MB, 2 seconds) restored into a scratch database in 20 seconds. Texts, verses, cross-references, vectors, accounts, notes, migrations, roles and the vector extension all matched the live copy; word search worked; a note in the restored copy was still ciphertext. The scratch database and the rehearsal account were removed. This proves the procedure, not the host's backups: repeat it once with a real backup from the production host (PS-22).
+
 **Not done here: needs a person**
 - Sign in with Google in one window and by email in another, and confirm each sees only its own data. Google's sign-in page cannot be driven by the suite, and live Google credentials are not set up yet (Subphase 6.3).
 - The Phase 5 exit gate with a real Gemini key.
-- The rehearsed backup restore and the line-by-line release checklist in the Privacy & Security Standard.
-- Performance budgets (chapter switch under 50 ms, `⌘K` jump under 30 ms) were not measured.
+- One restore from the production host's own backup, and the line-by-line release checklist in the Privacy & Security Standard.
+- The sign-in, isolation and encryption specs against the deployed site.
 - The full `.impeccable` critique score (target 21/24).

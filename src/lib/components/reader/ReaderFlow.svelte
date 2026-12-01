@@ -33,7 +33,9 @@
 	let railHovered = $state(false);
 	let leaveTimer: ReturnType<typeof setTimeout> | null = null;
 	let flowEl = $state<HTMLElement>();
-	let railTop = $state(0);
+	// Unknown until measured in the browser. The server must not write it into the page: the
+	// content policy blocks inline style attributes (PS-8), and only the browser may set styles.
+	let railTop = $state<number | null>(null);
 
 	// Whether the margin beside the text has room for the rail (the drawer can take it). With room,
 	// the rail also stays beside the chosen verse; without, it shows only under the mouse, set above
@@ -127,7 +129,7 @@
 	<span
 		class="flow-rail"
 		class:beside={roomBeside}
-		style:top="{railTop}px"
+		style:top={railTop === null ? null : `${railTop}px`}
 		onpointerenter={() => {
 			if (leaveTimer) {
 				clearTimeout(leaveTimer);

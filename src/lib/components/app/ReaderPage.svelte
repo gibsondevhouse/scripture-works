@@ -382,7 +382,7 @@
 	id="main"
 	class:busy={navigating.to !== null}
 	class:ready={workspace.ready}
-	style:--reader-scale={sizeScale(workspace.prefs.size)}
+	style:--reader-scale={workspace.ready ? sizeScale(workspace.prefs.size) : null}
 	onscrollcapture={onscroll}
 >
 	<Reader
