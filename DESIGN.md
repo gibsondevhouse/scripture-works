@@ -21,6 +21,7 @@ colors:
   border-strong: "rgba(255, 255, 255, 0.1)"
   border-active: "rgba(255, 255, 255, 0.14)"
   edge-light: "rgba(255, 255, 255, 0.07)"
+  shadow-ink: "#000000"
 typography:
   display:
     fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
@@ -87,13 +88,85 @@ typography:
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.5
+  # The workspace's own steps (reader, plans, Echoes, account). Recorded from the shipped app on
+  # 2026-11-30 (CC-003-11); the site ramp above is for the home and public pages.
+  page-title:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "clamp(2rem, 5vw, 2.75rem)"
+    fontWeight: 400
+    lineHeight: 1.08
+  chapter-title:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "clamp(2.25rem, 1.5rem + 3.2cqi, 3.5rem)"
+    fontWeight: 400
+    lineHeight: 1.02
+  plan-hero:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "clamp(2.75rem, 7cqi, 4rem)"
+    fontWeight: 400
+    lineHeight: 1
+  plan-title:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "clamp(1.5rem, 4cqi, 2.25rem)"
+    fontWeight: 400
+    lineHeight: 1.1
+  template-title:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "clamp(1.75rem, 4cqi, 2.5rem)"
+    fontWeight: 400
+    lineHeight: 1.1
+  figure:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "clamp(1.1875rem, 2.2vw, 1.4375rem)"
+    fontWeight: 400
+    lineHeight: 1.3
+  section-title:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "1.5rem"
+    fontWeight: 400
+    lineHeight: 1.2
+  reading:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "1.25rem"
+    fontWeight: 400
+    lineHeight: 1.8
+    fontFeature: "'onum'"
+  reading-small:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  ui-large:
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  ui:
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  key:
+    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "0.6875rem"
+    fontWeight: 400
+    lineHeight: 1.4
+  stat:
+    fontFamily: "Newsreader, 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
+    fontSize: "1.75rem"
+    fontWeight: 400
+    lineHeight: 1.1
 rounded:
+  hairline: "1px"
   mark: "2px"
+  tick: "3px"
   focus: "4px"
   inner: "5px"
   control: "6px"
   segment: "7px"
   button: "8px"
+  card: "10px"
+  dialog: "12px"
   stage: "14px"
   pill: "999px"
 spacing:
@@ -253,6 +326,13 @@ Near-black neutrals with a cool tint, lit by one warm gold.
 - **Control** (Inter 500, 0.8125rem): rail items, switches, navigation links, small buttons.
 - **Label** (Inter 400 or 500, 0.75rem): captions, chips, version kinds, chart labels. Sentence case, no added letter spacing.
 
+**Workspace steps** (recorded from the shipped app on 2026-11-30, CC-003-11). The workspace is denser than the landing page and uses a few more steps. These are the only other sizes; a new size means a new named step here first.
+- **Page title** (400, clamp 2rem to 2.75rem): Privacy and the other public pages. **Plan hero** (clamp 2.75rem to 4rem), **plan title** (clamp 1.5rem to 2.25rem) and **template title** (clamp 1.75rem to 2.5rem) size by the plans pane's width. **Figure** (clamp 1.1875rem to 1.4375rem): the home page's measured figures.
+- **Section title** (400, 1.5rem) and **stat** (400, 1.75rem): headings inside a page, and large counts in plans and the home page.
+- **Reading** (400, 1.25rem): running text and plan reading lists. **Reading small** (400, 1.0625rem): compare verses, section headings, psalm titles.
+- **UI large** (Inter, 1rem) and **UI** (Inter, 0.9375rem): inputs, menu items and list rows, one step up from Body where a control is the main thing on its row.
+- **Key** (JetBrains Mono, 0.6875rem): keyboard shortcut caps (`kbd`) and the smallest meta text.
+
 ### Named Rules
 **The Two Voices Rule.** If it is Scripture, a passage reference, or a sentence about Scripture, it is Newsreader. If it is something you operate, it is Inter. Nothing mixes the two inside one element.
 
@@ -292,6 +372,7 @@ Scrolling text fades out at the bottom edge of a pane instead of being cut off m
 - **Stage** (`inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 0 0 1px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.5), 0 28px 56px -16px rgba(0, 0, 0, 0.85)`): a product frame on the landing page. No gold in it.
 - **Hero stage** (`inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.5), 0 40px 80px -20px rgba(0, 0, 0, 0.9), 0 0 140px -30px rgba(212, 163, 89, 0.28)`): the one lit frame, holding the hero workspace. Slightly deeper, with the warm halo.
 - **Selection halo** (`0 0 0 3px` of the node's own colour at 22%): the ring on the chosen Echoes node.
+- **Shadow ink** (`#000`, token `shadow-ink`): every dark shadow above is black at some opacity; black is used for nothing else.
 
 ### Named Rules
 **The Edges And Light Rule.** On near-black, depth is drawn with thin edges and a top highlight. Never separate things by filling a box with a lighter grey and stacking another inside it.
@@ -300,7 +381,7 @@ Scrolling text fades out at the bottom edge of a pane instead of being cut off m
 
 ## Shapes
 
-Corners are gently rounded and get smaller as things nest. A stage is the roundest block (14px). The main button is 8px, the small header button and switch tracks 7px, ordinary controls, rail items and Echoes nodes 6px, the inner half of a switch and book tiles 5px, the focus ring 4px, progress bars 3px, and marked words 2px. Chips and the verse number disc are fully round. An inner corner is always about 2px tighter than the corner that holds it.
+Corners are gently rounded and get smaller as things nest. A stage is the roundest block (14px). The main button is 8px, the small header button and switch tracks 7px, ordinary controls, rail items and Echoes nodes 6px, the inner half of a switch and book tiles 5px, the focus ring 4px, progress bars 3px, and marked words 2px. Cards and plan tiles are 10px, dialogs (the tracking picker, Go to) 12px, progress ticks and small bars 3px, and the hairline swatches in the home page's legend 1px. Chips and the verse number disc are fully round. An inner corner is always about 2px tighter than the corner that holds it.
 
 Borders are 1px see-through white lines. The one dashed line is the divider between the Old and New Testaments in the Echoes chart. The tick circle in the reading plan has a slightly heavier 1.5px outline so it reads as something to press.
 
@@ -353,6 +434,13 @@ Controls are small, precise and quiet until chosen.
 
 ### Compare stack and marked words
 A list of versions of one verse, each under a hairline with its short code and full name. The base version stands first, then a ruled line that explains the marks, then the other versions, then the original language under a stronger hairline. Words that differ from the base version are Pale Gold on a Gold Wash with a gold underline; neighbouring words that differ are marked as one phrase, which keeps its edges when it runs over a line. Versions with the same words as the base (capitals and punctuation aside) fold into one quiet line, such as "WEB, KJV and ASV read the same as the BSB", with a chevron that unfolds them in Quiet Ink. Texts already on screen beside Compare (the reader's columns) are not repeated in it, and the key to the marks shows only when some words differ. The words rest marked, including while the page loads. Each time a different verse is chosen, the wash draws in from left to right over 0.55s a phrase, spread evenly across that verse's marked phrases within 0.3s. This is the only authored animation in the product.
+
+### Study notes and tags
+- **Note editor:** a sunken textarea in Inter that saves itself; a compact segmented switch (`Write` / `Preview`) sits beside the Notes label. Under it, one quiet line says `Saving…` or `Updated just now`, with `New note` and `Delete` as text actions on the right. Delete asks first, inline.
+- **Note preview and older notes:** Markdown set in Newsreader (reading small, 1.0625rem), headings in the serif at 600, quotes indented and italic in Quiet Ink, code in JetBrains Mono on the Well. Never drawn from HTML.
+- **Tags:** round chips (`#covenant ×`) with a dashed "Add tag" chip that turns solid when focused. In the Study Queue a tag chip filters by that tag.
+- **Status marks:** drawn, never Unicode: a dashed ring (Unread), a half-filled gold ring (Reading), an indigo dot (Studying), a loop (Revisit), a check (Completed) (`StatusIcon.svelte`).
+- **Study Queue:** a sunken search field, `Group by` segmented switch and Export key in one row; groups headed by a small label and count; each passage reference in the serif.
 
 ### Progress
 Thin gold bars on a Lifted Slate track: 6px tall for testament totals, 3px inside each book tile. A fully read book tile gets a Gold Wash. The headline figure is a large serif percentage with the percent sign in gold.

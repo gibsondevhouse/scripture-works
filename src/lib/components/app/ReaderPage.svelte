@@ -1,13 +1,15 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import Reader from '#lib/components/reader/Reader.svelte';
+	import TrackingPopover from '#lib/components/study/TrackingPopover.svelte';
 	import { neighbour, placeHref, placeLabel, readerEnglish, type BibleBook, type Place } from '#lib/bible.js';
 	import { originalFor } from '#lib/data/texts.js';
 	import type { Passage, TextId } from '#lib/data/passages.js';
 	import type { VerseLayout } from '#lib/layout.js';
 	import type { ReaderMode, ReaderPrefs } from '#lib/prefs.js';
+	import { priorityOption, statusOption, type VerseTracking } from '#lib/study/taxonomy.js';
 	import { workspace } from '#lib/stores/workspace.svelte.js';
 	import ChapterTurn from './ChapterTurn.svelte';
 	import CompareDrawer from './CompareDrawer.svelte';
@@ -91,6 +93,33 @@
 
 	let atOpening = $state(true);
 	let reader = $state<ReturnType<typeof Reader>>();
+	let drawerRef = $state<ReturnType<typeof CompareDrawer>>();
+	let trackingPopoverRef = $state<ReturnType<typeof TrackingPopover>>();
+	let chapterTracking = $state<Record<number, VerseTracking>>({});
+
+	// Load verse-level study tracking for the active chapter when signed in.
+	$effect(() => {
+		const userId = page.data.user?.id;
+		const abbrev = book.abbrev;
+		const ch = chapter;
+		chapterTracking = {};
+		if (!userId) return;
+		const controller = new AbortController();
+		fetch(`/api/tracking?book=${encodeURIComponent(abbrev)}&chapter=${ch}`, {
+			signal: controller.signal
+		})
+			.then((r) => (r.ok ? r.json() : null))
+			.then((data: { items?: VerseTracking[] } | null) => {
+				if (controller.signal.aborted || !data?.items) return;
+				const nextMap: Record<number, VerseTracking> = {};
+				for (const item of data.items) {
+					if (item.verseStart > 0) nextMap[item.verseStart] = item;
+				}
+				chapterTracking = nextMap;
+			})
+			.catch(() => {});
+		return () => controller.abort();
+	});
 
 	// The columns: the chosen English texts, then the original language when it is shown.
 	// The server renders Read mode, which is also what a first visit sees, so nothing jumps.
@@ -159,6 +188,13 @@
 
 	function release() {
 		if (selected === null) return;
+		// Letting the verse go makes Compare inert; focus inside it (or on the verse's rail) goes back
+		// to the verse's number first, so it never drops to the page (CC-003-07).
+		if (document.activeElement?.closest('aside.drawer, section.sheet, .flow-rail, .rail-slot')) {
+			document
+				.querySelector<HTMLElement>(`[data-verse="${selected}"] button`)
+				?.focus({ preventScroll: true });
+		}
 		selected = null;
 		select(null);
 	}
@@ -183,14 +219,14 @@
 	});
 
 	// The chapter whose end (and its mark button) the reader has scrolled to on this visit. A chapter
-	// is marked read from there, never from the top: the M key can't mark one before then.
+	// is marked read from there, never from the top: C/M can't mark one before then.
 	let endReached = $state<string | null>(null);
-	let markHint = $state('');
+	let toast = $state('');
 
-	// The note fades on its own; it only explains a key press that did nothing.
+	// The note fades on its own; it explains a key press that did nothing or confirms a completion.
 	$effect(() => {
-		if (!markHint) return;
-		const timer = setTimeout(() => (markHint = ''), 3200);
+		if (!toast) return;
+		const timer = setTimeout(() => (toast = ''), 3200);
 		return () => clearTimeout(timer);
 	});
 
@@ -199,7 +235,37 @@
 			showSignInForMark = true;
 			return;
 		}
-		void workspace.toggleRead({ book, chapter });
+		const markingRead = !workspace.readChapters.has(chapter);
+		const at = place;
+		void workspace.toggleRead({ book, chapter }).then((saved) => {
+			if (!saved && place === at)
+				toast = `Couldn't save ${placeLabel({ book, chapter })}. Check your connection and try again.`;
+		});
+		toast = markingRead
+			? next
+				? `${placeLabel({ book, chapter })} marked read · Next: ${placeLabel(next)}`
+				: `${placeLabel({ book, chapter })} marked read`
+			: `${placeLabel({ book, chapter })} marked unread`;
+	}
+
+	// A key with no verse chosen acts on the verse at the top of the page, not on verse 1.
+	function actionVerse(): number {
+		return selected ?? reader?.firstInView() ?? 1;
+	}
+
+	function handleVerseAction(action: 'compare' | 'status' | 'priority' | 'note' | 'echoes', v: number) {
+		choose(v);
+		select(v);
+		reader?.reveal(v);
+		if (action === 'compare') {
+			void tick().then(() => drawerRef?.focusSection('compare'));
+		} else if (action === 'echoes') {
+			void tick().then(() => drawerRef?.focusSection('echoes'));
+		} else if (action === 'note') {
+			void tick().then(() => drawerRef?.focusSection('notes'));
+		} else {
+			trackingPopoverRef?.open(v, action, chapterTracking[v] ?? null);
+		}
 	}
 
 	// The arrow keys turn the chapter only from the page itself: not while Go to is open or Compare
@@ -218,6 +284,7 @@
 		if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
 		const target = event.target as HTMLElement;
 		if (target.closest('input, textarea, select, [contenteditable], dialog')) return;
+		const key = event.key.toLowerCase();
 		if (event.key === 'Escape' && selected !== null) {
 			event.preventDefault();
 			release();
@@ -229,20 +296,63 @@
 			if (!arrowsTurn(target)) return;
 			event.preventDefault();
 			navigate(next);
-		} else if (event.key === 'j' || event.key === 'k') {
+		} else if (key === 'j' || key === 'k') {
 			event.preventDefault();
-			move(event.key === 'j' ? 1 : -1);
-		} else if (event.key.toLowerCase() === 'm') {
+			move(key === 'j' ? 1 : -1);
+		} else if (key === 'm' || key === 'c') {
 			event.preventDefault();
 			if (workspace.readChapters.has(chapter) || endReached === place) {
-				markHint = '';
+				toast = '';
 				toggleChapterRead();
 			} else {
-				markHint = `Read to the end of ${placeLabel({ book, chapter })} to mark it read.`;
+				toast = `Read to the end of ${placeLabel({ book, chapter })} to mark it read.`;
 			}
-		} else if (event.key.toLowerCase() === 'd') {
+		} else if (key === 'd') {
 			event.preventDefault();
-			choose(selected ?? 1);
+			handleVerseAction('compare', actionVerse());
+		} else if (key === 'e') {
+			event.preventDefault();
+			handleVerseAction('echoes', actionVerse());
+		} else if (key === 'n') {
+			event.preventDefault();
+			handleVerseAction('note', actionVerse());
+		} else if (key === 's') {
+			event.preventDefault();
+			handleVerseAction('status', actionVerse());
+		} else if (key === 'p') {
+			event.preventDefault();
+			handleVerseAction('priority', actionVerse());
+		} else if (event.key === ']') {
+			event.preventDefault();
+			if (workspace.drawer || workspace.sheetOpen) {
+				release();
+				if (study) setMode('read');
+			} else {
+				const v = shown ?? 1;
+				choose(v);
+				select(v);
+			}
+		} else if (key === 'f') {
+			event.preventDefault();
+			// Focus mode folds the sidebar and leaves Study; F again returns to the layout before, which
+			// is saved with the preferences so it survives a reload (CC-003-09).
+			const back = workspace.prefs.focus;
+			const inFocus = !workspace.prefs.rail && !study && selected === null;
+			if (inFocus && back) {
+				workspace.prefs.focus = undefined;
+				void workspace.setRail(back.rail);
+				setMode(back.mode);
+			} else {
+				// With a verse chosen in Focus mode, F only lets the verse go. The layout saved on the
+				// way in is kept, or the next F would have nothing but Focus itself to return to.
+				const folded = !workspace.prefs.rail && !study;
+				if (!(folded && back)) {
+					workspace.prefs.focus = { rail: workspace.prefs.rail, mode: workspace.prefs.mode };
+				}
+				void workspace.setRail(false);
+				setMode('read');
+				release();
+			}
 		}
 	}
 </script>
@@ -265,7 +375,9 @@
 		bind:points={workspace.prefs.points}
 		bind:accents={workspace.prefs.accents}
 		english={readerEnglish}
+		tracking={chapterTracking}
 		onselect={select}
+		onaction={handleVerseAction}
 		flow={!study}
 		columns={study}
 	>
@@ -390,16 +502,17 @@
 				ontoggleRead={toggleChapterRead}
 				onreachedend={() => {
 					endReached = place;
-					markHint = '';
+					toast = '';
 				}}
 			/>
 		{/snippet}
 	</Reader>
 </main>
 
-<p class="mark-hint" class:shown={markHint !== ''} role="status">{markHint}</p>
+<p class="toast" class:shown={toast !== ''} role="status">{toast}</p>
 
 <CompareDrawer
+	bind:this={drawerRef}
 	{book}
 	{chapter}
 	{passage}
@@ -409,7 +522,31 @@
 	{narrow}
 	{selected}
 	{shown}
+	tracking={shown !== null ? (chapterTracking[shown] ?? null) : null}
+	ontrackingSaved={(item) => {
+		if (item.bookAbbrev === book.abbrev && item.chapter === chapter)
+			chapterTracking = { ...chapterTracking, [item.verseStart]: item };
+	}}
+	onopenTracking={(mode) =>
+		shown !== null && trackingPopoverRef?.open(shown, mode, chapterTracking[shown] ?? null)}
 	onclose={release}
+/>
+
+<TrackingPopover
+	bind:this={trackingPopoverRef}
+	{book}
+	{chapter}
+	onsaved={(item, field) => {
+		if (item.bookAbbrev !== book.abbrev || item.chapter !== chapter) return;
+		chapterTracking = { ...chapterTracking, [item.verseStart]: item };
+		const label =
+			field === 'status'
+				? statusOption(item.status).label
+				: item.priority === 'none'
+					? 'No priority'
+					: `${priorityOption(item.priority).label} priority`;
+		toast = `${placeLabel({ book, chapter, verse: item.verseStart })} · ${label}`;
+	}}
 />
 
 <style>
@@ -443,7 +580,7 @@
 			transform: translateY(6px);
 		}
 	}
-	.mark-hint {
+	.toast {
 		position: fixed;
 		left: 50%;
 		bottom: calc(1.5rem + env(safe-area-inset-bottom));
@@ -467,12 +604,12 @@
 			opacity 0.2s var(--ease-out),
 			transform 0.2s var(--ease-out);
 	}
-	.mark-hint.shown {
+	.toast.shown {
 		opacity: 1;
 		transform: translate(-50%, 0);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.mark-hint {
+		.toast {
 			transition: opacity 0.2s linear;
 			transform: translate(-50%, 0);
 		}

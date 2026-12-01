@@ -71,6 +71,28 @@
 	}
 </script>
 
+{#snippet progressRing(b: BibleBook)}
+	{#if (bookProgress[b.abbrev] ?? 0) > 0}
+		{@const done = Math.min(b.chapters, bookProgress[b.abbrev] ?? 0)}
+		{@const ratio = done / b.chapters}
+		<svg
+			class="ring"
+			class:complete={done >= b.chapters}
+			viewBox="0 0 14 14"
+			aria-label="{done} of {b.chapters} chapters read"
+		>
+			<circle cx="7" cy="7" r="5" class="ring-track" />
+			<circle
+				cx="7"
+				cy="7"
+				r="5"
+				class="ring-fill"
+				stroke-dasharray={`${(ratio * 31.416).toFixed(2)} 31.416`}
+			/>
+		</svg>
+	{/if}
+{/snippet}
+
 <nav class="rail" aria-label="Workspace">
 	<div class="head-row">
 		<a class="brand" href="/" data-sveltekit-reload>
@@ -198,6 +220,7 @@
 									<span class="book-title">
 										<i class="dot" aria-hidden="true"></i>
 										<span>{b.name}</span>
+										{@render progressRing(b)}
 									</span>
 									<small aria-hidden="true">1 ch</small>
 								</a>
@@ -222,25 +245,7 @@
 											/>
 										</svg>
 										<span>{b.name}</span>
-										{#if (bookProgress[b.abbrev] ?? 0) > 0}
-											{@const done = Math.min(b.chapters, bookProgress[b.abbrev] ?? 0)}
-											{@const ratio = done / b.chapters}
-											<svg
-												class="ring"
-												class:complete={done >= b.chapters}
-												viewBox="0 0 14 14"
-												aria-label="{done} of {b.chapters} chapters read"
-											>
-												<circle cx="7" cy="7" r="5" class="ring-track" />
-												<circle
-													cx="7"
-													cy="7"
-													r="5"
-													class="ring-fill"
-													stroke-dasharray={`${(ratio * 31.416).toFixed(2)} 31.416`}
-												/>
-											</svg>
-										{/if}
+										{@render progressRing(b)}
 									</span>
 									<small aria-hidden="true">{isHere ? `${chapter} of ${b.chapters}` : b.chapters}</small>
 								</button>
@@ -618,7 +623,7 @@
 		stroke-linecap: round;
 	}
 	.ring.complete .ring-fill {
-		stroke: #3ecf8e;
+		stroke: var(--status-done);
 	}
 	@media (pointer: coarse) {
 		.views .v,

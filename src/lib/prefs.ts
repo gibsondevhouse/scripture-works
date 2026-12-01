@@ -23,6 +23,9 @@ export interface ReaderPrefs {
 	accents: boolean;
 	/** Whether the left book rail is expanded on desktop. */
 	rail: boolean;
+	/** The layout Focus mode (F) returns to; kept here so a reload in Focus mode can still leave it
+	 *  (CC-003-09). */
+	focus?: { rail: boolean; mode: ReaderMode };
 	/** Where this browser left off. `verse` is kept only when a verse was chosen. */
 	last?: { slug: string; chapter: number; verse?: number };
 }
@@ -59,6 +62,13 @@ export function loadPrefs(): ReaderPrefs {
 		// Preferences saved before Read mode existed (no `mode`) open in Read mode with the rail folded,
 		// the way a first visit does; the columns chosen then are kept for Study.
 		const fromBefore = raw.mode !== 'read' && raw.mode !== 'study';
+		const focus =
+			raw.focus && typeof raw.focus === 'object'
+				? {
+						rail: raw.focus.rail === true,
+						mode: (raw.focus.mode === 'study' ? 'study' : 'read') as ReaderMode
+					}
+				: undefined;
 		return {
 			mode: raw.mode === 'study' ? 'study' : 'read',
 			columns: columns.length ? [...new Set(columns)] : [...defaultPrefs.columns],
@@ -66,6 +76,7 @@ export function loadPrefs(): ReaderPrefs {
 			points: raw.points !== false,
 			accents: raw.accents !== false,
 			rail: fromBefore ? false : raw.rail === true,
+			...(focus ? { focus } : {}),
 			last
 		};
 	} catch {

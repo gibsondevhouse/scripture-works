@@ -1,9 +1,12 @@
 <script lang="ts">
+	import StatusIcon from '#lib/components/study/StatusIcon.svelte';
 	import CompareStack from '#lib/components/reader/CompareStack.svelte';
 	import PassageNotes from '#lib/components/study/PassageNotes.svelte';
+	import TagEditor from '#lib/components/study/TagEditor.svelte';
 	import EchoList from './EchoList.svelte';
 	import { placeLabel, readerEnglish, type BibleBook } from '#lib/bible.js';
 	import type { Passage, TextId } from '#lib/data/passages.js';
+	import { priorityOption, statusOption, type VerseTracking } from '#lib/study/taxonomy.js';
 
 	let {
 		book,
@@ -15,6 +18,9 @@
 		narrow,
 		selected,
 		shown,
+		tracking = null,
+		onopenTracking,
+		ontrackingSaved,
 		onclose
 	}: {
 		book: BibleBook;
@@ -26,8 +32,31 @@
 		narrow: boolean;
 		selected: number | null;
 		shown: number | null;
+		tracking?: VerseTracking | null;
+		onopenTracking?: (mode: 'status' | 'priority') => void;
+		/** A tracking row saved from the drawer (tags), for the reader's chapter map. */
+		ontrackingSaved?: (item: VerseTracking) => void;
 		onclose: () => void;
 	} = $props();
+
+	let panelEl = $state<HTMLElement>();
+	let notesRef = $state<ReturnType<typeof PassageNotes>>();
+
+	export function focusSection(section: 'compare' | 'echoes' | 'notes') {
+		const behavior: ScrollBehavior = matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 'instant'
+			: 'smooth';
+		if (section === 'compare') {
+			panelEl?.scrollTo({ top: 0, behavior });
+		} else if (section === 'echoes') {
+			panelEl?.querySelector('#echoes-title')?.scrollIntoView({ block: 'start', behavior });
+		} else {
+			notesRef?.focusInput();
+		}
+	}
+
+	const activeStatus = $derived(statusOption(tracking?.status ?? 'unread'));
+	const activePriority = $derived(priorityOption(tracking?.priority ?? 'none'));
 
 	// Closing from inside the panel hands focus back to the verse it described, so it doesn't drop to
 	// the page as the panel goes.
@@ -62,6 +91,36 @@
 	}
 </script>
 
+{#snippet content(v: number)}
+	<CompareStack {passage} verse={v} {base} omit={panes} english={readerEnglish} />
+	<EchoList {book} {chapter} verse={v} />
+	{#if onopenTracking}
+		<div class="tracking-bar" role="group" aria-label="Study tracking">
+			<button
+				type="button"
+				class="track-pill"
+				aria-label="Status: {activeStatus.label} (S)"
+				onclick={() => onopenTracking('status')}
+			>
+				<StatusIcon status={activeStatus.value} size={13} />
+				<span>{activeStatus.label}</span>
+				<kbd>S</kbd>
+			</button>
+			<button
+				type="button"
+				class="track-pill"
+				aria-label="Priority: {activePriority.label} (P)"
+				onclick={() => onopenTracking('priority')}
+			>
+				<span>{activePriority.label}</span>
+				<kbd>P</kbd>
+			</button>
+		</div>
+		<TagEditor bookAbbrev={book.abbrev} {chapter} verse={v} {tracking} onsaved={ontrackingSaved} />
+	{/if}
+	<PassageNotes bind:this={notesRef} bookAbbrev={book.abbrev} {chapter} verse={v} />
+{/snippet}
+
 {#if !narrow}
 	<!-- Compare stays out of the way while reading: it slides in when a verse is chosen,
 	     and in Study it stays open. -->
@@ -89,13 +148,11 @@
 					</button>
 				{/if}
 			</header>
-			<div class="panel">
+			<div class="panel" bind:this={panelEl}>
 				{#if study && selected === null}
 					<p class="hint">Choose a verse to compare it across every translation and trace its echoes.</p>
 				{:else if shown !== null}
-					<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} />
-					<EchoList {book} {chapter} verse={shown} />
-					<PassageNotes bookAbbrev={book.abbrev} {chapter} verse={shown} />
+					{@render content(shown)}
 				{/if}
 			</div>
 		</div>
@@ -130,11 +187,9 @@
 				<span class="sr-only">Close Compare</span>
 			</button>
 		</header>
-		<div class="sheet-body">
+		<div class="sheet-body" bind:this={panelEl}>
 			{#if shown !== null}
-				<CompareStack {passage} verse={shown} {base} omit={panes} english={readerEnglish} />
-				<EchoList {book} {chapter} verse={shown} />
-				<PassageNotes bookAbbrev={book.abbrev} {chapter} verse={shown} />
+				{@render content(shown)}
 			{/if}
 		</div>
 	</section>
@@ -287,6 +342,42 @@
 		overflow: auto;
 		overscroll-behavior: contain;
 		padding: 0.875rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+	}
+	.tracking-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-bottom: 0.625rem;
+		margin-top: 1rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--border-subtle);
+	}
+	.track-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-height: 1.75rem;
+		padding: 0 0.625rem;
+		border: 1px solid var(--border-strong);
+		border-radius: 999px;
+		background: var(--bg-raised);
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--text-body);
+		transition:
+			background-color 0.15s var(--ease-out),
+			color 0.15s var(--ease-out),
+			border-color 0.15s var(--ease-out);
+	}
+	.track-pill:hover {
+		background: var(--bg-hover);
+		color: var(--text-primary);
+		border-color: var(--border-active);
+	}
+	.track-pill kbd {
+		font-family: var(--mono);
+		font-size: 0.6875rem;
+		color: var(--text-secondary);
 	}
 
 	@container workspace (max-width: 62rem) {

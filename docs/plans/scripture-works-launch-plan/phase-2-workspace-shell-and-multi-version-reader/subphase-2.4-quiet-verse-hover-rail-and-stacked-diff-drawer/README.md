@@ -1,7 +1,7 @@
 # Subphase 2.4: Quiet Verse Hover Rail & Stacked Verse Diff Drawer (`⇄ Diff`)
 
 **Phase:** Phase 2 — 3-Pane Workspace Shell, Command Palette & Multi-Version Reader  
-**Status:** Partial — Diverged (2026-11-27). `CompareDrawer.svelte`, `CompareStack.svelte`, `src/lib/diff.ts` (word-level diffs), and `EchoList.svelte` (`/api/echoes`) are implemented and open on verse click or `j`/`k`. The 6-button hover toolbar (`✓`, `⚑`, `⇄`, `✎`, `✦`, `☍`) and `D` hotkey remain (mostly dependent on Phases 3–5).  
+**Status:** Done — Diverged (2026-11-30). `CompareDrawer.svelte`, `CompareStack.svelte`, `src/lib/diff.ts` (word-level diffs), and `EchoList.svelte` (`/api/echoes`) open on verse click, `j`/`k`, or `D`/`E`. `VerseHoverRail.svelte` has four buttons (`⇄` Compare, `⚑` Status & priority, `✎` Note, `☍` Echoes). Diverged: `✓` is the end-of-chapter mark button and `C`/`M`, since a chapter is marked from its end; `✦` arrives with Phase 5. In Read the rail sits in the margin beside the verse (and stays by the chosen verse when there is room); in Study it shows only under the mouse, on the verse's last line, so it never covers the text being studied. Hidden on touch screens.  
 **Prerequisites:** Subphase 2.3  
 **Unlocks:** Phase 3 (Study Actions), Phase 4 (Echo Trigger), and Phase 5 (Ask Gemini Trigger)
 

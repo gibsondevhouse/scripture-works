@@ -2,6 +2,8 @@
 	import type { TextId } from '#lib/data/passages.js';
 	import { texts } from '#lib/data/texts.js';
 	import type { Piece, Unit } from '#lib/layout.js';
+	import type { VerseTracking } from '#lib/study/taxonomy.js';
+	import VerseHoverRail from './VerseHoverRail.svelte';
 
 	let {
 		id,
@@ -9,6 +11,8 @@
 		chapter,
 		units,
 		selected,
+		tracking = {},
+		onaction,
 		onchoose,
 		ontap
 	}: {
@@ -17,12 +21,84 @@
 		chapter: number;
 		units: Unit[];
 		selected: number | null;
+		tracking?: Record<number, VerseTracking>;
+		onaction?: (action: 'compare' | 'status' | 'priority' | 'note' | 'echoes', verse: number) => void;
 		onchoose: (verse: number) => void;
 		ontap: (verse: number) => void;
 	} = $props();
 
 	/** The verse under the mouse, so every line of a verse set over several lines lights together. */
 	let hovered = $state<number | null>(null);
+	let lastHovered = $state<number | null>(null);
+	let railHovered = $state(false);
+	let leaveTimer: ReturnType<typeof setTimeout> | null = null;
+	let flowEl = $state<HTMLElement>();
+	let railTop = $state(0);
+
+	// Whether the margin beside the text has room for the rail (the drawer can take it). With room,
+	// the rail also stays beside the chosen verse; without, it shows only under the mouse, set above
+	// the line, so it never sits over the verse being studied.
+	const RAIL_ROOM = 128;
+	let roomBeside = $state(true);
+
+	const activeRailVerse = $derived(
+		hovered ?? (railHovered ? lastHovered : null) ?? (roomBeside ? selected : null)
+	);
+
+	$effect(() => {
+		const root = flowEl;
+		if (!root) return;
+		const scroller = root.closest<HTMLElement>('.grid') ?? root.parentElement ?? root;
+		const measure = () => {
+			roomBeside = scroller.getBoundingClientRect().right - root.getBoundingClientRect().right >= RAIL_ROOM;
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(root);
+		observer.observe(scroller);
+		return () => observer.disconnect();
+	});
+
+	function enterVerse(verse: number) {
+		if (leaveTimer) {
+			clearTimeout(leaveTimer);
+			leaveTimer = null;
+		}
+		hovered = verse;
+		lastHovered = verse;
+	}
+
+	function leaveVerse(verse: number) {
+		if (hovered !== verse) return;
+		if (leaveTimer) clearTimeout(leaveTimer);
+		leaveTimer = setTimeout(() => {
+			if (hovered === verse) hovered = null;
+			leaveTimer = null;
+		}, 120);
+	}
+
+	$effect(() => {
+		return () => {
+			if (leaveTimer) clearTimeout(leaveTimer);
+		};
+	});
+
+	// The rail sits level with the verse's first line, and follows it when the text reflows (a resized
+	// window, the drawer opening, a new font size).
+	$effect(() => {
+		const v = activeRailVerse;
+		void units;
+		const root = flowEl;
+		if (!root || v === null) return;
+		const place = () => {
+			const el = root.querySelector<HTMLElement>(`[data-verse="${v}"]`);
+			if (el) railTop = Math.max(0, el.getBoundingClientRect().top - root.getBoundingClientRect().top);
+		};
+		place();
+		const observer = new ResizeObserver(place);
+		observer.observe(root);
+		return () => observer.disconnect();
+	});
 
 	/** Splits off a verse's first word, so its number can be kept on the same line as the word. */
 	function lead(words: string): [string, string] {
@@ -44,6 +120,36 @@
 		{verse}
 	</button>{/snippet}
 
+{#snippet rail(verse: number)}
+	<!-- Set in the text right after its verse, so Tab goes from the verse to its actions
+	     (CC-003-08); drawn beside or above the line. -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<span
+		class="flow-rail"
+		class:beside={roomBeside}
+		style:top="{railTop}px"
+		onpointerenter={() => {
+			if (leaveTimer) {
+				clearTimeout(leaveTimer);
+				leaveTimer = null;
+			}
+			railHovered = true;
+		}}
+		onpointerleave={() => (railHovered = false)}
+	>
+		<VerseHoverRail
+			bookName={book}
+			{chapter}
+			{verse}
+			tracked={tracking[verse] ?? null}
+			oncompare={(v) => onaction?.('compare', v)}
+			ontrack={(v, m) => onaction?.(m, v)}
+			onnote={(v) => onaction?.('note', v)}
+			onechoes={(v) => onaction?.('echoes', v)}
+		/>
+	</span>
+{/snippet}
+
 {#snippet run(piece: Piece)}
 	{@const [first, rest] = piece.numbered ? lead(piece.text) : ['', piece.text]}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the verse number is the keyboard control; j and k also choose verses) -->
@@ -53,20 +159,22 @@
 		class:lit={hovered === piece.verse}
 		data-verse={piece.verse}
 		onclick={() => ontap(piece.verse)}
-		onpointerenter={(e) => e.pointerType === 'mouse' && (hovered = piece.verse)}
-		onpointerleave={() => hovered === piece.verse && (hovered = null)}
+		onpointerenter={(e) => e.pointerType === 'mouse' && enterVerse(piece.verse)}
+		onpointerleave={() => leaveVerse(piece.verse)}
 	>
 		{#if !piece.numbered}{piece.text}{:else if piece.text}<span class="lead">
 				{@render number(piece.verse)}{first}
 			</span>{rest}{:else}<span class="lead">{@render number(piece.verse)}</span><span class="missing">
 				Not in the {texts[id].code}
-			</span>{/if}
+			</span>{/if}{#if piece.numbered && onaction && piece.verse === activeRailVerse}{@render rail(
+				piece.verse
+			)}{/if}
 	</span>
 {/snippet}
 
 <!-- Running text, set as a printed Bible sets it: paragraphs, poetry lines and section headings.
      A verse set over several lines is one span per line, all sharing its data-verse. -->
-<div class="flow {texts[id].lang}" lang={texts[id].lang} dir={texts[id].dir}>
+<div class="flow {texts[id].lang}" lang={texts[id].lang} dir={texts[id].dir} bind:this={flowEl}>
 	{#each units as unit, u (u)}
 		{#if unit.type === 'heading'}
 			<h2 class="section">{unit.text}</h2>
@@ -90,6 +198,7 @@
 
 <style>
 	.flow {
+		position: relative;
 		/* Poetry lines hang: a line that wraps continues deeper than the next line's start. */
 		--hang: 2em;
 		--step: 1.25em;
@@ -229,6 +338,22 @@
 		font-family: var(--sans);
 		font-size: 0.8125rem;
 		color: var(--text-secondary);
+	}
+	.flow-rail {
+		position: absolute;
+		display: block;
+		user-select: none;
+		right: var(--pad);
+		transform: translateY(-100%);
+		margin-top: -2px;
+		z-index: 2;
+		pointer-events: auto;
+	}
+	.flow-rail.beside {
+		left: calc(100% + 0.375rem);
+		right: auto;
+		transform: none;
+		margin-top: 0;
 	}
 	@container workspace (max-width: 40rem) {
 		.flow {

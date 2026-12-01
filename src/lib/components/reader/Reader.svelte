@@ -4,7 +4,9 @@
 	import { texts, englishTexts, originalFor } from '#lib/data/texts.js';
 	import { hebrewDisplay } from '#lib/hebrew.js';
 	import { setChapter, type LayoutMode } from '#lib/layout.js';
+	import type { VerseTracking } from '#lib/study/taxonomy.js';
 	import ReaderFlow from './ReaderFlow.svelte';
+	import VerseHoverRail from './VerseHoverRail.svelte';
 
 	let {
 		passage,
@@ -13,7 +15,9 @@
 		points = $bindable(true),
 		accents = $bindable(true),
 		english = englishTexts,
+		tracking = {},
 		onselect,
+		onaction,
 		heading,
 		opening,
 		atOpening = $bindable(true),
@@ -30,7 +34,9 @@
 		accents?: boolean;
 		/** English texts the column menus offer. */
 		english?: TextId[];
+		tracking?: Record<number, VerseTracking>;
 		onselect?: (verse: number | null) => void;
+		onaction?: (action: 'compare' | 'status' | 'priority' | 'note' | 'echoes', verse: number) => void;
 		/** Replaces the passage reference in the top bar. */
 		heading?: Snippet;
 		/** A chapter opening, shown above the first verse and scrolled away with it. */
@@ -49,6 +55,7 @@
 
 	let grid = $state<HTMLElement>();
 	let opener = $state<HTMLElement>();
+	let hoveredVerse = $state<number | null>(null);
 
 	// The top bar shows the chapter only once its opening has scrolled out of sight.
 	$effect(() => {
@@ -151,6 +158,16 @@
 			});
 	}
 
+	/** The first verse whose text shows below the top bar: what a key acts on when no verse is chosen. */
+	export function firstInView(): number | null {
+		if (!grid) return null;
+		const top = grid.getBoundingClientRect().top + 56;
+		for (const row of grid.querySelectorAll<HTMLElement>('[data-verse]')) {
+			if (row.getBoundingClientRect().bottom > top) return Number(row.dataset.verse);
+		}
+		return null;
+	}
+
 	/** Returns the reading position to the top, used when a new chapter opens. */
 	export function toTop() {
 		if (grid) grid.scrollTop = 0;
@@ -236,6 +253,8 @@
 				chapter={passage.chapter}
 				{units}
 				{selected}
+				{tracking}
+				{onaction}
 				onchoose={choose}
 				ontap={tap}
 			/>
@@ -253,6 +272,8 @@
 						class:on={selected === verse}
 						data-verse={index === 0 ? verse : undefined}
 						onclick={() => tap(verse)}
+						onpointerenter={(e) => e.pointerType === 'mouse' && (hoveredVerse = verse)}
+						onpointerleave={() => hoveredVerse === verse && (hoveredVerse = null)}
 					>
 						{#if index === 0}
 							<button
@@ -274,6 +295,22 @@
 							<span class="text" lang={texts[id].lang} dir={texts[id].dir}>{words}</span>
 						{:else}
 							<span class="text missing">Not in the {texts[id].code}</span>
+						{/if}
+						<!-- Only under the mouse: columns have no margin, so a rail left showing would sit on the
+						     text. Keyboard readers reach the same actions with D, S, P, N and E. -->
+						{#if index === panes.length - 1 && onaction && hoveredVerse === verse}
+							<div class="rail-slot">
+								<VerseHoverRail
+									bookName={passage.book}
+									chapter={passage.chapter}
+									{verse}
+									tracked={tracking[verse] ?? null}
+									oncompare={(v) => onaction('compare', v)}
+									ontrack={(v, m) => onaction(m, v)}
+									onnote={(v) => onaction('note', v)}
+									onechoes={(v) => onaction('echoes', v)}
+								/>
+							</div>
 						{/if}
 					</div>
 				{/each}
@@ -590,6 +627,27 @@
 	}
 	.verse:hover {
 		background: rgba(255, 255, 255, 0.022);
+	}
+	.verse.last {
+		position: relative;
+	}
+	/* Set on the verse's last line, which usually ends short of the column's edge. */
+	.rail-slot {
+		position: absolute;
+		bottom: 0.125rem;
+		right: var(--pad);
+		z-index: 2;
+		animation: rail-in 0.15s var(--ease-out);
+	}
+	@keyframes rail-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rail-slot {
+			animation: none;
+		}
 	}
 	.num:focus-visible {
 		outline-offset: 1px;

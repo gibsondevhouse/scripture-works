@@ -75,7 +75,8 @@ class WorkspaceStore {
 	private marking = new Map<string, { want: boolean; saved: boolean }>();
 
 	/** Marks the current chapter read or unread, shown at once and put back if the server says no. */
-	async toggleRead(place: ReadingPlace): Promise<void> {
+	/** Resolves false when the server did not keep the change (it is then undone on screen). */
+	async toggleRead(place: ReadingPlace): Promise<boolean> {
 		const { book, chapter } = place;
 		const key = `${book.abbrev}.${chapter}`;
 		const nextRead = !this.readChapters.has(chapter);
@@ -84,7 +85,7 @@ class WorkspaceStore {
 		if (running) {
 			// The request already on its way sends this too once it returns.
 			running.want = nextRead;
-			return;
+			return true;
 		}
 		const mark = { want: nextRead, saved: !nextRead };
 		this.marking.set(key, mark);
@@ -99,12 +100,13 @@ class WorkspaceStore {
 				if (!res?.ok) {
 					// Put back what the server holds, whichever book is open now.
 					this.showRead(book, chapter, mark.saved, mark.want);
-					return;
+					return false;
 				}
 				mark.saved = read;
 				// Plans show how much of their books is already read; that count is now out of date.
 				plansNav.invalidateReadCounts();
 			}
+			return true;
 		} finally {
 			this.marking.delete(key);
 		}

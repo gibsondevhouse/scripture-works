@@ -22,10 +22,10 @@ Traditional Bible apps force users to click through slow dropdown menus to chang
 ## 2. Phase 2 Exit Gate (PM Sign-Off Checklist)
 
 Before moving from Phase 2 to Phase 3, the Project Manager can verify:
-- [x] Pressing `[` hides/shows the Left Rail, and switching between **Read** and **Study** mode toggles multi-column + Compare drawer smoothly. Refreshing the browser remembers the exact panel layout and last-read passage (`src/lib/prefs.ts`, `src/routes/(app)/app/+page.svelte`). *(Note: `F` Focus Mode and `]` drawer toggle were replaced by Read/Study mode + `Esc` to close Compare.)*
-- [x] Pressing `⌘K` (or `Ctrl+K`, or `/`) and typing `gen 22:1-14` or `jn 3:16` jumps immediately to that passage (`src/lib/components/app/GoTo.svelte`, `src/lib/bible.ts`). *(Note: `/api/search` currently uses PostgreSQL FTS; vector RRF merging is pending.)*
+- [x] Pressing `[` hides/shows the Left Rail, and switching between **Read** and **Study** mode toggles multi-column + Compare drawer smoothly. Refreshing the browser remembers the exact panel layout and last-read passage (`src/lib/prefs.ts`, `src/routes/(app)/app/+page.svelte`). *(`F` Focus Mode and `]` drawer toggle were added back on 2026-11-30 alongside Read/Study mode and `Esc`.)*
+- [x] Pressing `⌘K` (or `Ctrl+K`, or `/`) and typing `gen 22:1-14` or `jn 3:16` jumps immediately to that passage (`src/lib/components/app/GoTo.svelte`, `src/lib/bible.ts`). *(`/api/search` merges full-text and vector results with RRF.)*
 - [x] Opening 3 columns (`BSB`, `KJV`, and `Hebrew · WLC`) and scrolling up or down keeps all three columns aligned verse by verse, and clicking the Hebrew vowel-point/cantillation toggles turns *niqqud* and accents on and off (`src/lib/components/reader/Reader.svelte`, `ReaderFlow.svelte`, `src/lib/hebrew.ts`).
-- [ ] Hovering over any verse reveals the quiet 6-button action bar (`✓`, `⚑`, `⇄`, `✎`, `✦`, `☍`), and pressing `D` opens the Compare drawer. *(Note: clicking/selecting a verse or stepping with `j`/`k` already opens `CompareDrawer` with `CompareStack` word-level diff highlights and `EchoList` cross-references; the 6-button hover toolbar and `D` shortcut remain.)*
+- [x] Hovering over any verse reveals the quiet action rail (`⇄`, `⚑`, `✎`, `☍`), and pressing `D` opens the Compare drawer. *(Diverged: four buttons; `✓` is the end-of-chapter mark and `C`/`M`, and `✦` arrives with Phase 5.)*
 
 ---
 
@@ -38,6 +38,5 @@ Before moving from Phase 2 to Phase 3, the Project Manager can verify:
 - **2.4 Stacked Verse Diff & Echoes:** `CompareDrawer.svelte`, `CompareStack.svelte`, `src/lib/diff.ts` (word-level diff highlighting across translations), and `EchoList.svelte` (live `/api/echoes` cross-references).
 
 **Remaining in Phase 2:**
-- Hybrid vector RRF search in `/api/search` and workspace commands in `GoTo.svelte` (2.2).
-- Apocrypha section and per-book progress rings in `BookRail.svelte` (2.2, blocked on user reading progress from 1.5/3.1).
-- `A-`/`A+` font size controls (2.3) and quiet 6-button verse hover toolbar / `D` hotkey (2.4).
+- Workspace commands in `GoTo.svelte` and the Apocrypha section in `BookRail.svelte` (2.2). Hybrid RRF search and progress rings are done.
+- `A-`/`A+` font size controls (2.3). The verse hover rail and `D` hotkey are done (2.4).

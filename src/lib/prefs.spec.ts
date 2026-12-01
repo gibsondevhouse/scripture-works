@@ -69,4 +69,13 @@ describe('loadPrefs', () => {
 		save({ mode: 'read', last: { slug: 'nowhere', chapter: 2 } });
 		expect(loadPrefs().last).toBeUndefined();
 	});
+
+	it('keeps the layout Focus mode returns to, cleaned (CC-003-09)', () => {
+		save({ mode: 'read', rail: false, focus: { rail: true, mode: 'study' } });
+		expect(loadPrefs().focus).toEqual({ rail: true, mode: 'study' });
+		save({ mode: 'read', focus: { rail: 'yes', mode: 'columns' } });
+		expect(loadPrefs().focus).toEqual({ rail: false, mode: 'read' });
+		save({ mode: 'read' });
+		expect(loadPrefs()).not.toHaveProperty('focus');
+	});
 });

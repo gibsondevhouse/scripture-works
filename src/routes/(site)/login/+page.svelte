@@ -30,6 +30,14 @@
 		const input = e.currentTarget as HTMLInputElement;
 		const typed = e instanceof InputEvent && e.inputType === 'insertText' ? e.data : null;
 		if (typed !== null) {
+			// Several digits inserted at once (some autofill and input tools send the whole code this
+			// way) fill the boxes like a paste does.
+			const many = typed.replace(/\D/g, '').slice(0, 6);
+			if (many.length > 1) {
+				fill(many, many.length === 6 ? 0 : index);
+				input.value = digits[index];
+				return;
+			}
 			// One key pressed, even into a box that already holds a digit: that box takes the new digit.
 			const digit = typed.replace(/\D/g, '').slice(-1);
 			digits[index] = digit;

@@ -1,19 +1,38 @@
 import { error, json } from '@sveltejs/kit';
+import { bookByAbbrev } from '#lib/bible.js';
 import {
 	isValidPriority,
 	isValidStatus,
 	isValidUuid,
 	listTracking,
+	QUEUE_LIMIT,
 	upsertTracking
 } from '#lib/server/notes.js';
 import { allow } from '#lib/server/rate-limit.js';
 import { requireUser } from '#lib/server/require-user.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ locals }) => {
+export const GET: RequestHandler = async ({ locals, url }) => {
 	const user = requireUser(locals);
-	const items = await listTracking(user.id);
-	return json({ items });
+	const book = url.searchParams.get('book');
+	const chapterRaw = url.searchParams.get('chapter');
+
+	if ((book === null) !== (chapterRaw === null)) {
+		throw error(400, 'Give both book and chapter, or neither.');
+	}
+	if (book !== null && chapterRaw !== null) {
+		const b = bookByAbbrev(book);
+		const chapter = Number(chapterRaw);
+		if (!b || !Number.isInteger(chapter) || chapter < 1 || chapter > b.chapters) {
+			throw error(400, 'Invalid book or chapter.');
+		}
+		const items = await listTracking(user.id, { bookAbbrev: book, chapter });
+		return json({ items });
+	}
+
+	// The queue is cut at QUEUE_LIMIT rows, and says so instead of dropping the rest unseen.
+	const rows = await listTracking(user.id);
+	return json({ items: rows.slice(0, QUEUE_LIMIT), capped: rows.length > QUEUE_LIMIT });
 };
 
 export const POST: RequestHandler = async ({ locals, request }) => {

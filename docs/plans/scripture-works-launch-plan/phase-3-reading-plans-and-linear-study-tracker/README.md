@@ -42,6 +42,4 @@ Before moving from Phase 3 to Phase 4, the Project Manager can verify:
 - **A plan** (`PlanView.svelte`, replacing `PlanDashboard.svelte`): progress, Today, Coming up, the books in that plan, Rebalance, Pause/Resume, Rename and Delete.
 - **Server and data:** migration `006_plan_library.sql` (status `active`/`paused` replaces the one-active-plan rule; `template_id`; `read_days` weekday mask; `position` so a day's chapters keep plan order). Scheduling is shared by browser and server in `src/lib/plans/schedule.ts`. API: `GET/POST /api/plans`, `GET/PATCH/DELETE /api/plans/[id]`, `POST /api/plans/[id]/rebalance`; every query is scoped by `user_id` (ownership tests in `src/lib/server/ownership.spec.ts`). Marking a chapter read counts in every plan that schedules it.
 
-**Remaining in Phase 3:**
-- Automatic chapter completion from the reader and `C` hotkey (3.2).
-- **3.4 Study Queue, Priority/Status Taxonomy, Hotkeys (`S`, `P`, `N`) & Encrypted Markdown Notes** (not started; notes depend on Subphase 1.6).
+**Remaining in Phase 3:** nothing. Chapter marking from the reader (`C`/`M`), the Study Queue, the status and priority taxonomy, the `S`/`P`/`N` hotkeys and encrypted notes are all built (2026-11-30).

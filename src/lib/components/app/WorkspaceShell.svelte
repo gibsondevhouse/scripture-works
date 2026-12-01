@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { noteDrafts } from '#lib/study/drafts.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { goto, onNavigate } from '$app/navigation';
@@ -106,7 +107,7 @@
 			.then((data: { chapters?: number[] } | null) => {
 				if (!controller.signal.aborted && data?.chapters) workspace.readChapters = new Set(data.chapters);
 			})
-			// Unknown marks show as unread; marking a chapter still works and says so if it fails.
+			// Unknown marks show as unread; marking a chapter still works, and the reader says so if it fails.
 			.catch(() => {});
 		return () => controller.abort();
 	});
@@ -139,7 +140,7 @@
 		void goto(placeHref(to), { reset: false });
 	}
 
-	// Shortcuts that work on every page; the reader adds its own (arrows, j/k, m, d).
+	// Shortcuts that work on every page; the reader adds its own (arrows, j/k, C/M, D, E, S, P, N, F, ]).
 	function onkeydown(event: KeyboardEvent) {
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
 			event.preventDefault();
@@ -166,7 +167,14 @@
 	]);
 </script>
 
-<svelte:window {onkeydown} />
+<!-- A note written but not saved lives only in this page; closing or reloading it asks first
+     (CC-003-10). Moving within the app keeps it. -->
+<svelte:window
+	{onkeydown}
+	onbeforeunload={(event) => {
+		if (noteDrafts.pending) event.preventDefault();
+	}}
+/>
 
 <a class="skip" href="#main">Skip to content</a>
 

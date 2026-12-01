@@ -2,6 +2,7 @@
 // The passphrase, recovery code, and extractable key never leave memory or reach the server (PS-25).
 
 import { clearDeviceKey, loadDeviceKey, saveDeviceKey } from '#lib/crypto/key-store.js';
+import { noteDrafts } from '#lib/study/drafts.svelte.js';
 import {
 	createVaultBundle,
 	rewrapWithNewPassphrase,
@@ -31,6 +32,7 @@ class VaultStore {
 	async sync(userId: string | null): Promise<void> {
 		const generation = ++this.#generation;
 		this.#pendingKey = null;
+		if (!userId || userId !== this.userId) noteDrafts.clear();
 		if (!userId) {
 			this.userId = null;
 			this.record = null;
@@ -116,6 +118,8 @@ class VaultStore {
 	}
 
 	async lock(): Promise<void> {
+		// Unsaved notes are plaintext; locking means nothing readable stays behind.
+		noteDrafts.clear();
 		this.key = null;
 		if (this.record) this.status = 'locked';
 		await clearDeviceKey();
