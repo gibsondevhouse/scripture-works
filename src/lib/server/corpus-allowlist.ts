@@ -414,3 +414,64 @@ export const KNOWN_SOURCE_GAPS: readonly {
 		note: 'Hebrew Joel 4 (English Joel 3:1-21, 21 verses) is missing from he_wlc.json at the pinned commit.'
 	}
 ];
+
+/** The sixteen verses the critical Greek text leaves out, which the BSB and the ASV carry in notes only. */
+const CRITICAL_TEXT_OMISSIONS = [
+	'mt 17:21',
+	'mt 18:11',
+	'mt 23:14',
+	'mc 7:16',
+	'mc 9:44',
+	'mc 9:46',
+	'mc 11:26',
+	'mc 15:28',
+	'lc 17:36',
+	'lc 23:17',
+	'jo 5:4',
+	'atos 8:37',
+	'atos 15:34',
+	'atos 24:7',
+	'atos 28:29',
+	'rm 16:24'
+] as const;
+
+/**
+ * Verses a translation leaves out, as "book chapter:verse" in traditional numbering.
+ *
+ * The source files give each chapter as a plain list of verse texts with no numbers, and drop an
+ * omitted verse from the list. Numbering by position would therefore give every later verse in the
+ * chapter a number one too low (Matthew 17:22 would be stored as 17:21). The seeder numbers around
+ * these verses instead, so each is a gap and the verses after it keep their traditional numbers.
+ *
+ * en_bsb is checked against the publisher's own verse numbers by the layout seeder
+ * (STRUCTURE_SOURCE), which refuses to run if they differ. The other three were found by aligning
+ * each short chapter with the King James Version, verse by verse.
+ */
+export const OMITTED_VERSES: Readonly<Record<string, readonly string[]>> = {
+	en_bsb: CRITICAL_TEXT_OMISSIONS,
+	en_asv: CRITICAL_TEXT_OMISSIONS,
+	en_web: ['lc 17:36', 'atos 8:37', 'atos 15:34', 'atos 24:7'],
+	en_darby: ['mt 23:14', 'atos 8:37', 'atos 15:34']
+};
+
+/**
+ * The verse numbers of a chapter the source gives as `count` verse texts in order: 1…count, stepping
+ * over each verse the translation leaves out. Throws when a listed omission lies beyond the chapter,
+ * which means the source or the list has changed.
+ */
+export function verseNumbers(translation: string, book: string, chapter: number, count: number): number[] {
+	const prefix = `${book} ${chapter}:`;
+	const omitted = new Set(
+		(OMITTED_VERSES[translation] ?? [])
+			.filter((r) => r.startsWith(prefix))
+			.map((r) => Number(r.slice(prefix.length)))
+	);
+	const numbers: number[] = [];
+	for (let n = 1; numbers.length < count; n++) if (!omitted.has(n)) numbers.push(n);
+	const last = Math.max(0, ...omitted);
+	if (last > count + omitted.size)
+		throw new Error(
+			`${translation} ${prefix}${last} is listed as omitted, but the chapter has only ${count} verses`
+		);
+	return numbers;
+}

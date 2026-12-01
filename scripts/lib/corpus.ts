@@ -10,6 +10,7 @@ import {
 	KNOWN_SOURCE_GAPS,
 	bookFromSource,
 	isAllowedFile,
+	verseNumbers,
 	type TranslationDescriptor
 } from '../../src/lib/server/corpus-allowlist.ts';
 import { cleanVerse } from '../../src/lib/server/corpus-text.ts';
@@ -108,10 +109,13 @@ export function loadTranslation(t: TranslationDescriptor): LoadedTranslation {
 		}
 
 		sourceBook.chapters.forEach((chapter, c) => {
+			// The file lists a chapter's verse texts without numbers and drops any verse the translation
+			// leaves out, so a verse's place in the list is not always its number (see OMITTED_VERSES).
+			const numbers = verseNumbers(t.code, book.abbrev, c + 1, chapter.length);
 			chapter.forEach((text, v) => {
 				const clean = cleanVerse(t.code, text ?? '');
-				if (!clean) throw new Error(`${t.file}: ${book.displayName} ${c + 1}:${v + 1} is empty`);
-				verses.push({ book: book.abbrev, chapter: c + 1, verse: v + 1, text: clean });
+				if (!clean) throw new Error(`${t.file}: ${book.displayName} ${c + 1}:${numbers[v]} is empty`);
+				verses.push({ book: book.abbrev, chapter: c + 1, verse: numbers[v], text: clean });
 			});
 		});
 	});

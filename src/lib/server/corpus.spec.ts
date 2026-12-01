@@ -1,10 +1,13 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
 	ALLOWED_TRANSLATIONS,
 	BOOKS,
+	OMITTED_VERSES,
 	bookFromSource,
 	isAllowedFile,
-	normalizeAbbrev
+	normalizeAbbrev,
+	verseNumbers
 } from './corpus-allowlist';
 import { cleanVerse } from './corpus-text';
 import { CHAPTER_SHIFTS, PSALM_TITLES, buildHebrewMap, hebrewToEnglish } from './versification';
@@ -177,4 +180,121 @@ describe('Hebrew versification', () => {
 			{ source: { book: 'ml', chapter: 3, verse: 19 }, target: { book: 'ml', chapter: 4, verse: 1 } }
 		]);
 	});
+});
+
+describe('verses a translation leaves out', () => {
+	const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+	it('leaves a gap and keeps the traditional numbers of the verses after it', () => {
+		// Matthew 17: the BSB has no verse 21, so its 26 verses are 1–20 and 22–27.
+		expect(verseNumbers('en_bsb', 'mt', 17, 26)).toEqual([...range(1, 20), ...range(22, 27)]);
+		// Acts 28: no verse 29; the chapter still ends at 31.
+		expect(verseNumbers('en_bsb', 'atos', 28, 30)).toEqual([...range(1, 28), 30, 31]);
+		// Mark 9 has two gaps.
+		expect(verseNumbers('en_bsb', 'mc', 9, 48)).toEqual([...range(1, 43), 45, ...range(47, 50)]);
+		// John 5: the gap is near the start, so almost the whole chapter depends on it.
+		expect(verseNumbers('en_bsb', 'jo', 5, 46)).toEqual([...range(1, 3), ...range(5, 47)]);
+		expect(verseNumbers('en_bsb', 'rm', 16, 26)).toEqual([...range(1, 23), ...range(25, 27)]);
+		// Luke 17:36 is left out and verse 37 closes the chapter.
+		expect(verseNumbers('en_bsb', 'lc', 17, 36).slice(-2)).toEqual([35, 37]);
+	});
+
+	it('numbers every other chapter, and every text that leaves nothing out, by position', () => {
+		expect(verseNumbers('en_bsb', 'mt', 16, 28)).toEqual(range(1, 28));
+		expect(verseNumbers('en_kjv', 'mt', 17, 27)).toEqual(range(1, 27));
+		expect(verseNumbers('en_web', 'mt', 17, 27)).toEqual(range(1, 27));
+		expect(verseNumbers('en_bsb', 'gn', 1, 0)).toEqual([]);
+	});
+
+	it('covers the same faults in the ASV, the WEB and Darby', () => {
+		expect(OMITTED_VERSES.en_asv).toEqual(OMITTED_VERSES.en_bsb);
+		expect(OMITTED_VERSES.en_bsb).toHaveLength(16);
+		expect(verseNumbers('en_asv', 'mt', 17, 26).slice(19, 21)).toEqual([20, 22]);
+		expect(verseNumbers('en_web', 'atos', 24, 26).slice(5, 7)).toEqual([6, 8]);
+		expect(verseNumbers('en_darby', 'mt', 23, 38).slice(12, 14)).toEqual([13, 15]);
+	});
+
+	it('names only books in the registry and refuses an omission beyond the chapter', () => {
+		const abbrevs = new Set(BOOKS.map((b) => b.abbrev));
+		for (const [code, refs] of Object.entries(OMITTED_VERSES)) {
+			expect(
+				ALLOWED_TRANSLATIONS.some((t) => t.code === code),
+				code
+			).toBe(true);
+			for (const ref of refs) {
+				expect(ref).toMatch(/^[0-9a-z]+ \d+:\d+$/);
+				expect(abbrevs.has(ref.split(' ')[0]), ref).toBe(true);
+			}
+		}
+		// Matthew 17 with only 15 verses could not hold a verse 21 to leave out.
+		expect(() => verseNumbers('en_bsb', 'mt', 17, 15)).toThrow(/listed as omitted/);
+	});
+
+	// The corpus files are downloaded (npm run data:fetch), not committed; where they are present,
+	// the real text is checked too.
+	const path = (code: string) => `data/corpus/${code}.json`;
+	const chapter = (code: string, bookIndex: number, book: string, n: number) => {
+		const books = JSON.parse(readFileSync(path(code), 'utf8').replace(/^\uFEFF/, '')) as {
+			chapters: string[][];
+		}[];
+		const texts = books[bookIndex].chapters[n - 1];
+		const numbers = verseNumbers(code, book, n, texts.length);
+		return new Map(texts.map((text, i) => [numbers[i], text]));
+	};
+	const MT = 39;
+	const MK = 40;
+	const JN = 42;
+	const AC = 43;
+
+	it.skipIf(!existsSync(path('en_bsb')))('puts the BSB text under its traditional numbers', () => {
+		const mt17 = chapter('en_bsb', MT, 'mt', 17);
+		expect(mt17.get(20)).toContain('mustard seed');
+		expect(mt17.has(21)).toBe(false);
+		expect(mt17.get(22)).toMatch(/^When they gathered together in Galilee/);
+		expect(mt17.get(27)).toContain('four-drachma coin');
+
+		const acts28 = chapter('en_bsb', AC, 'atos', 28);
+		expect(acts28.get(28)).toContain('salvation has been sent to the Gentiles');
+		expect(acts28.has(29)).toBe(false);
+		expect(acts28.get(30)).toMatch(/^Paul stayed there two full years/);
+		expect(acts28.get(31)).toMatch(/^Boldly and freely he proclaimed the kingdom of God/);
+
+		const mk9 = chapter('en_bsb', MK, 'mc', 9);
+		expect(mk9.has(44)).toBe(false);
+		expect(mk9.has(46)).toBe(false);
+		expect(mk9.get(45)).toMatch(/^If your foot causes you to sin/);
+		expect(mk9.get(47)).toMatch(/^And if your eye causes you to sin/);
+		expect(mk9.get(48)).toContain('their worm never dies');
+
+		const jn5 = chapter('en_bsb', JN, 'jo', 5);
+		expect(jn5.has(4)).toBe(false);
+		expect(jn5.get(8)).toContain('pick up your mat, and walk');
+		expect([...jn5.keys()].at(-1)).toBe(47);
+
+		const acts8 = chapter('en_bsb', AC, 'atos', 8);
+		expect(acts8.has(37)).toBe(false);
+		expect(acts8.get(38)).toContain('Philip baptized him');
+	});
+
+	it.skipIf(!['en_bsb', 'en_asv', 'en_web', 'en_darby', 'en_kjv'].every((c) => existsSync(path(c))))(
+		'makes every chapter of the four texts end where the King James Version does',
+		() => {
+			const read = (code: string) =>
+				JSON.parse(readFileSync(path(code), 'utf8').replace(/^\uFEFF/, '')) as { chapters: string[][] }[];
+			const kjv = read('en_kjv');
+			const canon = BOOKS.filter((b) => b.section !== 'APOCRYPHA');
+			const differing: string[] = [];
+			for (const code of ['en_bsb', 'en_asv', 'en_web', 'en_darby']) {
+				read(code).forEach((book, i) =>
+					book.chapters.forEach((texts, c) => {
+						const last = verseNumbers(code, canon[i].abbrev, c + 1, texts.length).at(-1);
+						if (last !== kjv[i].chapters[c].length) differing.push(`${code} ${canon[i].abbrev} ${c + 1}`);
+					})
+				);
+			}
+			// The World English Bible sets the doxology of Romans 16:25–27 at 14:24–26: a different
+			// placement, not a shift, so those two chapters keep the numbers the WEB prints.
+			expect(differing).toEqual(['en_web rm 14', 'en_web rm 16']);
+		}
+	);
 });

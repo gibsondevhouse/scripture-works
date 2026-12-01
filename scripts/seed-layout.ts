@@ -58,8 +58,14 @@ if (files.size !== USFM_BOOKS.length)
 // 2. The corpus text the breaks are placed on.
 const bsb = ALLOWED_TRANSLATIONS.find((t) => t.code === source.translation)!;
 let corpus: Map<string, string>;
+const corpusNumbers = new Map<string, number[]>();
 try {
-	corpus = new Map(loadTranslation(bsb).verses.map((v) => [`${v.book} ${v.chapter}:${v.verse}`, v.text]));
+	const loaded = loadTranslation(bsb).verses;
+	corpus = new Map(loaded.map((v) => [`${v.book} ${v.chapter}:${v.verse}`, v.text]));
+	for (const v of loaded) {
+		const key = `${v.book} ${v.chapter}`;
+		corpusNumbers.set(key, [...(corpusNumbers.get(key) ?? []), v.verse]);
+	}
 } catch (err) {
 	fail((err as Error).message);
 }
@@ -68,8 +74,6 @@ try {
 const canon = BOOKS.filter((b) => b.section !== 'APOCRYPHA');
 const rows: Row[] = [];
 const unplaced: string[] = [];
-const notInCorpus: string[] = [];
-const renumbered: string[] = [];
 let placed = 0;
 
 USFM_BOOKS.forEach((code, i) => {
@@ -84,33 +88,26 @@ USFM_BOOKS.forEach((code, i) => {
 	if (chapters !== book.chapters)
 		fail(`${code} has ${chapters} chapters; ${book.displayName} has ${book.chapters}`);
 
-	// Where the BSB leaves a verse out (Matthew 17:21 and others), the corpus file numbers the
-	// verses after it one lower. The layout follows the corpus numbering, so it lines up with the
-	// text the reader shows: such a chapter is matched verse by verse in order.
+	// The corpus takes its verse numbers from a list of the verses the BSB leaves out
+	// (OMITTED_VERSES); the USFM carries the publisher's own numbers. They must agree in every
+	// chapter, or the reader would show a verse under the wrong number.
 	for (let c = 1; c <= chapters; c++) {
-		const inChapter = verses.filter((v) => v.chapter === c);
-		const contiguous = inChapter.every((v, k) => v.verse === k + 1);
-		const n = inChapter.length;
-		if (
-			!contiguous &&
-			corpus.has(`${book.abbrev} ${c}:${n}`) &&
-			!corpus.has(`${book.abbrev} ${c}:${n + 1}`)
-		) {
-			const gaps = inChapter
-				.filter((v, k) => v.verse !== k + 1 && (k === 0 || inChapter[k - 1].verse === k))
-				.map((v) => v.verse - 1);
-			renumbered.push(`${book.displayName} ${c} (no ${gaps.map((g) => `${c}:${g}`).join(', ')})`);
-			inChapter.forEach((v, k) => (v.verse = k + 1));
+		const usfm = verses.filter((v) => v.chapter === c).map((v) => v.verse);
+		const ours = corpusNumbers.get(`${book.abbrev} ${c}`) ?? [];
+		if (usfm.join() !== ours.join()) {
+			const only = (a: number[], b: number[]) => a.filter((n) => !b.includes(n)).join(', ') || 'none';
+			fail(
+				`${book.displayName} ${c} is numbered differently in the corpus and in the publisher's USFM ` +
+					`(only in the USFM: ${only(usfm, ours)}; only in the corpus: ${only(ours, usfm)}). ` +
+					`Check OMITTED_VERSES in corpus-allowlist.ts.`
+			);
 		}
 	}
 
 	for (const v of verses) {
 		const ref = `${book.abbrev} ${v.chapter}:${v.verse}`;
 		const text = corpus.get(ref);
-		if (text === undefined) {
-			notInCorpus.push(`${book.displayName} ${v.chapter}:${v.verse}`);
-			continue;
-		}
+		if (text === undefined) continue; // Cannot happen: the numbering was checked above.
 		const [first, ...rest] = v.pieces;
 		if (!first) continue;
 		const offsets = placeBreaks(
@@ -202,15 +199,6 @@ if (!process.exitCode) {
 		for (const u of unplaced.slice(0, 15)) console.warn(`    ${u}`);
 		if (unplaced.length > 15) console.warn(`    … and ${unplaced.length - 15} more`);
 	}
-	if (renumbered.length) {
-		console.warn(
-			`  source gap: the corpus numbers the verses after an omitted verse one lower in ${renumbered.length} chapters; layout follows the corpus:`
-		);
-		console.warn(`    ${renumbered.join('; ')}`);
-	}
-	if (notInCorpus.length)
-		console.warn(
-			`  verses in the USFM but not in the corpus (${notInCorpus.length}): ${notInCorpus.join(', ')}`
-		);
+	console.log(`Verse numbers agree with the publisher's USFM in all ${corpusNumbers.size} chapters.`);
 	console.log(`Done in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
 }

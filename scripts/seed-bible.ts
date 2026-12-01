@@ -6,7 +6,7 @@
 // Every file is checked (allowlist, pinned checksum, book and chapter counts) before anything is
 // written, and everything is written in one transaction. Re-running changes only what differs.
 
-import { ALLOWED_TRANSLATIONS, BOOKS } from '../src/lib/server/corpus-allowlist.ts';
+import { ALLOWED_TRANSLATIONS, BOOKS, OMITTED_VERSES } from '../src/lib/server/corpus-allowlist.ts';
 import { buildHebrewMap } from '../src/lib/server/versification.ts';
 import { loadAll, rejectedFiles, type LoadedTranslation } from './lib/corpus.ts';
 import { createPool, describeTarget, withTransaction } from './lib/db.ts';
@@ -176,6 +176,13 @@ if (!process.exitCode) {
 		);
 	}
 	for (const t of loaded) for (const w of t.warnings) console.warn(`  source gap: ${w}`);
+	for (const t of loaded) {
+		const omitted = OMITTED_VERSES[t.descriptor.code];
+		if (omitted?.length)
+			console.log(
+				`  ${t.descriptor.shortCode} leaves out ${omitted.length} verses; later verses keep their numbers.`
+			);
+	}
 	console.log(`Done in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
 }
 await pool.end();
