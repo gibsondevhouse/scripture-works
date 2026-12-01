@@ -1,7 +1,7 @@
 # Subphase 5.1: BYOK Settings Modal, Local Key Storage & Connection Verification
 
 **Phase:** Phase 5 — Google Gemini API (BYOK) Exegetical Engine  
-**Status:** Ready for Execution  
+**Status:** Built — awaiting a check with a real key (2026-11-30). See the Build Notes in the [Phase 5 README](../README.md#3-build-status-2026-11-30).  
 **Prerequisites:** Phase 2 Complete  
 **Unlocks:** Subphase 5.2 and Subphase 5.3
 

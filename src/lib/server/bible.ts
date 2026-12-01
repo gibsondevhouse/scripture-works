@@ -184,6 +184,58 @@ export async function getEchoes(book: BibleBook, chapter: number, verse: number)
 }
 
 // ---------------------------------------------------------------------------------------------
+// One passage's wording, for a citation preview
+// ---------------------------------------------------------------------------------------------
+
+export interface VerseText {
+	book: string;
+	chapter: number;
+	verse: number;
+	/** Last verse given; a long range is cut to VERSE_TEXT_SPAN verses. */
+	end: number;
+	text: string;
+	/** The text it is in: the BSB, or the KJV for a verse the BSB does not number. */
+	textId: 'bsb' | 'kjv';
+}
+
+export const VERSE_TEXT_SPAN = 6;
+
+/** The wording of a verse or a short run of verses; null when the library holds none of them. */
+export async function getVerseText(
+	book: BibleBook,
+	chapter: number,
+	verse: number,
+	end = verse
+): Promise<VerseText | null> {
+	const last = Math.min(Math.max(end, verse), verse + VERSE_TEXT_SPAN - 1);
+	const rows = await query<{ translation_code: string; verse: number; text: string }>(
+		`SELECT translation_code, verse, text
+		   FROM verses
+		  WHERE book_abbrev = $1 AND chapter = $2 AND verse BETWEEN $3 AND $4
+		    AND translation_code IN ('en_bsb', 'en_kjv')
+		  ORDER BY verse`,
+		[book.abbrev, chapter, verse, last]
+	);
+	for (const [code, textId] of [
+		['en_bsb', 'bsb'],
+		['en_kjv', 'kjv']
+	] as const) {
+		const found = rows.filter((r) => r.translation_code === code && r.text.trim());
+		if (found.length) {
+			return {
+				book: book.abbrev,
+				chapter,
+				verse: found[0].verse,
+				end: found[found.length - 1].verse,
+				text: found.map((r) => r.text.trim()).join(' '),
+				textId
+			};
+		}
+	}
+	return null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Word search
 // ---------------------------------------------------------------------------------------------
 

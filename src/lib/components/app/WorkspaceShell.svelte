@@ -6,6 +6,9 @@
 	import { page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
 	import AccountMenu from '#lib/components/account/AccountMenu.svelte';
+	import GeminiStatus from '#lib/components/gemini/GeminiStatus.svelte';
+	import SettingsModal from '#lib/components/settings/SettingsModal.svelte';
+	import { gemini } from '#lib/stores/gemini.svelte.js';
 	import { bookBySlug, placeHref, type Place } from '#lib/bible.js';
 	import { ECHOES_PATH, VIEW_LABELS, viewFromUrl, type WorkspaceView } from '#lib/plans/nav.js';
 	import { savePrefs } from '#lib/prefs.js';
@@ -147,6 +150,12 @@
 			palette?.open();
 			return;
 		}
+		// ⌘, opens Settings, as it does in most apps.
+		if ((event.metaKey || event.ctrlKey) && event.key === ',') {
+			event.preventDefault();
+			gemini.settingsOpen = true;
+			return;
+		}
 		if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
 		const target = event.target as HTMLElement;
 		if (target.closest('input, textarea, select, [contenteditable], dialog')) return;
@@ -219,6 +228,7 @@
 			<div class="end">
 				<div class="goto wide-only"><GoToField onopen={() => palette?.open()} /></div>
 				<div class="narrow-only"><GoToField compact onopen={() => palette?.open()} /></div>
+				<GeminiStatus compact />
 				<AccountMenu variant="key" user={page.data.user ?? null} next={page.url.pathname} />
 			</div>
 		</header>
@@ -226,6 +236,8 @@
 		{@render children()}
 	</div>
 </div>
+
+<SettingsModal />
 
 <GoTo
 	bind:this={palette}

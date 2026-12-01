@@ -29,6 +29,28 @@ Before moving from Phase 5 to Phase 6, the Project Manager can verify:
 
 ---
 
-## 3. Build Status (2026-11-27)
+## 3. Build Status (2026-11-30)
 
-**Not Started.** `vite.config.ts` already notes that Phase 5 will add `https://generativelanguage.googleapis.com` to the CSP `connect-src` directive when BYOK Gemini support is built. Note saving (5.3) also depends on Subphase 1.6 (encrypted notes).
+**Built. Not yet tried against Google with a real key.** No key was available while building, so the whole flow was exercised in the browser against a stand-in for Google's API, and the request, stream and key handling are covered by unit tests. Before sign-off, add a real key in Settings and run the exit gate above.
+
+**What was built**
+- **Key and settings (5.1).** `src/lib/stores/gemini.svelte.ts` and `src/lib/gemini/config.ts` keep the key, model and thinking depth in this browser's storage (`sw_gemini_byok_config`) and nowhere else. `src/lib/components/settings/SettingsModal.svelte` opens with `⌘,` or from the Gemini pill: masked field with Show/Hide, the AI Studio link, Verify key, Remove key and the privacy notice. `GeminiStatus.svelte` is the pill in the sidebar and top bar: green when verified, amber otherwise.
+- **Asking (5.2).** `src/lib/components/gemini/GeminiPanel.svelte` sits behind the "Ask Gemini" switch at the top of the reader's side panel. The context bar shows the scope (the chosen verse, the whole chapter, or no passage) and the texts sent; below it are the model, thinking depth and the four quick questions. `src/lib/gemini/prompt.ts` builds the request: the exact wording of every text on screen plus the Hebrew or Greek, the rules (ground claims in the text, quote exactly, cite in full, no preaching), and the last four turns.
+- **Answers (5.3).** `src/lib/gemini/client.ts` streams from Google. Answers are drawn by the same Markdown renderer as notes, with no raw HTML. `CiteText.svelte` and `src/lib/gemini/citations.ts` turn each real reference into a gold pill that links to the verse and previews it from the library (`GET /api/verse`). "Save insight to passage notes" appends the answer to the verse's encrypted note and records the model. The footer shows tokens and estimated cost for the session.
+- **Trace lineage.** On the Echoes page, "Trace lineage with Gemini" under the comparison sends the origin and the picked passage, or every direct connection.
+
+**Where the build differs from the specs**
+- **Where it lives.** The side panel has no tabs, so Gemini is a switch at its top (Study / Ask Gemini). The study tools stay loaded behind it, so a note in progress is not lost.
+- **File places.** Logic is in `src/lib/gemini/` and components in `src/lib/components/gemini/`, not `utils/` and `drawer/`. Tests are in `src/lib/gemini/gemini.spec.ts`.
+- **Scope choices.** Chosen verse, whole chapter, or no passage. A chapter longer than about 60,000 characters across its texts is cut and the panel says so.
+- **Models and prices.** The five models in the spec exist under those ids (checked against Google's model page on 2026-11-30). Prices are in `src/lib/gemini/models.ts`, checked the same day; Gemini 4 Carbon uses the rate that starts on 2026-12-01. A model with no known price shows tokens only. If Google's list for the key lacks a model, the selector says so.
+- **Embedding model.** Listed for completeness but cannot be chosen. Search by meaning over notes is still an open PM decision and is not built.
+- **Thinking depth.** Sent as `generationConfig.thinkingConfig.thinkingLevel`. If a model refuses the setting, the question is asked again without it.
+- **Saving while signed out or locked.** The panel switches to the notes, which ask for sign-in or the passphrase; the answer is added once they open. Signing in reloads the page, so after that the answer must be asked for again.
+- **Re-checking the key.** A verified key is trusted on later visits without asking Google again. If Google refuses it during a question, the pill turns amber.
+- **Note's reader.** A note is sent only when "Include my note on this passage" is ticked, and the label then says it is sent to Google.
+
+**Privacy and security**
+- The key goes to Google only, in the `x-goog-api-key` header; never in an address, a cookie, a log or a request to scripture.works (PS-18). Tests assert this.
+- `connect-src` now names `https://generativelanguage.googleapis.com` (PS-8).
+- A later plain save no longer erases which model helped write a note.

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
 	import AccountMenu from '#lib/components/account/AccountMenu.svelte';
+	import GeminiStatus from '#lib/components/gemini/GeminiStatus.svelte';
 	import { bible, placeHref, type BibleBook } from '#lib/bible.js';
 	import { ECHOES_PATH, PLAN_SECTIONS, VIEW_LABELS, plansHref, type WorkspaceView } from '#lib/plans/nav.js';
 	import { plansNav } from '#lib/stores/plans.svelte.js';
@@ -273,6 +274,7 @@
 	</div>
 
 	<div class="account">
+		<GeminiStatus />
 		<AccountMenu variant="row" user={page.data.user ?? null} next={page.url.pathname} />
 	</div>
 </nav>

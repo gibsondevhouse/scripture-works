@@ -44,6 +44,8 @@
 		bookAbbrev: string;
 		chapter: number;
 		verse: number;
+		/** The model that helped write this note, when an AI answer was saved into it. */
+		model: string | null;
 	}
 
 	const DEBOUNCE = 400;
@@ -93,6 +95,51 @@
 	$effect(() => {
 		const timer = setInterval(() => (now = new Date()), 30_000);
 		return () => clearInterval(timer);
+	});
+
+	// ---- an AI answer saved into the note (Subphase 5.3) ----
+
+	/** Notes that hold a saved AI answer, and the model it came from, for this visit. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never shown
+	const aiModels = new Map<string, string>();
+	/** An answer waiting for the notes to be signed in to, unlocked and loaded. */
+	let pendingInsight = $state.raw<{ markdown: string; model: string; key: string } | null>(null);
+
+	/** The note in the editor, for a reader who chooses to send it with a question. */
+	export function noteText(): string {
+		return vault.status === 'unlocked' && loaded ? text : '';
+	}
+
+	/**
+	 * Appends an AI answer to this verse's note. It is saved like anything typed here: encrypted
+	 * in the browser first. When the notes are not open yet, the answer waits until they are.
+	 */
+	export function appendInsight(markdown: string, model: string): 'saved' | 'waiting' {
+		const insight = { markdown, model, key: here() };
+		if (page.data.user && vault.status === 'unlocked' && loaded) {
+			applyInsight(insight);
+			return 'saved';
+		}
+		pendingInsight = insight;
+		return 'waiting';
+	}
+
+	function applyInsight(insight: { markdown: string; model: string }) {
+		const block = `### ✦ Gemini insight (${insight.model})\n\n${insight.markdown.trim()}\n`;
+		text = text.trim() ? `${text.trimEnd()}\n\n---\n\n${block}` : block;
+		aiModels.set(current.id, insight.model);
+		keep();
+		flush();
+	}
+
+	$effect(() => {
+		const waiting = pendingInsight;
+		if (!waiting || !loaded || vault.status !== 'unlocked' || !page.data.user) return;
+		untrack(() => {
+			pendingInsight = null;
+			// Only onto the verse it was asked about.
+			if (waiting.key === here()) applyInsight(waiting);
+		});
 	});
 
 	export function focusInput() {
@@ -201,7 +248,8 @@
 					cryptoKey: key,
 					bookAbbrev: b,
 					chapter: c,
-					verse: v
+					verse: v,
+					model: aiModels.get(current.id) ?? null
 				});
 			}
 		};
@@ -274,7 +322,8 @@
 			cryptoKey,
 			bookAbbrev,
 			chapter,
-			verse
+			verse,
+			model: aiModels.get(current.id) ?? null
 		};
 	}
 
@@ -336,7 +385,8 @@
 					chapter: s.chapter,
 					verseStart: s.verse,
 					verseEnd: s.verse,
-					bodyEnc
+					bodyEnc,
+					...(s.model ? { sourceAiModel: s.model } : {})
 				})
 			});
 			if (!res.ok) throw new Error(String(res.status));

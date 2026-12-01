@@ -3,14 +3,23 @@
 	// A note speaks about Scripture, so it is set in the serif (the Two Voices Rule).
 	import { parseMarkdown, type Block, type Inline } from '#lib/study/markdown.js';
 
-	let { source }: { source: string } = $props();
+	import CiteText from '#lib/components/gemini/CiteText.svelte';
+
+	let {
+		source,
+		citations = false
+	}: {
+		source: string;
+		/** Draw Scripture references as pills that preview and open the verse (AI answers). */
+		citations?: boolean;
+	} = $props();
 
 	const blocks = $derived(parseMarkdown(source));
 </script>
 
 <!-- Kept on tight lines: whitespace inside these inline tags would show as stray spaces. -->
 <!-- prettier-ignore -->
-{#snippet inlines(xs: Inline[])}{#each xs as x, i (i)}{#if x.type === 'text'}{x.text}{:else if x.type === 'strong'}<strong>{@render inlines(x.children)}</strong>{:else if x.type === 'em'}<em>{@render inlines(x.children)}</em>{:else if x.type === 'code'}<code>{x.text}</code>{:else if x.type === 'link'}<a href={x.href} rel="noopener noreferrer nofollow" target="_blank">{@render inlines(x.children)}</a>{:else}<br />{/if}{/each}{/snippet}
+{#snippet inlines(xs: Inline[])}{#each xs as x, i (i)}{#if x.type === 'text'}{#if citations}<CiteText text={x.text} />{:else}{x.text}{/if}{:else if x.type === 'strong'}<strong>{@render inlines(x.children)}</strong>{:else if x.type === 'em'}<em>{@render inlines(x.children)}</em>{:else if x.type === 'code'}<code>{x.text}</code>{:else if x.type === 'link'}<a href={x.href} rel="noopener noreferrer nofollow" target="_blank">{@render inlines(x.children)}</a>{:else}<br />{/if}{/each}{/snippet}
 
 {#snippet blockList(bs: Block[])}
 	{#each bs as b, i (i)}

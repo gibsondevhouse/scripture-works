@@ -13,7 +13,8 @@ export default defineConfig({
 			adapter: adapter(),
 			// PS-8: the browser may load from this site only. SvelteKit adds a per-request nonce to
 			// the scripts and styles it writes inline, so neither directive needs 'unsafe-inline'.
-			// Phase 5 adds https://generativelanguage.googleapis.com to connect-src; sign-in adds
+			// connect-src names Google's Gemini API for readers who add their own key (Phase 5, PS-18);
+			// their browser calls it directly. Sign-in adds
 			// https://accounts.google.com to form-action only if Google sign-in starts with a form post.
 			csp: {
 				mode: 'auto',
@@ -25,7 +26,7 @@ export default defineConfig({
 					'style-src': ['self', 'unsafe-hashes', ANNOUNCER_STYLE_HASH],
 					'font-src': ['self'],
 					'img-src': ['self', 'data:'],
-					'connect-src': ['self'],
+					'connect-src': ['self', 'https://generativelanguage.googleapis.com'],
 					'frame-ancestors': ['none'],
 					'base-uri': ['self'],
 					'object-src': ['none'],

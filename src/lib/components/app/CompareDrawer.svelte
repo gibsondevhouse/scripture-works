@@ -4,6 +4,9 @@
 	import PassageNotes from '#lib/components/study/PassageNotes.svelte';
 	import TagEditor from '#lib/components/study/TagEditor.svelte';
 	import EchoList from './EchoList.svelte';
+	import GeminiPanel, { type Scope } from '#lib/components/gemini/GeminiPanel.svelte';
+	import { texts } from '#lib/data/texts.js';
+	import { tick } from 'svelte';
 	import { placeLabel, readerEnglish, type BibleBook } from '#lib/bible.js';
 	import type { Passage, TextId } from '#lib/data/passages.js';
 	import { priorityOption, statusOption, type VerseTracking } from '#lib/study/taxonomy.js';
@@ -42,7 +45,51 @@
 	let panelEl = $state<HTMLElement>();
 	let notesRef = $state<ReturnType<typeof PassageNotes>>();
 
+	// The panel holds the study tools or, when asked, Gemini (Phase 5). The study tools stay
+	// mounted behind it, so a note being written is not lost by looking at an answer.
+	let mode = $state<'study' | 'gemini'>('study');
+
+	/** The texts on screen for this chapter, the original language last. */
+	const sent = $derived.by(() => {
+		const original: TextId = passage.testament === 'OT' ? 'wlc' : 'tr';
+		const ids = [...new Set<TextId>([base, ...panes])].filter((id) => id !== original && passage.text[id]);
+		return passage.text[original] ? [...ids, original] : ids;
+	});
+	function grounded(from: number, to: number) {
+		const verses = [];
+		for (let n = from; n <= to; n++) {
+			verses.push({
+				ref: placeLabel({ book, chapter, verse: n }),
+				texts: sent.map((id) => ({ code: texts[id].code, text: passage.text[id]?.[n - passage.from] ?? '' }))
+			});
+		}
+		return verses;
+	}
+	const scopesFor = (v: number): Scope[] => [
+		{
+			id: 'verse',
+			label: placeLabel({ book, chapter, verse: v }),
+			grounding: () => ({ scope: placeLabel({ book, chapter, verse: v }), verses: grounded(v, v) })
+		},
+		{
+			id: 'chapter',
+			label: `${placeLabel({ book, chapter })} (whole chapter)`,
+			grounding: () => ({ scope: placeLabel({ book, chapter }), verses: grounded(passage.from, passage.to) })
+		}
+	];
+	function saveInsight(markdown: string, model: string): 'saved' | 'waiting' {
+		const result = notesRef?.appendInsight(markdown, model) ?? 'waiting';
+		if (result === 'waiting') {
+			// The notes need signing in to, or unlocking, first: show them, and the answer is
+			// added as soon as they open.
+			mode = 'study';
+			void tick().then(() => notesRef?.focusInput());
+		}
+		return result;
+	}
+
 	export function focusSection(section: 'compare' | 'echoes' | 'notes') {
+		mode = 'study';
 		const behavior: ScrollBehavior = matchMedia('(prefers-reduced-motion: reduce)').matches
 			? 'instant'
 			: 'smooth';
@@ -92,33 +139,50 @@
 </script>
 
 {#snippet content(v: number)}
-	<CompareStack {passage} verse={v} {base} omit={panes} english={readerEnglish} />
-	<EchoList {book} {chapter} verse={v} />
-	{#if onopenTracking}
-		<div class="tracking-bar" role="group" aria-label="Study tracking">
-			<button
-				type="button"
-				class="track-pill"
-				aria-label="Status: {activeStatus.label} (S)"
-				onclick={() => onopenTracking('status')}
-			>
-				<StatusIcon status={activeStatus.value} size={13} />
-				<span>{activeStatus.label}</span>
-				<kbd>S</kbd>
-			</button>
-			<button
-				type="button"
-				class="track-pill"
-				aria-label="Priority: {activePriority.label} (P)"
-				onclick={() => onopenTracking('priority')}
-			>
-				<span>{activePriority.label}</span>
-				<kbd>P</kbd>
-			</button>
-		</div>
-		<TagEditor bookAbbrev={book.abbrev} {chapter} verse={v} {tracking} onsaved={ontrackingSaved} />
+	<div class="modes" role="group" aria-label="Panel">
+		<button type="button" aria-pressed={mode === 'study'} onclick={() => (mode = 'study')}>Study</button>
+		<button type="button" aria-pressed={mode === 'gemini'} onclick={() => (mode = 'gemini')}>
+			<span aria-hidden="true">✦</span> Ask Gemini
+		</button>
+	</div>
+	{#if mode === 'gemini'}
+		<GeminiPanel
+			scopes={scopesFor(v)}
+			translations={sent.map((id) => texts[id].code).join(', ')}
+			getNote={() => notesRef?.noteText() ?? ''}
+			onsave={saveInsight}
+			saveTo={placeLabel({ book, chapter, verse: v })}
+		/>
 	{/if}
-	<PassageNotes bind:this={notesRef} bookAbbrev={book.abbrev} {chapter} verse={v} />
+	<div class="study" hidden={mode === 'gemini'}>
+		<CompareStack {passage} verse={v} {base} omit={panes} english={readerEnglish} />
+		<EchoList {book} {chapter} verse={v} />
+		{#if onopenTracking}
+			<div class="tracking-bar" role="group" aria-label="Study tracking">
+				<button
+					type="button"
+					class="track-pill"
+					aria-label="Status: {activeStatus.label} (S)"
+					onclick={() => onopenTracking('status')}
+				>
+					<StatusIcon status={activeStatus.value} size={13} />
+					<span>{activeStatus.label}</span>
+					<kbd>S</kbd>
+				</button>
+				<button
+					type="button"
+					class="track-pill"
+					aria-label="Priority: {activePriority.label} (P)"
+					onclick={() => onopenTracking('priority')}
+				>
+					<span>{activePriority.label}</span>
+					<kbd>P</kbd>
+				</button>
+			</div>
+			<TagEditor bookAbbrev={book.abbrev} {chapter} verse={v} {tracking} onsaved={ontrackingSaved} />
+		{/if}
+		<PassageNotes bind:this={notesRef} bookAbbrev={book.abbrev} {chapter} verse={v} />
+	</div>
 {/snippet}
 
 {#if !narrow}
@@ -196,6 +260,41 @@
 {/if}
 
 <style>
+	.modes {
+		display: inline-flex;
+		justify-self: start;
+		align-self: start;
+		margin-bottom: 0.75rem;
+		padding: 2px;
+		border: 1px solid var(--border-strong);
+		border-radius: 6px;
+		background: var(--bg-input);
+	}
+	.modes button {
+		min-height: 1.75rem;
+		padding: 0 0.625rem;
+		border-radius: 3px;
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--text-secondary);
+	}
+	.modes button span {
+		color: var(--accent-gold);
+	}
+	.modes button[aria-pressed='true'] {
+		color: var(--text-primary);
+		background: var(--bg-hover);
+		box-shadow: inset 0 1px 0 var(--edge-light);
+	}
+	.study[hidden] {
+		display: none;
+	}
+	@media (pointer: coarse) {
+		.modes button {
+			min-height: 2.75rem;
+		}
+	}
+
 	.drawer {
 		grid-column: 3;
 		grid-row: 2;

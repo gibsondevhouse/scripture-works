@@ -196,7 +196,7 @@ export async function upsertNote(
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		 ON CONFLICT (id) DO UPDATE SET
 		   body_enc = EXCLUDED.body_enc,
-		   source_ai_model = EXCLUDED.source_ai_model,
+		   source_ai_model = COALESCE(EXCLUDED.source_ai_model, study_notes.source_ai_model),
 		   updated_at = NOW()
 		 WHERE study_notes.user_id = $2
 		 RETURNING id, book_abbrev, chapter, verse_start, verse_end, body_enc, source_ai_model, created_at::text, updated_at::text`,

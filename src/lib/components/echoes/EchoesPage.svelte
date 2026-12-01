@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { bookByAbbrev, parseReference, placeHref, type BibleBook } from '#lib/bible.js';
@@ -15,6 +15,9 @@
 	import type { Relationship } from '#lib/server/bible.js';
 	import type { Lineage, LineageNode } from '#lib/server/echoes/lineage-service.js';
 	import { workspace } from '#lib/stores/workspace.svelte.js';
+	import GeminiPanel, { type Scope } from '#lib/components/gemini/GeminiPanel.svelte';
+	import { texts } from '#lib/data/texts.js';
+	import { TRACE_QUESTION } from '#lib/gemini/prompt.js';
 	import EchoCompare from './EchoCompare.svelte';
 	import EchoesFamilyTree from './EchoesFamilyTree.svelte';
 	import EchoesGanttChart from './EchoesGanttChart.svelte';
@@ -132,6 +135,49 @@
 		return true;
 	}
 
+	// "Trace lineage with Gemini" (Subphase 5.3): the origin and the picked passage, or every
+	// direct connection, go to the reader's own Gemini key with a question about how the text
+	// is taken up. Nothing is asked until the button is pressed.
+	let trace = $state<{ question: string; token: number } | null>(null);
+	let traceEl = $state<HTMLElement>();
+	const quoted = (n: LineageNode) => ({
+		ref: nodeLabel(n),
+		texts: [{ code: texts[n.textId].code, text: n.text }]
+	});
+	const relation = (l: (typeof links)[number], o: LineageNode) =>
+		l.direction === 'later'
+			? `${nodeLabel(l.node)} — ${kindOf(l.kind).label.toLowerCase()} of ${nodeLabel(o)}`
+			: `${nodeLabel(o)} draws on ${nodeLabel(l.node)} (${kindOf(l.kind).label.toLowerCase()})`;
+	const traceScopes = $derived.by<Scope[]>(() => {
+		const o = origin;
+		if (!o) return [];
+		const all: Scope = {
+			id: 'all',
+			label: `${nodeLabel(o)} and its ${listed.length} direct connections`,
+			grounding: () => ({
+				scope: `${nodeLabel(o)} and the passages joined to it`,
+				verses: [quoted(o), ...listed.map((l) => quoted(l.node))],
+				relations: listed.map((l) => relation(l, o))
+			})
+		};
+		const p = picked;
+		if (!p) return [all];
+		const pair: Scope = {
+			id: 'pair',
+			label: `${nodeLabel(o)} → ${nodeLabel(p)}`,
+			grounding: () => ({
+				scope: `${nodeLabel(o)} and ${nodeLabel(p)}`,
+				verses: [quoted(o), quoted(p)],
+				relations: pickedLink ? [relation(pickedLink, o)] : []
+			})
+		};
+		return [pair, all];
+	});
+	function startTrace() {
+		trace = { question: TRACE_QUESTION, token: (trace?.token ?? 0) + 1 };
+		void tick().then(() => traceEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+	}
+
 	function read(node: LineageNode) {
 		const book = bookByAbbrev(node.book);
 		if (book) void goto(placeHref({ book, chapter: node.chapter, verse: node.verse }));
@@ -210,8 +256,19 @@
 			{/if}
 
 			<div class="below">
-				<EchoCompare {origin} {picked} link={pickedLink} onreroot={reroot} />
+				<EchoCompare {origin} {picked} link={pickedLink} onreroot={reroot}>
+					{#snippet actions()}
+						<button type="button" onclick={startTrace}>
+							<span aria-hidden="true">✦</span> Trace lineage with Gemini
+						</button>
+					{/snippet}
+				</EchoCompare>
 			</div>
+			{#if trace}
+				<div class="trace" bind:this={traceEl}>
+					<GeminiPanel scopes={traceScopes} ask={trace} />
+				</div>
+			{/if}
 			<p class="note">
 				{#if lineage.origins > 0}Draws on {lineage.origins} earlier {lineage.origins === 1
 						? 'passage'
@@ -267,6 +324,12 @@
 	}
 	.below {
 		margin-top: 1rem;
+	}
+	.trace {
+		max-width: 46rem;
+		margin-top: 1.25rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--border-subtle);
 	}
 	.skeleton {
 		height: 18rem;

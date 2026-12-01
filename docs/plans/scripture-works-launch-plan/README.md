@@ -169,11 +169,11 @@ flowchart TD
 - **[Subphase 4.2: View 1 — Canonical & Chronological Gantt Timeline Visualizer](./phase-4-scripture-echoes-gantt-and-family-tree/subphase-4.2-canonical-and-chronological-gantt-chart/README.md)** — **Done — Diverged** (`/app/echoes` timeline on live data for any verse)
 - **[Subphase 4.3: View 2 — Pan-and-Zoom Family-Tree Node Graph & Re-Rooting](./phase-4-scripture-echoes-gantt-and-family-tree/subphase-4.3-pan-and-zoom-family-tree-node-graph/README.md)** — **Done — Diverged** (`/app/echoes?view=tree`, pan and zoom, two layouts, re-rooting)
 
-### [Phase 5: Google Gemini API (BYOK) Exegetical Engine](./phase-5-gemini-byok-exegetical-engine/README.md) — **Not Started**
+### [Phase 5: Google Gemini API (BYOK) Exegetical Engine](./phase-5-gemini-byok-exegetical-engine/README.md) — **Built — awaiting a check with a real key**
 *Allows users who want AI research help to plug in their own personal Google Gemini key to analyze translation differences and original languages—while keeping the app 100% functional offline for everyone else.*
-- **[Subphase 5.1: BYOK Settings Modal, Local Key Storage & Connection Verification](./phase-5-gemini-byok-exegetical-engine/subphase-5.1-byok-settings-modal-and-key-verification/README.md)** — **Not Started**
-- **[Subphase 5.2: Model Selector, Thinking Depth, Active Context Bar & Quick Chips](./phase-5-gemini-byok-exegetical-engine/subphase-5.2-model-selector-thinking-depth-and-context-scope/README.md)** — **Not Started**
-- **[Subphase 5.3: Streaming Citation Pills, Passage Note Bridge & Cost Telemetry](./phase-5-gemini-byok-exegetical-engine/subphase-5.3-streaming-citation-pills-note-bridge-and-telemetry/README.md)** — **Not Started**
+- **[Subphase 5.1: BYOK Settings Modal, Local Key Storage & Connection Verification](./phase-5-gemini-byok-exegetical-engine/subphase-5.1-byok-settings-modal-and-key-verification/README.md)** — **Built** (see the Phase 5 README build notes)
+- **[Subphase 5.2: Model Selector, Thinking Depth, Active Context Bar & Quick Chips](./phase-5-gemini-byok-exegetical-engine/subphase-5.2-model-selector-thinking-depth-and-context-scope/README.md)** — **Built** (see the Phase 5 README build notes)
+- **[Subphase 5.3: Streaming Citation Pills, Passage Note Bridge & Cost Telemetry](./phase-5-gemini-byok-exegetical-engine/subphase-5.3-streaming-citation-pills-note-bridge-and-telemetry/README.md)** — **Built** (see the Phase 5 README build notes)
 
 ### [Phase 6: Verification, Demo Collateral & Production Launch](./phase-6-hardening-collateral-and-production-launch/README.md) — **Partial Security/Lint Hardening · Launch Pending**
 *Conducts final quality and accessibility testing, records the 60-second showcase demo, fills the remaining Google Drive strategy/outreach folders, and launches live on `https://scripture.works`.*
