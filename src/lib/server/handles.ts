@@ -100,9 +100,11 @@ export const securityHeaders: Handle = async ({ event, resolve }) => {
 	// Private by default (CC-001-05): an API response, or any response to a signed-in visitor, may
 	// carry their data, so neither the browser nor a shared cache keeps it unless the route itself
 	// marked the response cacheable. Routes that do so must not include per-visitor data.
+	// A response that sets a cookie is for one visitor whatever the route said: the session cookie
+	// is refreshed on whichever request comes first after a day, and that can be a public one.
 	if (
-		!response.headers.has('cache-control') &&
-		(event.url.pathname.startsWith('/api/') || event.locals.user)
+		response.headers.has('set-cookie') ||
+		(!response.headers.has('cache-control') && (event.url.pathname.startsWith('/api/') || event.locals.user))
 	) {
 		response.headers.set('Cache-Control', 'private, no-store');
 	}

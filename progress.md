@@ -15,9 +15,9 @@ A plain-language snapshot of where `scripture.works` stands today: what already 
 | **3. Reading Workspace** | `█████████░` 95% | **Mostly Done** | Live multi-column reader, Hebrew vowel/cantillation toggles, quick jump & hybrid search (`⌘K`), quiet verse hover rail, book progress rings, and live echoes/compare drawer all work. Text-size controls, Go to commands and the Apocrypha section remain. |
 | **4. Accounts & Private Notes** | `█████████░` 90% | **Built (Env Pending)** | Better Auth, Google + 6-digit email code sign-in (`/login`), `/account`, `/privacy`, and client-side encrypted vault (`005_encrypted_content.sql`) are built. Live Google OAuth / Resend keys remain for production. |
 | **5. Reading Plans & Study Queue** | `██████████` 100% | **Done** | Full multi-plan library (14 plans), custom plan builder, zero-guilt rebalancing, DB persistence (`006_plan_library.sql`), encrypted Study Queue (grouped by priority, status or book, with `tag:#` search) and auto-saving Markdown notes with tags, and reader hotkeys (`C`/`M`, `D`, `E`, `S`, `P`, `N`, `F`, `]`) are live. |
-| **6. Scripture Echoes Maps** | `████░░░░░░` 40% | **Partial / Preview** | Live cross-references appear inside the reader's Compare drawer. The standalone timeline is still on sample data, and the family-tree map is not built yet. |
+| **6. Scripture Echoes Maps** | `█████░░░░░` 50% | **Partial / Preview** | Live cross-references appear inside the reader's Compare drawer, and the lookup behind the maps (a verse's origins, echoes and their echoes) is built. The standalone timeline is still on sample data, and the family-tree map is not built yet. |
 | **7. Optional Gemini AI Helper** | `░░░░░░░░░░` 0% | **Not Started** | Bring-your-own-key Gemini settings, passage-scoped prompts, and note saving have not been started. |
-| **8. Security, QA & Launch** | `█████░░░░░` 50% | **In Progress** | Strict browser security rules, rate limiting, calm error pages, and 233 automated checks are in place. Final accessibility testing, demo video, and live hosting setup remain. |
+| **8. Security, QA & Launch** | `█████░░░░░` 50% | **In Progress** | Strict browser security rules, rate limiting, calm error pages, and 259 automated checks are in place. Final accessibility testing, demo video, and live hosting setup remain. |
 
 ---
 
@@ -34,7 +34,7 @@ A plain-language snapshot of where `scripture.works` stands today: what already 
   - Your layout, chosen translations, and last-read chapter are remembered in your browser.
 - **Accounts & Encrypted Vault (`/login`, `/account`, `/privacy`):** Google and 6-digit email OTP sign-in, account deletion, plain-English privacy page, and browser-side passphrase encryption for notes, tags, and custom plan titles.
 - **Reading Plans & Study Queue (`/app/plans`):** Multi-plan library (14 curated plans), custom plan builder, zero-guilt rebalancing, DB persistence, an encrypted Study Queue grouped by priority, status or book with `tag:#` search, and auto-saving Markdown notes with encrypted tags.
-- **Built-in Privacy & Safety:** All fonts and assets are served from the site itself (no Google Fonts tracking), strict security headers are active, and 233 automated tests pass.
+- **Built-in Privacy & Safety:** All fonts and assets are served from the site itself (no Google Fonts tracking), strict security headers are active, and 259 automated tests pass.
 
 ---
 

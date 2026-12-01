@@ -54,6 +54,16 @@ describe('server hooks', () => {
 		expect(res.headers.get('cache-control')).toBe('public, max-age=3600');
 	});
 
+	it('never lets a response that sets a cookie be cached for others', async () => {
+		const res = await run('/api/echoes/lineage?b=is&c=40&v=3', {
+			address: '203.0.113.13',
+			response: new Response('{}', {
+				headers: { 'cache-control': 'public, max-age=3600', 'set-cookie': 'session=abc; HttpOnly' }
+			})
+		});
+		expect(res.headers.get('cache-control')).toBe('private, no-store');
+	});
+
 	it('leaves pages for signed-out visitors without a forced cache header', async () => {
 		const res = await run('/', { address: '203.0.113.12' });
 		expectSecurityHeaders(res);

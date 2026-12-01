@@ -26,13 +26,12 @@ Before moving from Phase 4 to Phase 5, the Project Manager can verify:
 
 ---
 
-## 3. Build Status (2026-11-27)
+## 3. Build Status (2026-11-30)
 
-**Built / Prototype (2026-11-27):**
-- **4.1 Live 1-Hop Echoes Endpoint:** `GET /api/echoes?b=&c=&v=` (`getEchoes` in `src/lib/server/bible.ts`) returns live `earlier` and `later` cross-references with verse text and relationship classification from PostgreSQL `scripture_echoes`, consumed by `EchoList.svelte` in the Compare drawer.
-- **4.2 Echoes Timeline Prototype:** `src/lib/components/echoes/EchoesTimeline.svelte` renders the 4-lane relationship chart for Isaiah 40:3 on static sample data (`src/lib/data/echoes.ts`).
+**Built:**
+- **4.1 Lineage API (Done — Diverged, 2026-11-30):** `GET /api/echoes/lineage?b=&c=&v=&depth=&t=` (`getLineage` in `src/lib/server/echoes/lineage-service.ts`) returns a verse's origins, direct echoes and up to three generations, with verse text, book division, era, relationship and child counts. The 1-hop `GET /api/echoes?b=&c=&v=` (`getEchoes` in `src/lib/server/bible.ts`) still feeds `EchoList.svelte` in the Compare drawer. See the [4.1 Build Notes](./subphase-4.1-lineage-query-endpoints/README.md).
+- **4.2 Echoes Timeline Prototype (2026-11-27):** `src/lib/components/echoes/EchoesTimeline.svelte` renders the 4-lane relationship chart for Isaiah 40:3 on static sample data (`src/lib/data/echoes.ts`).
 
 **Remaining in Phase 4:**
-- Multi-hop recursive lineage API endpoint (`depth > 1`) in 4.1.
 - Full 66-book Canonical/Chronological Gantt Timeline wired to live DB data (4.2).
 - Pan-and-zoom Family-Tree Node Graph & Re-rooting (4.3).

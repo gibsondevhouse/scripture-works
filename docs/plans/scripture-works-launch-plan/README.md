@@ -165,7 +165,7 @@ flowchart TD
 
 ### [Phase 4: Scripture Echoes — Gantt Timeline & Family-Tree Node Graph](./phase-4-scripture-echoes-gantt-and-family-tree/README.md) — **4.1–4.2 Partial/Prototype · 4.3 Not Started**
 *Visualizes how any Bible verse is quoted, alluded to, or fulfilled across the rest of Scripture using a timeline view and an interactive family-tree map.*
-- **[Subphase 4.1: Origin-to-Echo & Multi-Hop Recursive Lineage API Endpoints](./phase-4-scripture-echoes-gantt-and-family-tree/subphase-4.1-lineage-query-endpoints/README.md)** — **Partial** (`GET /api/echoes` 1-hop live; multi-hop pending)
+- **[Subphase 4.1: Origin-to-Echo & Multi-Hop Recursive Lineage API Endpoints](./phase-4-scripture-echoes-gantt-and-family-tree/subphase-4.1-lineage-query-endpoints/README.md)** — **Done — Diverged** (`GET /api/echoes/lineage` returns origins, echoes and up to three generations; `GET /api/echoes` 1-hop unchanged)
 - **[Subphase 4.2: View 1 — Canonical & Chronological Gantt Timeline Visualizer](./phase-4-scripture-echoes-gantt-and-family-tree/subphase-4.2-canonical-and-chronological-gantt-chart/README.md)** — **Prototype** (`EchoesTimeline.svelte` on sample data; `EchoList.svelte` live)
 - **[Subphase 4.3: View 2 — Pan-and-Zoom Family-Tree Node Graph & Re-Rooting](./phase-4-scripture-echoes-gantt-and-family-tree/subphase-4.3-pan-and-zoom-family-tree-node-graph/README.md)** — **Not Started**
 
