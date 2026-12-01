@@ -1,7 +1,7 @@
 # Subphase 6.2: 60-Second Operational Demo Capture & Google Drive Collateral Population
 
 **Phase:** Phase 6 — Verification, Demo Collateral & Production Launch  
-**Status:** Drafted locally (2026-11-30); the Drive upload and the hand-recorded shots wait on the PM. See Build Notes at the end.  
+**Status:** Documents written and uploaded to Drive (2026-12-01); the hand-recorded demo shots wait on the PM. See Build Notes at the end.  
 **Prerequisites:** Subphase 6.1  
 **Unlocks:** Subphase 6.3
 
@@ -81,6 +81,10 @@ ls -lh /Users/gibdevlite/Desktop/scripture-works/docs/collateral/
 - The last two shots (plan rebalance and tagging; Gemini) are not in the automatic recording. They need a signed-in demo account with a backlog and a real Gemini key, and a Gemini answer must not be recorded against a stand-in.
 - The script follows the product as built: `E` opens the Echoes list, and the map is one more press.
 
+**Uploaded to Drive (2026-12-01, with the PM's approval)**
+- `01 - Product & Strategy`: [scripture.works — Product Strategy & Launch Runbook](https://docs.google.com/document/d/1HalgFd3XRAEXV2darCe6mBE-LC6RiCtdsd58O9cO-Vo/edit)
+- `04 - Pitch & Outreach`: [scripture.works — 60-Second Demo Script & Outreach Kit](https://docs.google.com/document/d/1Qaus96xBnyYLP-Kuv9kJa_TSrq58XVePuOkxDS6GtRY/edit)
+- Both are private Google Docs, converted from the Markdown in `docs/collateral/`, which stays the master copy.
+
 **Waiting on the PM**
-- Approval to upload the two documents to Drive folders `01 - Product & Strategy` and `04 - Pitch & Outreach`.
 - Recording the last two shots, and the final cut.
